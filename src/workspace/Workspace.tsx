@@ -17,7 +17,8 @@ import { MAX_PANES, paneCount, type At, type Pane as PaneState, type TabId } fro
 import { useWorkspace } from './useWorkspace';
 import { tr } from '../i18n';
 
-const NARROW_QUERY = '(max-width: 767px)';
+// a phone: narrow, or held sideways (wide but low)
+const NARROW_QUERY = '(max-width: 767px), (max-height: 500px)';
 const DRAG_TYPE = 'application/x-smabo-pane';
 
 function useNarrow(): boolean {
@@ -40,7 +41,7 @@ function SplitIcon({ down }: { down?: boolean }) {
   );
 }
 
-function Pane({ pane, at, count }: { pane: PaneState; at: At; count: number }) {
+function Pane({ pane, at, count, narrow = false }: { pane: PaneState; at: At; count: number; narrow?: boolean }) {
   const setTab = useWorkspace(s => s.setTab);
   const splitRight = useWorkspace(s => s.splitRight);
   const splitDown = useWorkspace(s => s.splitDown);
@@ -92,7 +93,7 @@ function Pane({ pane, at, count }: { pane: PaneState; at: At; count: number }) {
           ))}
         </nav>
         <div className="ws-actions">
-          {count > 1 && (
+          {count > 1 && !narrow && (
             <span
               className="pane-btn ws-grip"
               draggable
@@ -111,6 +112,8 @@ function Pane({ pane, at, count }: { pane: PaneState; at: At; count: number }) {
               </svg>
             </span>
           )}
+          {/* on a phone the panes are stacked anyway: no splitting there */}
+          {!narrow && <>
           <button className="pane-btn" onClick={() => splitRight(at)} disabled={full}
             title={full ? fullTitle : tr('Split right: open a pane on the right')} aria-label={tr('Split right')}>
             <SplitIcon />
@@ -119,6 +122,7 @@ function Pane({ pane, at, count }: { pane: PaneState; at: At; count: number }) {
             title={full ? fullTitle : tr('Split down: open a pane below')} aria-label={tr('Split down')}>
             <SplitIcon down />
           </button>
+          </>}
           {count > 1 && (
             <button className="pane-btn" onClick={() => close(at)} title={tr('Close this pane')} aria-label={tr('Close pane')}>
               ×
@@ -206,7 +210,7 @@ export function Workspace() {
     return (
       <div className="ws-root ws-root--narrow">
         {columns.flatMap((c, col) => c.panes.map((p, row) => (
-          <Pane key={p.id} pane={p} at={{ col, row }} count={count} />
+          <Pane key={p.id} pane={p} at={{ col, row }} count={count} narrow />
         )))}
       </div>
     );

@@ -69,13 +69,11 @@ export function ImprovWifiSetup() {
   return (
     <div className="card improv-setup">
       <div className="card-title">{tr('ESP32 Wi-Fi setup over Bluetooth')}</div>
-      <div className="expr-hint">
-        {tr('If the ESP32 cannot join Wi-Fi, it waits here for a network name and password.')}
-        {!supported && tr(' This needs Chrome or Edge, opened at https:// or http://localhost.')}
-      </div>
 
       {!device ? (
-        <button disabled={!supported || busy} onClick={pick}>
+        // why the button is off, only on hover (no note in the card)
+        <button disabled={!supported || busy} onClick={pick}
+          title={supported ? undefined : tr('This needs Chrome or Edge, opened at https:// or http://localhost.')}>
           {phase === 'connecting' ? tr('Searching…') : tr('Find ESP32')}
         </button>
       ) : (

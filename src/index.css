@@ -1104,15 +1104,21 @@ details[open] > summary::before {
 .esp32-check-label {
   font-size: .8rem;
   color: var(--dim);
-  min-width: 170px;
+  /* takes the room left and wraps on a narrow screen, so the value and
+     the Ping button stay inside */
+  flex: 1;
+  min-width: 0;
 }
 
 .esp32-check-val {
+  white-space: nowrap;
   font-size: .82rem;
   color: var(--text);
-  flex: 1;
+  flex: none;
   font-variant-numeric: tabular-nums;
 }
+
+.esp32-check-row button { flex: none; }
 
 .live-dot.err {
   background: var(--accent);

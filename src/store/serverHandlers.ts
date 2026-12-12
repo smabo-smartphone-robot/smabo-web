@@ -131,6 +131,10 @@ export function registerServerHandlers(set: Set, get: Get): void {
           get().setEsp32Host(url);
           get().addLog({ type: 'info', text: `ESP32 config API: ${url}` });
           get().refreshConfig();
+        } else if (typeof url === 'string' && url && !get().esp32Config) {
+          // same address as before but no config yet (the ESP32 was turned on
+          // after this page opened): fetch it now; the 5 s repeat retries
+          get().refreshConfigQuietly();
         }
         break;
       }
