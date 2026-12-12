@@ -58,7 +58,6 @@ export function Arm() {
   const viaServer      = useServer(selectViaServer);
   const serverStatus    = useServer(s => s.status);
   const esp32Connected = useServer(s => s.esp32Connected);
-  const refreshConfig  = useServer(s => s.refreshConfig);
   const setServoEnabled = useServer(s => s.setServoEnabled);
   const visionConfig   = useServer(s => s.visionConfig);
   const allServos = getAllServos(esp32Config);
@@ -137,7 +136,6 @@ export function Arm() {
   return (
     <div className="arm-layout">
       <div className="arm-header">
-        <button onClick={refreshConfig}>{tr('Get Config')}</button>
         <button onClick={handleHome} disabled={!hasManual || !canMove || visionServoActive}>{tr('Home')}</button>
       </div>
 
@@ -160,7 +158,7 @@ export function Arm() {
       {allServos.length === 0 ? (
         <div className="no-data">
           {esp32Config === null
-            ? (viaServer ? tr('Press "Get Config" in the header.') : tr('Set the ESP32 host in the header and press "Get Config".'))
+            ? (viaServer ? tr('Config not received (is the ESP32 connected to smabo-app?)') : tr('Config not received (set the ESP32 host in the header)'))
             : tr('No servos configured.')}
         </div>
       ) : (

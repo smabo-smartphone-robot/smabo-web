@@ -165,6 +165,17 @@ describe('topics', () => {
     expect(store.actions.addLog).toHaveBeenCalledTimes(1);
   });
 
+  it('/config_url fetches the config while none has arrived, even at the same address', () => {
+    store.state.esp32Host = 'http://10.0.0.5';
+    store.state.esp32Config = null;
+    publish('/config_url', str('http://10.0.0.5'));
+    expect(store.actions.refreshConfigQuietly).toHaveBeenCalledTimes(1);
+    store.state.esp32Config = { robot: {} };
+    publish('/config_url', str('http://10.0.0.5'));
+    expect(store.actions.refreshConfigQuietly).toHaveBeenCalledTimes(1);
+    expect(store.actions.setEsp32Host).not.toHaveBeenCalled();
+  });
+
   it('/phone/config replaces the phone config, ignoring junk', () => {
     publish('/phone/config', str(JSON.stringify({ face: { style: 'cat' } })));
     expect(store.state.phoneConfig).toEqual({ face: { style: 'cat' } });

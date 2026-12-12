@@ -409,9 +409,62 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
 .theme-seg button:hover { color: var(--text); }
 .theme-seg button.on { background: var(--bg3); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 1px 0 rgba(255, 255, 255, .04) inset; }
 
-@media (max-width: 767px) {
+/* header: on a wide screen everything sits in one row; on a phone the
+   addresses / theme / language fold behind the ▾ button */
+.hdr-more { display: contents; }
+.hdr-more-btn, .hdr-dot { display: none; }
+
+@media (max-width: 767px), (max-height: 500px) {
   .host-group { flex: 1 1 100%; }
   .host-group input { flex: 1; min-width: 0; width: auto !important; }
+
+  header { padding: 6px 10px; }
+  .hdr-dot { display: block; }
+  .hdr-more-btn { display: inline-block; margin-left: auto; padding: 4px 12px; }
+  .hdr-more { display: none; }
+  .hdr-more.open { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .hdr-more .dot { display: none; }
+
+  /* tabs: one row that scrolls sideways, not three wrapped rows */
+  .ws-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .ws-tabs::-webkit-scrollbar { display: none; }
+  .ws-tabs button { padding: 10px 12px; }
+
+  /* one scroll for the whole page (not a scroll inside a scroll); the tabs
+     stay at the top while scrolling */
+  .ws-root--narrow { padding: 6px; }
+  .ws-root--narrow .ws-pane { min-height: calc(100dvh - 60px); height: auto; overflow: visible; flex: none; }
+  .ws-root--narrow .pane-body { overflow: visible; flex: none; }
+  .ws-root--narrow .tab-panels,
+  .ws-root--narrow .tab-panel { overflow: visible; height: auto; }
+  .ws-root--narrow .ws-tabbar { position: sticky; top: -6px; z-index: 2; background: var(--bg2); }
+  .tab-panel { padding: 10px; }
+
+  /* sections cannot be dragged with a finger: no handles */
+  .drag-handle { display: none; }
+
+  /* Drive: the joystick and STOP first, the readings below in two columns */
+  .drive-col-joystick { order: -1; }
+  .drive-telem { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .drive-telem > .card { margin: 0; padding: 10px 12px; }
+  .drive-telem > .stop-btn { order: -1; grid-column: 1 / -1; }
+  .drive-telem > .card:has(.speed-row) { grid-column: 1 / -1; }
+  .drive-telem .card-title button { white-space: nowrap; }
+
+  /* Face: the label above the name box, the box and its button on one row */
+  .expr-row { flex-wrap: wrap; }
+  .expr-row > .expr-hint { flex: 1 1 100%; }
+  .expr-row > input { flex: 1; min-width: 0; }
+  .expr-row button { white-space: nowrap; }
+
+  /* bigger touch targets */
+  .tab-panel button, .tab-panel select, .tab-panel input[type="text"], .tab-panel input[type="number"] { min-height: 36px; }
+  .tab-panel input[type="range"] { height: 28px; }
+}
+
+/* keyboard hints mean nothing on a touch screen */
+@media (hover: none) and (pointer: coarse) {
+  .joystick-hints { display: none; }
 }
 
 /* a pane showing a single section: the pane already frames it */
@@ -472,3 +525,11 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
 /* label · slider · value on one line; a long value wraps to the right edge */
 .config-field input[type="range"] { flex: 1 1 80px; }
 .config-field .val { min-width: 44px; margin-left: auto; }
+
+/* phone (smabo-app) settings: one setting per row, its note below */
+.phone-row { margin-bottom: 10px; }
+.phone-row .config-field { min-height: 30px; }
+.phone-note { margin: 2px 0 0 !important; line-height: 1.45; }
+.phone-sub { font-size: .75rem; font-weight: 600; color: var(--ink); margin: 14px 0 8px; }
+.phone-seg { display: inline-flex; gap: 14px; }
+.phone-seg label, .phone-radio { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: .8rem; cursor: pointer; }

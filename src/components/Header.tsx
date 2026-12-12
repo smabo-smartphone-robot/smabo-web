@@ -26,6 +26,10 @@ export function Header() {
   const themePref = useTheme(s => s.pref);
   const setThemePref = useTheme(s => s.setPref);
   const [connOpen, setConnOpen] = useState(false);
+  // on a phone the addresses / theme / language fold away behind a button
+  // (kept open while not connected, so connecting is one step)
+  const [more, setMore] = useState(false);
+  const showMore = more || status !== 'connected';
   const langPref = useLang(s => s.pref);
   const setLangPref = useLang(s => s.setPref);
 
@@ -36,9 +40,15 @@ export function Header() {
     <header>
       <div className="hrow">
         <h1>{tr('smabo')}<span className="brand-sub">{tr('web')}</span></h1>
+        <div className={`dot ${status} hdr-dot`} title={status} />
         <button onClick={() => setConnOpen(true)} title={tr('Connection checks')}>
           {tr('Connection')}
         </button>
+        <button className="hdr-more-btn" aria-expanded={showMore} onClick={() => setMore(m => !m)}
+          title={tr('Addresses, theme and language')} aria-label={tr('Addresses, theme and language')}>
+          {showMore ? '▴' : '▾'}
+        </button>
+        <div className={`hdr-more${showMore ? ' open' : ''}`}>
         <div className="host-group">
         <div className={`dot ${status}`} title={status} />
         <input
@@ -52,18 +62,18 @@ export function Header() {
         <button className={isConnectedOrConnecting ? '' : 'primary'} onClick={connect}>{btnLabel}</button>
         </div>
 
-        <div className="host-group">
-        {/* through smabo-app the ESP32's own address is not needed */}
-        {!viaServer && <input
+        {/* through smabo-app the ESP32's own address is not needed; its
+            settings load by themselves (Enter reloads them from a typed address) */}
+        {!viaServer && <div className="host-group">
+        <input
           type="text"
           value={esp32Host}
           onChange={e => setEsp32Host(e.target.value)}
           placeholder={tr('esp32 host (REST)')}
           style={{ width: 160 }}
           onKeyDown={e => { if (e.key === 'Enter') refreshConfig(); }}
-        />}
-        <button onClick={refreshConfig} disabled={!viaServer && !esp32Host}>{tr('Get Config')}</button>
-        </div>
+        />
+        </div>}
 
         <span className="msg-rate">{msgRate} {tr('msg/s')}</span>
 
@@ -98,6 +108,7 @@ export function Header() {
           <option value="en">English</option>
           <option value="ja">日本語</option>
         </select>
+        </div>
       </div>
       {connOpen && <ConnectionDialog onClose={() => setConnOpen(false)} />}
     </header>

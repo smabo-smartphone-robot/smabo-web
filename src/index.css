@@ -1108,6 +1108,7 @@ details[open] > summary::before {
 }
 
 .esp32-check-val {
+  white-space: nowrap;
   font-size: .82rem;
   color: var(--text);
   flex: 1;

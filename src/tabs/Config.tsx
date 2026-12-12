@@ -22,7 +22,6 @@ export function Config() {
   const removeConfig = useServer(st => st.removeConfig);
   const setMode = useServer(st => st.setMode);
   const setServoEnabled = useServer(st => st.setServoEnabled);
-  const refreshConfig = useServer(st => st.refreshConfig);
   const { sort: sortServos, handleProps: servoHandle, dropProps: servoDrop, order: savedServoOrder } = useDragOrder(
     'smabo-config-servos-order',
     (newOrder) => patchConfig({ servos: { joint_order: newOrder } }),
@@ -32,21 +31,9 @@ export function Config() {
   const [staged, setStaged] = useState<Record<string, unknown>>({});
   const stagedCount = Object.keys(staged).length;
 
-  if (!esp32Config) {
-    return (
-      <div className="config-layout">
-        <Esp32CommCheck />
-        <div className="no-data" style={{ padding: 16, gap: 8, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-          <span>{viaServer ? tr('Config not received (is the ESP32 connected to smabo-app?)') : tr('Config not received (set the ESP32 host in the header)')}</span>
-          <button onClick={refreshConfig}>{tr('Get config')}</button>
-        </div>
-        <ImprovWifiSetup />
-        <PhoneSettings />
-      </div>
-    );
-  }
-
-  const cfg = esp32Config;
+  // before the ESP32's settings arrive its section stays (folded content:
+  // why nothing is shown, and Wi-Fi setup over Bluetooth), like the phone's
+  const cfg = esp32Config ?? {};
 
   // Parsed config sections
   const modes      = rec(cfg['modes']);
@@ -102,9 +89,16 @@ export function Config() {
 
       <Esp32CommCheck />
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
-        <button onClick={refreshConfig}>{tr('Get config')}</button>
-      </div>
+      {/* ── ESP32 (smabo-esp32): its REST API ───────── */}
+      <Details id="esp32" defaultOpen>
+        <summary>{tr('ESP32 (smabo-esp32)')}</summary>
+        <div className="config-section">
+      {!esp32Config ? <>
+        <div className="expr-hint" style={{ marginBottom: 12 }}>
+          {viaServer ? tr('Config not received (is the ESP32 connected to smabo-app?)') : tr('Config not received (set the ESP32 host in the header)')}
+        </div>
+        <ImprovWifiSetup />
+      </> : <>
 
       {/* ── Modes ───────────────────────────────────── */}
       <Details id="config.modes" defaultOpen>
@@ -351,9 +345,6 @@ export function Config() {
         </div>
       </Details>
 
-      {/* ── Phone (smabo-app): its own REST API ─────── */}
-      <PhoneSettings />
-
       {/* ── Full config JSON ─────────────────────────── */}
       <Details id="config.json">
         <summary>{tr('Full ESP32 config (JSON)')}</summary>
@@ -361,6 +352,12 @@ export function Config() {
           <pre className="config-full-json">{JSON.stringify(esp32Config, null, 2)}</pre>
         </div>
       </Details>
+      </>}
+        </div>
+      </Details>
+
+      {/* ── Phone (smabo-app): its own REST API ─────── */}
+      <PhoneSettings />
     </div>
   );
 }
