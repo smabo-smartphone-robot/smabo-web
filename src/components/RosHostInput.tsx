@@ -1,22 +1,21 @@
-// The rosbridge the Navigation / Motion Plan tabs use (smabo-ros on the PC).
-// Empty means the server host in the header (an older setup, where smabo-ros's
-// rosbridge was the server). With smabo-app as the server the header points at the phone, so put
-// the PC's address here. Start connects to it.
+// The address of the outside device smabo-web connects to directly (smabo-ros's
+// rosbridge on the PC; the Navigation / Motion Plan tabs use it). Empty means
+// smabo-ros.local:9090, the name smabo-ros publishes; a port may be left out (:9090).
 import { useServer } from '../store/useServer';
+import { DEFAULT_ROS_HOST } from '../store/serverHost';
 import { tr } from '../i18n';
 
 export function RosHostInput() {
   const rosHost = useServer(s => s.rosHost);
-  const serverHost = useServer(s => s.host);
   const setRosHost = useServer(s => s.setRosHost);
   return (
     <input
       type="text"
-      aria-label={tr('ROS host')}
+      aria-label={tr('Outside device address')}
       value={rosHost}
       onChange={e => setRosHost(e.target.value)}
-      placeholder={tr('ROS host:port (empty: {host})', { host: serverHost })}
-      title={tr('smabo-ros\'s rosbridge (the PC). Empty: the smabo-app host in the header')}
+      placeholder={DEFAULT_ROS_HOST}
+      title={tr('The outside device (smabo-ros on a PC). Empty: {host}', { host: DEFAULT_ROS_HOST })}
       style={{ width: 200, fontSize: '.75rem' }}
     />
   );

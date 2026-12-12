@@ -371,5 +371,9 @@ export const useServer = create<ServerStore>((set, get) => {
   };
 });
 
+/** Settings go through the server (smabo-app relays /devices/...), so the
+ *  ESP32's own address is not needed. */
+export const selectViaServer = (s: ServerStore): boolean => s.serverInfo?.relay === true;
+
 /** The rosbridge the Navigation / Motion Plan tabs connect to. */
-export const selectRosHost = (s: ServerStore): string => rosHostOf(s.rosHost, s.host);
+export const selectRosHost = (s: ServerStore): string => rosHostOf(s.rosHost);

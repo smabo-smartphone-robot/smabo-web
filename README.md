@@ -14,10 +14,21 @@ smabo ロボットの操作・可視化用 web フロントエンド。
 ESP32 とスマホの設定変更は、サーバーを通して各機器の REST へ送ります。
 smabo-web は smabo-app に同梱されていて、スマホ（`http://smabo-app.local:9090/`）から開けます。
 
-```
-smabo-web（このリポジトリ） ──►  smabo-app（サーバー :9090）  ◄── smabo-esp32
-                                          ▲
-                                          └── 外部のプログラム（PC の ROS 2 など。例: smabo-ros）
+```mermaid
+flowchart LR
+  web["🖥️ smabo-web<br/>このリポジトリ"]
+  app["📱 smabo-app<br/>サーバー :9090"]
+  esp["🔌 smabo-esp32<br/>REST :80"]
+  ros["🤖 smabo-ros（PC）<br/>rosbridge :9090"]
+  web <-->|"WebSocket（走行・サーボ・顔・センサー・画像処理）"| app
+  web -->|"設定 /devices/esp32/…（サーバー経由）"| app
+  app -->|"REST /config /mode"| esp
+  esp <-->|WebSocket| app
+  app -.->|"カメラ映像（WebRTC）"| web
+  ros <-->|"WebSocket（ext）"| app
+  web <-->|"Navigation / Motion Plan タブ"| ros
+  classDef here fill:#fde7c8,stroke:#d9822b,stroke-width:3px,color:#222
+  class web here
 ```
 
 **スタック:** React 18 / TypeScript / Vite 6
@@ -66,7 +77,8 @@ python -m http.server --directory dist
 送信トピックにはすべて `/web` prefix が自動付与されます（サーバーが剥がして再配信）。
 
 Navigation / Motion Plan タブは、PC の rosbridge_suite（smabo-ros の Docker など）に roslib（`ws://<host>`）で別に接続します。
-接続先はそのタブの「ROS host」欄で、空のときはヘッダーの smabo-app 欄と同じホストです
+接続先はそのタブの「外部端末のアドレス」欄で、空のときは `smabo-ros.local:9090`（smabo-ros が mDNS で出す名前）、ポートを省くと `:9090` です。
+接続の確認（ヘッダーの「接続の確認」）の「smabo-web ↔ 外部端末」でも、つながるかを確かめられます
 （「Start SLAM」「Start Navigation」「Start Motion Plan」を押したときに自動で接続）。
 
 ## 画面

@@ -1,4 +1,4 @@
-import { useServer } from '../store/useServer';
+import { useServer, selectViaServer } from '../store/useServer';
 import { useTheme, type ThemePref } from '../theme';
 import { useState } from 'react';
 import { ConnectionDialog } from './ConnectionDialog';
@@ -15,6 +15,7 @@ export function Header() {
   const status = useServer(s => s.status);
   const host = useServer(s => s.host);
   const esp32Host = useServer(s => s.esp32Host);
+  const viaServer = useServer(selectViaServer);
   const msgRate = useServer(s => s.msgRate);
   const protocolWarnings = useServer(s => s.protocolWarnings);
   const warnings = Object.values(protocolWarnings);
@@ -52,15 +53,16 @@ export function Header() {
         </div>
 
         <div className="host-group">
-        <input
+        {/* through smabo-app the ESP32's own address is not needed */}
+        {!viaServer && <input
           type="text"
           value={esp32Host}
           onChange={e => setEsp32Host(e.target.value)}
           placeholder={tr('esp32 host (REST)')}
           style={{ width: 160 }}
           onKeyDown={e => { if (e.key === 'Enter') refreshConfig(); }}
-        />
-        <button onClick={refreshConfig} disabled={!esp32Host}>{tr('Get Config')}</button>
+        />}
+        <button onClick={refreshConfig} disabled={!viaServer && !esp32Host}>{tr('Get Config')}</button>
         </div>
 
         <span className="msg-rate">{msgRate} {tr('msg/s')}</span>

@@ -13,11 +13,16 @@ describe('defaultServerHost', () => {
 });
 
 describe('rosHostOf', () => {
-  it('uses the ROS host when set', () => {
-    expect(rosHostOf(' 192.168.1.30:9090 ', '192.168.1.20:9090')).toBe('192.168.1.30:9090');
+  it('uses the address typed in', () => {
+    expect(rosHostOf(' 192.168.1.30:9090 ')).toBe('192.168.1.30:9090');
+    expect(rosHostOf('ws://pc.local:9091')).toBe('ws://pc.local:9091');
   });
-  it('falls back to the server host when empty', () => {
-    expect(rosHostOf('', 'smabo-app.local:9090')).toBe('smabo-app.local:9090');
-    expect(rosHostOf('  ', '192.168.1.20:9090')).toBe('192.168.1.20:9090');
+  it('adds :9090 to an address without a port', () => {
+    expect(rosHostOf('192.168.1.30')).toBe('192.168.1.30:9090');
+    expect(rosHostOf('my-pc.local')).toBe('my-pc.local:9090');
+  });
+  it('falls back to smabo-ros.local when empty', () => {
+    expect(rosHostOf('')).toBe('smabo-ros.local:9090');
+    expect(rosHostOf('  ')).toBe('smabo-ros.local:9090');
   });
 });
