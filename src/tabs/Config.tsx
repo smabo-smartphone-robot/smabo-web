@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useServer } from '../store/useServer';
+import { selectViaServer, useServer } from '../store/useServer';
 import { useDragOrder } from '../hooks/useDragOrder';
 import { Esp32CommCheck } from './config/Esp32CommCheck';
 import { ImprovWifiSetup } from './config/ImprovWifiSetup';
@@ -17,6 +17,7 @@ import { tr } from '../i18n';
 
 export function Config() {
   const esp32Config = useServer(st => st.esp32Config);
+  const viaServer = useServer(selectViaServer);
   const patchConfig = useServer(st => st.patchConfig);
   const removeConfig = useServer(st => st.removeConfig);
   const setMode = useServer(st => st.setMode);
@@ -36,7 +37,7 @@ export function Config() {
       <div className="config-layout">
         <Esp32CommCheck />
         <div className="no-data" style={{ padding: 16, gap: 8, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-          <span>{tr('Config not received (set the ESP32 host in the header)')}</span>
+          <span>{viaServer ? tr('Config not received (is the ESP32 connected to smabo-app?)') : tr('Config not received (set the ESP32 host in the header)')}</span>
           <button onClick={refreshConfig}>{tr('Get config')}</button>
         </div>
         <ImprovWifiSetup />

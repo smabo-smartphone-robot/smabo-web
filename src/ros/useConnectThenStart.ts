@@ -9,7 +9,7 @@ import { rosClient, SETTLE_MS } from './ros';
 /** how long to wait for smabo-ros to answer after connecting */
 export const CONNECT_WAIT_MS = 15000;
 
-/** host: smabo-ros's rosbridge (the ROS host, else the server host; :9090 by default) */
+/** host: smabo-ros's rosbridge (selectRosHost: the address typed in, else smabo-ros.local:9090) */
 export function useConnectThenStart(host: string, ready: boolean, start: () => void): { press: () => void; connecting: boolean } {
   const startRef = useRef(start);
   startRef.current = start;            // the start of the latest render (latest state)

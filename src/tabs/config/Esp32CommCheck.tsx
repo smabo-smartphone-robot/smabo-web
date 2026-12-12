@@ -1,12 +1,15 @@
-import { useServer } from '../../store/useServer';
+import { selectViaServer, useServer } from '../../store/useServer';
 import { tr } from '../../i18n';
 
 // ── ESP32 connectivity check ─────────────────────────────────
 // Verifies two paths:
-//   1. REST (web → ESP32 direct): GET /config ping
+//   1. REST (web → smabo-app → ESP32; with a server that does not relay,
+//      web → ESP32 direct): GET /config ping
 //   2. WS (ESP32 → hub → web): /ping → /pong through the hub
 export function Esp32CommCheck() {
   const esp32Host = useServer(s => s.esp32Host);
+  const viaServer = useServer(selectViaServer);
+  const canRest = viaServer || !!esp32Host;
   const esp32Ping = useServer(s => s.esp32Ping);
   const esp32WsPing = useServer(s => s.esp32WsPing);
   const status = useServer(s => s.status);
@@ -35,13 +38,13 @@ export function Esp32CommCheck() {
 
       <div className="esp32-check-row">
         <span className={`live-dot ${restDot}`} />
-        <span className="esp32-check-label" title={tr('Direct HTTP from web → ESP32 (GET /config)')}>
+        <span className="esp32-check-label" title={viaServer ? tr('HTTP from web through smabo-app to the ESP32 (GET /config)') : tr('Direct HTTP from web → ESP32 (GET /config)')}>
           {tr('REST (web↔ESP32)')}
         </span>
         <span className="esp32-check-val">{restText}</span>
         <button
           style={{ fontSize: '.72rem', padding: '2px 10px' }}
-          disabled={!esp32Host}
+          disabled={!canRest}
           onClick={pingEsp32}
         >{tr('Ping')}</button>
       </div>
@@ -59,7 +62,7 @@ export function Esp32CommCheck() {
         >{tr('Ping')}</button>
       </div>
 
-      {!esp32Host && (
+      {!canRest && (
         <div className="expr-hint" style={{ marginTop: 4 }}>
           {tr('Set the ESP32 host in the header to enable REST Ping. WS ping needs smabo-app connected.')}</div>
       )}

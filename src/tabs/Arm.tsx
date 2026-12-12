@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { useServer } from '../store/useServer';
+import { selectViaServer, useServer } from '../store/useServer';
 import { server } from '../ws/server';
 import { ControlBar, useControlLocked } from '../components/ControlBar';
 import { useDragOrder } from '../hooks/useDragOrder';
@@ -55,6 +55,7 @@ function getAllServos(config: Record<string, unknown> | null): ServoEntry[] {
 
 export function Arm() {
   const esp32Config    = useServer(s => s.esp32Config);
+  const viaServer      = useServer(selectViaServer);
   const serverStatus    = useServer(s => s.status);
   const esp32Connected = useServer(s => s.esp32Connected);
   const refreshConfig  = useServer(s => s.refreshConfig);
@@ -159,7 +160,7 @@ export function Arm() {
       {allServos.length === 0 ? (
         <div className="no-data">
           {esp32Config === null
-            ? tr('Set the ESP32 host in the header and press "Get Config".')
+            ? (viaServer ? tr('Press "Get Config" in the header.') : tr('Set the ESP32 host in the header and press "Get Config".'))
             : tr('No servos configured.')}
         </div>
       ) : (

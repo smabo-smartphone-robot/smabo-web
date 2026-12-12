@@ -12,10 +12,21 @@ and handles driving, servo control, sensor views, image processing settings, nav
 Settings for the ESP32 and the phone are sent through the server to each device's REST API.
 smabo-web is bundled in smabo-app and opens from the phone (`http://smabo-app.local:9090/`).
 
-```
-smabo-web (this repository) ──►  smabo-app (server :9090)  ◄── smabo-esp32
-                                          ▲
-                                          └── programs outside the phone (ROS 2 on a PC, etc.; e.g. smabo-ros)
+```mermaid
+flowchart LR
+  web["🖥️ smabo-web<br/>this repository"]
+  app["📱 smabo-app<br/>server :9090"]
+  esp["🔌 smabo-esp32<br/>REST :80"]
+  ros["🤖 smabo-ros（PC）<br/>rosbridge :9090"]
+  web <-->|"WebSocket (drive, servos, face, sensors, vision)"| app
+  web -->|"settings /devices/esp32/… (through the server)"| app
+  app -->|"REST /config /mode"| esp
+  esp <-->|WebSocket| app
+  app -.->|"camera (WebRTC)"| web
+  ros <-->|"WebSocket（ext）"| app
+  web <-->|"Navigation / Motion Plan tabs"| ros
+  classDef here fill:#fde7c8,stroke:#d9822b,stroke-width:3px,color:#222
+  class web here
 ```
 
 **Stack:** React 18 / TypeScript / Vite 6
@@ -64,7 +75,8 @@ Enter where to connect in the header. On the page smabo-app serves, the phone's 
 Every topic it sends gets the `/web` prefix automatically (the server strips it and re-broadcasts).
 
 The Navigation and Motion Plan tabs make a separate roslib connection (`ws://<host>`) to rosbridge_suite on a PC (smabo-ros's Docker, for one).
-Where is set by the "ROS host" field on those tabs; empty means the same host as the smabo-app field in the header
+Where is set by the "Outside device address" field on those tabs; empty means `smabo-ros.local:9090` (the name smabo-ros publishes over mDNS), and a missing port means `:9090`.
+"smabo-web ↔ outside device" in the connection check (the header's connection button) also tests the connection
 (it connects automatically when you press "Start SLAM", "Start Navigation" or "Start Motion Plan").
 
 ## Screen
