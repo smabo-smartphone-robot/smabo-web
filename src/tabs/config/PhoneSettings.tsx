@@ -27,6 +27,7 @@ export function PhoneSettings() {
   const gps = rec(sensors['gps']);
   const camera = rec(sensors['camera']);
   const voice = rec(cfg?.['voice']);
+  const odometry = rec(cfg?.['odometry']);
   const speech = rec(cfg?.['speech']);
   const face = rec(cfg?.['face']);
   const app = rec(cfg?.['app']);
@@ -104,6 +105,18 @@ export function PhoneSettings() {
                 </select>,
               ]}
             </div>
+
+            {typeof odometry['enabled'] === 'boolean' && <>
+              <SectionHeader>{tr('Odometry')}</SectionHeader>
+              <div style={grid}>
+                {check(tr('Compute odometry'), odometry['enabled'], v => ({ odometry: { enabled: v } }),
+                  tr('/odom from the ESP32\'s wheel speeds. Off: no odometry here; a program outside can compute it from the wheel speeds.'))}
+                {outside(tr('Send outside: odometry'), odometry['send_odom'],
+                  v => ({ odometry: { send_odom: v } }))}
+                {outside(tr('Send outside: wheel speeds'), odometry['send_wheel_vel'],
+                  v => ({ odometry: { send_wheel_vel: v } }))}
+              </div>
+            </>}
 
             <SectionHeader>{tr('Speech (/speech/say)')}</SectionHeader>
             <div style={grid}>

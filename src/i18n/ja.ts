@@ -376,6 +376,12 @@ export const ja: Record<string, string> = {
   'smabo-app host:port': 'smabo-app の host:port',
   'Send outside: image processing results': '外部に送る: 画像処理の結果',
   'Send outside: video': '外部に送る: 映像',
+  'Send outside: odometry': '外部に送る: オドメトリ',
+  'Send outside: wheel speeds': '外部に送る: 車輪の速さ',
+  'Compute odometry': 'オドメトリを計算する',
+  "/odom from the ESP32's wheel speeds. Off: no odometry here; a program outside can compute it from the wheel speeds.":
+    'ESP32 の車輪の速さから /odom を計算します。オフにするとここにオドメトリが出ません。外部のプログラムが車輪の速さから計算することもできます。',
+  'Odometry': 'オドメトリ',
   'Send outside': '外部に送るもの',
   'Recognised text': '認識した文字',
   'Audio (not recognised on the phone)': '音声データ（スマホでは認識しない）',
