@@ -185,7 +185,7 @@
 <main>
   <div class="themebar"><h1>smabo-web UI 案</h1>
     <div class="themesw" role="group" aria-label="表示テーマ"><button data-t="auto" class="on">自動</button><button data-t="light">☀ ライト</button><button data-t="dark">☾ ダーク</button></div></div>
-  <p class="lead">今の 9 タブ（Face / Sensors / two wheel mobile robot / Servo / Vision / Navigation / Motion Plan / Config / Log）を作り直すための 5 案と、それらを組み合わせたおすすめ案です。図はワイヤーフレームで、ダークは今の smabo-web の配色、ライトは新しく用意する配色です（右上で切り替え）。番号の付いた赤い丸は、下の説明と対応しています。<br>smabo は付いている部品が個体ごとに違う（スマホだけの構成もある）ので、どの案も「今つながっている部品に合わせて画面が変わる」ことを前提にしています（<a href="#config">構成に合わせる</a>）。また、機械学習などの機能をあとから足せる作りにします（<a href="#extend">機能を足せる作り</a>）。</p>
+  <p class="lead">今の 9 タブ（Face / Sensors / Drive / Servo / Vision / Navigation / Motion Plan / Config / Log）を作り直すための 5 案と、それらを組み合わせたおすすめ案です。図はワイヤーフレームで、ダークは今の smabo-web の配色、ライトは新しく用意する配色です（右上で切り替え）。番号の付いた赤い丸は、下の説明と対応しています。<br>smabo は付いている部品が個体ごとに違う（スマホだけの構成もある）ので、どの案も「今つながっている部品に合わせて画面が変わる」ことを前提にしています（<a href="#config">構成に合わせる</a>）。また、機械学習などの機能をあとから足せる作りにします（<a href="#extend">機能を足せる作り</a>）。</p>
   <nav class="toc">
     <a href="#a">A コックピット</a><a href="#b">B デジタルツイン</a><a href="#c">C 目的別モード</a>
     <a href="#d">D ダッシュボード</a><a href="#e">E タブレット</a><a href="#rec">おすすめ（A+B+C）</a><a href="#config">構成に合わせる</a><a href="#phone-only">スマホだけの画面</a><a href="#extend">機能を足せる作り</a><a href="#roadmap">ロードマップ順の画面</a><a href="#templates">ガイド別テンプレート</a><a href="#theme">ダーク／ライト</a>
@@ -198,7 +198,7 @@
     <p class="one">走らせる・見る・反応させるを 1 画面で。ドローンの地上局ソフトのように、主役の映像を中央に大きく置きます。</p>
     <div class="frame" style="grid-template-rows: 30px 1fr 54px;">
       <div class="bar"><span class="logo">smabo</span>
-        <span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="sim">SIM</span>
+        <span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="sim">SIM</span>
         <span style="color:var(--dim)">odom 50Hz · scan 10Hz · cam 10fps</span><span class="badge" style="position:static">1</span><span class="estop">■ 緊急停止</span></div>
       <div style="display:grid; grid-template-columns: 20% 1fr 23%; gap: 7px; padding: 7px; min-height:0;">
         <div class="pnl"><div class="pt">Robot</div>
@@ -245,7 +245,7 @@
     <div class="head"><span class="tag">B</span><h2>3D デジタルツイン中心</h2></div>
     <p class="one">ロボットの 3D モデルが画面の主役。触りたい部位をクリックすると、その操作パネルが出ます。</p>
     <div class="frame" style="grid-template-rows: 30px 1fr;">
-      <div class="bar"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span>
+      <div class="bar"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span>
         <span style="color:var(--dim)">表示: ロボット ✓ 地図 ✓ スキャン ✓ 経路 ✓</span><span class="estop">■ 緊急停止</span></div>
       <div style="display:grid; grid-template-columns: 1fr 30%; gap:7px; padding:7px; min-height:0;">
         <div class="twin map" style="background: radial-gradient(ellipse at 50% 60%, var(--m-scene2), var(--m-scene) 70%);">
@@ -301,7 +301,7 @@
     <div class="head"><span class="tag">C</span><h2>目的別のモード</h2></div>
     <p class="one">9 タブを「何をしたいか」で 4 つにまとめ、それぞれ専用の配置にします。下は「対話」モードの画面です。</p>
     <div class="frame" style="grid-template-rows: 30px 34px 1fr;">
-      <div class="bar"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="estop">■ 緊急停止</span></div>
+      <div class="bar"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="estop">■ 緊急停止</span></div>
       <div style="display:flex; align-items:flex-end; padding: 0 10px; gap: 6px; border-bottom:1px solid var(--border);">
         <div class="tabs"><span>🕹 操縦</span><span class="on">💬 対話</span><span>🔧 調整</span><span>🩺 診断</span></div>
         <span class="badge" style="position:static; margin:0 0 6px 8px">1</span></div>
@@ -348,7 +348,7 @@
     <div class="head"><span class="tag">D</span><h2>パネルを自由に並べるダッシュボード</h2></div>
     <p class="one">すべての機能を「パネル」にして、グリッドに好きに並べて保存します。Foxglove のような使い方です。</p>
     <div class="frame" style="grid-template-rows: 30px 1fr;">
-      <div class="bar"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp warn">phone</span>
+      <div class="bar"><span class="logo">smabo</span><span class="lamp warn">smabo-app</span><span class="lamp">esp32</span>
         <span class="btn on">レイアウト: 実験用 ▾</span><span class="btn">＋ パネル</span><span class="estop">■ 緊急停止</span></div>
       <div style="display:grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr 1fr 1fr; gap:7px; padding:7px; min-height:0;">
         <div class="cam" style="grid-column: span 2; grid-row: span 2;"><div class="wall"></div><div class="wall b"></div><span class="live">Camera</span><span class="grip">⠿⠿</span></div>
@@ -409,7 +409,7 @@
     <div class="head"><span class="tag rec">おすすめ</span><h2>A + B + C の組み合わせ</h2></div>
     <p class="one">コックピット（A）を土台にして、メイン画面を「カメラ／3D ツイン＋地図」の切り替え（B）にします。右の操作パネルは目的別モード（C）で中身が入れ替わります。</p>
     <div class="frame" style="grid-template-rows: 30px 1fr 40px;">
-      <div class="bar"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="sim">SIM</span>
+      <div class="bar"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="sim">SIM</span>
         <span class="btn" style="color:var(--dim)">⌘K コマンド</span><span class="estop">■ 緊急停止</span></div>
       <div style="display:grid; grid-template-columns: 1fr 30%; gap:7px; padding:7px; min-height:0;">
         <div style="display:grid; grid-template-rows: 1fr 30%; gap:7px; min-height:0;">
@@ -466,7 +466,7 @@
         <h4>① スマホだけ</h4>
         <span class="mod y">スマホ</span><span class="mod">ESP32</span><span class="mod">車輪</span><span class="mod">サーボ</span><span class="mod">LiDAR</span>
         <div class="frame" style="grid-template-rows: 24px 1fr;">
-          <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+          <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
           <div style="display:grid; grid-template-columns: 1fr 42%; gap:5px; padding:5px; min-height:0">
             <div style="display:grid; grid-template-rows: 1fr 34%; gap:5px; min-height:0">
               <div class="cam"><div class="wall"></div><div class="det" style="left:40%;top:42%;width:18%;height:32%"><span>face</span></div><span class="live">camera</span></div>
@@ -485,7 +485,7 @@
         <h4>② スマホ＋車輪</h4>
         <span class="mod y">スマホ</span><span class="mod y">ESP32</span><span class="mod y">車輪</span><span class="mod">サーボ</span><span class="mod">LiDAR</span>
         <div class="frame" style="grid-template-rows: 24px 1fr;">
-          <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+          <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
           <div style="display:grid; grid-template-columns: 1fr 42%; gap:5px; padding:5px; min-height:0">
             <div style="display:grid; grid-template-rows: 1fr 40%; gap:5px; min-height:0">
               <div class="cam"><div class="wall"></div><div class="wall b"></div><span class="live">camera</span></div>
@@ -503,7 +503,7 @@
         <h4>③ 全部入り</h4>
         <span class="mod y">スマホ</span><span class="mod y">ESP32</span><span class="mod y">車輪</span><span class="mod y">サーボ</span><span class="mod y">LiDAR</span>
         <div class="frame" style="grid-template-rows: 24px 1fr;">
-          <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+          <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
           <div style="display:grid; grid-template-columns: 1fr 42%; gap:5px; padding:5px; min-height:0">
             <div style="display:grid; grid-template-rows: 1fr 40%; gap:5px; min-height:0">
               <div class="twin map" style="background: radial-gradient(ellipse at 50% 60%, var(--m-scene2), var(--m-scene) 70%);"><svg viewBox="0 0 200 110"><rect x="78" y="60" width="44" height="22" rx="4" fill="var(--m-body)" stroke="var(--m-body-edge)"/><rect x="88" y="42" width="24" height="18" rx="3" fill="var(--m-screen)" stroke="var(--cyan)"/><path d="M122 66 L138 54 L148 60" stroke="var(--orange)" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="82" cy="84" r="6" fill="var(--m-wheel)" stroke="var(--m-body-edge)"/><circle cx="118" cy="84" r="6" fill="var(--m-wheel)" stroke="var(--m-body-edge)"/><g fill="var(--accent)"><circle cx="30" cy="80" r="1.5"/><circle cx="36" cy="72" r="1.5"/><circle cx="170" cy="72" r="1.5"/><circle cx="176" cy="80" r="1.5"/></g></svg></div>
@@ -522,7 +522,7 @@
 
     <h3 id="phone-only">スマホだけのとき、おすすめ案（A+B+C）はこうなる</h3>
     <div class="frame" style="grid-template-rows: 30px 1fr 40px;">
-      <div class="bar"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">phone</span>
+      <div class="bar"><span class="logo">smabo</span><span class="lamp">smabo-app</span>
         <span class="btn" style="color:var(--dim)">構成: スマホのみ</span><span class="badge" style="position:static">1</span>
         <span class="btn" style="color:var(--dim)">⌘K コマンド</span><span class="estop">■ 停止（発話・動作）</span></div>
       <div style="display:grid; grid-template-columns: 1fr 34%; gap:7px; padding:7px; min-height:0;">
@@ -613,12 +613,12 @@
         <text x="40" y="100" fill="var(--m-sub)">phone / esp32 / wheels</text>
         <text x="40" y="120" fill="var(--m-sub)">servos.head / servos.arm</text>
         <text x="40" y="140" fill="var(--m-sub)">lidar</text>
-        <text x="28" y="176">brain のソフト</text>
+        <text x="28" y="176">スマホ・PC のソフト</text>
         <text x="40" y="198" fill="var(--m-sub)">stt / nav2 / moveit / slam</text>
         <text x="40" y="218" fill="var(--orange)">ml.detector</text>
         <text x="40" y="238" fill="var(--orange)">ml.policy</text>
         <text x="28" y="276" font-size="11" fill="var(--dim)">トピックの到着、ESP32 の</text>
-        <text x="28" y="292" font-size="11" fill="var(--dim)">modes、brain が出す一覧</text>
+        <text x="28" y="292" font-size="11" fill="var(--dim)">modes、smabo-app が出す一覧</text>
         <text x="28" y="308" font-size="11" fill="var(--dim)">から決める</text>
       </g>
       <rect x="260" y="20" width="270" height="320" rx="12" fill="var(--bg2)" stroke="var(--border)"/>
@@ -669,7 +669,7 @@
 
     <h3>機械学習モジュールを足したときの画面</h3>
     <div class="frame" style="grid-template-rows: 30px 1fr 40px;">
-      <div class="bar"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="lamp warn">学習中 63%</span><span class="badge" style="position:static">1</span><span class="estop">■ 緊急停止</span></div>
+      <div class="bar"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="lamp">smabo-ros</span><span class="lamp warn">学習中 63%</span><span class="badge" style="position:static">1</span><span class="estop">■ 緊急停止</span></div>
       <div style="display:grid; grid-template-columns: 1fr 32%; gap:7px; padding:7px; min-height:0;">
         <div class="cam slot"><div class="wall"></div><div class="wall b"></div>
           <div class="det" style="left:44%;top:44%;width:14%;height:28%;border-color:var(--orange)"><span style="background:var(--orange)">cup 0.91</span></div>
@@ -684,7 +684,7 @@
           <span class="badge" style="right:6px;top:6px">3</span>
         </div>
       </div>
-      <div class="pnl" style="margin:0 7px 7px"><div class="log"><b>10:12:03</b> 記録 #42 保存 &nbsp; <i>10:14:40</i> 学習 epoch 19/30 &nbsp; <b>10:15:02</b> モデル v3 を brain に配置</div><span class="badge" style="right:8px;top:4px">4</span></div>
+      <div class="pnl" style="margin:0 7px 7px"><div class="log"><b>10:12:03</b> 記録 #42 保存 &nbsp; <i>10:14:40</i> 学習 epoch 19/30 &nbsp; <b>10:15:02</b> モデル v3 を smabo-ros に配置</div><span class="badge" style="right:8px;top:4px">4</span></div>
     </div>
     <ol class="callouts">
       <li><b class="n">1</b><span>ステータスバーにはモジュールが自分のランプを足せる（学習の進み具合など）。</span></li>
@@ -695,10 +695,10 @@
 
     <h3>作り方のルール</h3>
     <ul style="margin:4px 0 0; padding-left:1.2em">
-      <li><b>「できること」は部品だけでなくソフトも含める。</b>STT・Nav2・MoveIt・学習済みモデルも、部品と同じ扱いで有無を判断する。brain 側に「動いている機能の一覧」を流すトピック（例: <code>/smabo/capabilities</code>、新設）を置くと、web が推測しなくて済む。</li>
+      <li><b>「できること」は部品だけでなくソフトも含める。</b>STT・Nav2・MoveIt・学習済みモデルも、部品と同じ扱いで有無を判断する。smabo-app（サーバー）が、smabo-ros の分も含めて「動いている機能の一覧」を流すトピック（例: <code>/smabo/capabilities</code>、新設）を置くと、web が推測しなくて済む。</li>
       <li><b>差し込み口の数を絞る。</b>モード・右パネル・メイン画面への重ね表示・ステータスのランプ・タイムライン・⌘K・設定の 7 つ。これ以外の場所はモジュールから触らせない。</li>
       <li><b>モードもモジュールが足せる。</b>ただし増えすぎないように、まずは既存の 4 モードに入れることを考え、作業の流れが別物のとき（学習のような）だけ新しいモードにする。</li>
-      <li><b>重い処理は brain 側に置く。</b>学習や推論は brain（または別マシン）のノードにして、web は表示と指示だけにする。web は ROS のトピック・サービス・アクションでやり取りするだけなので、モデルの中身が変わっても画面はそのまま。</li>
+      <li><b>重い処理はスマホの外に置く。</b>学習や推論は smabo-ros（PC などの別マシン）のノードにして、web は表示と指示だけにする。web は ROS のトピック・サービス・アクションでやり取りするだけなので、モデルの中身が変わっても画面はそのまま。</li>
       <li><b>モジュールを止められる。</b>設定でモジュールごとにオン・オフできるようにして、使わない機能で画面が混まないようにする。</li>
     </ul>
 
@@ -719,13 +719,13 @@
     <div class="head"><span class="tag">ロードマップ</span><h2>ガイドのロードマップに沿って、画面はこう増える</h2></div>
     <p class="one">ガイドのロードマップの 1 ノードを、そのまま 1 つの機能モジュールにします。ガイドを 1 つ進めると、smabo-web にそのノードの機能が現れます。下の図の赤い番号が、続く画面の番号です。ハンド・首振り・アーム・移動ロボットは並行して進められるので、つけた分だけ同時に出ます。</p>
     <svg class="rmap" viewBox="0 0 900 350" role="img" aria-label="ガイドのロードマップと画面の段階の対応">
-<rect x="0" y="0" width="900" height="88" rx="10" fill="var(--pill)"/><text x="12" y="18" font-size="11" fill="var(--sub)">smabo-brain フェーズ</text>
+<rect x="0" y="0" width="900" height="88" rx="10" fill="var(--pill)"/><text x="12" y="18" font-size="11" fill="var(--sub)">smabo-app フェーズ</text>
 <rect x="0" y="94" width="900" height="140" rx="10" fill="var(--pill)" opacity=".55"/><text x="12" y="112" font-size="11" fill="var(--sub)">smabo-esp32 フェーズ</text>
-<rect x="0" y="240" width="900" height="110" rx="10" fill="var(--pill)"/><text x="12" y="258" font-size="11" fill="var(--sub)">brain-ros フェーズ</text>
+<rect x="0" y="240" width="900" height="110" rx="10" fill="var(--pill)"/><text x="12" y="258" font-size="11" fill="var(--sub)">smabo-ros フェーズ</text>
 <g stroke="var(--sub)" stroke-width="1.4" fill="none">
-<path d="M124 45 H150"/><path d="M254 45 H280"/>
-<path d="M384 45 H400 V76 H829"/><path d="M475 76 V62"/><path d="M593 76 V62"/><path d="M711 76 V62"/><path d="M829 76 V62"/>
-<path d="M332 62 V130"/>
+<path d="M124 45 H150"/>
+<path d="M254 45 H400 V76 H829"/><path d="M475 76 V62"/><path d="M593 76 V62"/><path d="M711 76 V62"/><path d="M829 76 V62"/>
+<path d="M202 62 V100 H332 V130"/>
 <path d="M384 147 H400 V122 H829"/><path d="M475 122 V130"/><path d="M593 122 V130"/><path d="M711 122 V130"/><path d="M829 122 V130"/>
 <path d="M400 147 V202 H420"/>
 <path d="M711 164 V185"/>
@@ -734,9 +734,8 @@
 <path d="M829 164 V275"/>
 <path d="M475 292 V330 H800 V309"/>
 </g>
-<rect x="20" y="28" width="104" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="72.0" y="49.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">smabo-brain</text><circle cx="122" cy="30" r="9" fill="var(--accent)"/><text x="122" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">1</text>
+<rect x="20" y="28" width="104" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="72.0" y="49.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">smabo-app</text><circle cx="122" cy="30" r="9" fill="var(--accent)"/><text x="122" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">1</text>
 <rect x="150" y="28" width="104" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="202.0" y="49.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">smabo-web</text><circle cx="252" cy="30" r="9" fill="var(--accent)"/><text x="252" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">1</text>
-<rect x="280" y="28" width="104" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="332.0" y="49.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">smabo-app</text><circle cx="382" cy="30" r="9" fill="var(--accent)"/><text x="382" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">2</text>
 <rect x="420" y="28" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="475.0" y="49.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">顔</text>
 <rect x="538" y="28" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="593.0" y="49.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">スマホセンサ</text>
 <rect x="656" y="28" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="711.0" y="49.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">音声処理</text>
@@ -746,27 +745,27 @@
 <rect x="538" y="130" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="593.0" y="151.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">首振り</text><circle cx="646" cy="132" r="9" fill="var(--accent)"/><text x="646" y="136" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">4</text>
 <rect x="656" y="130" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="711.0" y="151.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">移動ロボット</text><circle cx="764" cy="132" r="9" fill="var(--accent)"/><text x="764" y="136" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">6</text>
 <rect x="774" y="130" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="829.0" y="151.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">アーム</text><circle cx="882" cy="132" r="9" fill="var(--accent)"/><text x="882" y="136" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">5</text>
-<rect x="420" y="185" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="475.0" y="206.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">brain-ros</text><circle cx="528" cy="187" r="9" fill="var(--accent)"/><text x="528" y="191" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">7</text>
+<rect x="420" y="185" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="475.0" y="206.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">smabo-ros</text><circle cx="528" cy="187" r="9" fill="var(--accent)"/><text x="528" y="191" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">7</text>
 <rect x="656" y="185" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="711.0" y="206.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">エンコーダ付</text><circle cx="764" cy="187" r="9" fill="var(--accent)"/><text x="764" y="191" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">6</text>
 <rect x="600" y="275" width="120" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="660.0" y="296.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">ナビゲーション</text><circle cx="718" cy="277" r="9" fill="var(--accent)"/><text x="718" y="281" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">7</text>
 <rect x="774" y="275" width="110" height="34" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1.4"/><text x="829.0" y="296.5" text-anchor="middle" font-size="12.5" fill="var(--ink)">動作計画</text><circle cx="882" cy="277" r="9" fill="var(--accent)"/><text x="882" y="281" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">8</text>
 </svg>
     <div class="stages">
       <div class="stage">
-  <div class="stage-h"><span class="snum">1</span><div><b>brain と web だけ（スマホ未接続）</b><div><span class="mod y">smabo-brain</span><span class="mod y">smabo-web</span></div></div></div>
+  <div class="stage-h"><span class="snum">1</span><div><b>smabo-app を入れて web を開いた</b><div><span class="mod y">smabo-app</span><span class="mod y">smabo-web</span></div></div></div>
   <div class="frame" style="grid-template-rows: 24px 1fr 26px; aspect-ratio: 16/10.5;">
-  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp off">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp off">esp32</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 40%; gap:5px; padding:5px; min-height:0">
-    <div class="ghost" style="text-align:center;padding:6px">📱 smabo-app を<br>つなぐと、ここに<br>カメラが出ます</div>
-    <div class="pnl"><div class="tabs" style="flex-wrap:wrap; margin-bottom:5px"><span class="on">🩺 診断</span></div><div class="row">brain <b>接続</b></div><div class="row">phone <b style="color:var(--dim)">待機中</b></div><div class="pt" style="margin-top:6px">次にすること</div><div style="color:var(--dim)">smabo-app を起動して<br>brain のアドレスを入力</div></div>
+    <div class="ghost" style="text-align:center;padding:6px">📷 スマホセンサの<br>ガイドでカメラを<br>有効にすると、ここに映ります</div>
+    <div class="pnl"><div class="tabs" style="flex-wrap:wrap; margin-bottom:5px"><span class="on">🩺 診断</span></div><div class="row">smabo-app <b>接続</b></div><div class="row">esp32 <b style="color:var(--dim)">未接続</b></div><div class="pt" style="margin-top:6px">次にすること</div><div style="color:var(--dim)">顔・スマホセンサの<br>ガイドに進む</div></div>
   </div>
-  <div class="pnl" style="margin:0 5px 5px; padding:3px 6px"><div class="log" style="font-size:8.5px; white-space:nowrap"><b>09:00:00</b> brain に接続 &nbsp; <i>09:00:01</i> phone 待機中</div></div>
+  <div class="pnl" style="margin:0 5px 5px; padding:3px 6px"><div class="log" style="font-size:8.5px; white-space:nowrap"><b>09:00:00</b> smabo-app（smabo-app.local:9090）に接続 &nbsp; <i>09:00:01</i> esp32 未接続</div></div>
 </div>
-  <ul class="adds"><li>何も無い画面にせず、次につなぐものを案内する（ガイドの次のノードと同じ）</li><li>使えるのは「診断」だけ</li></ul>
+  <ul class="adds"><li>web は smabo-app が配るので、開けた時点でサーバー（smabo-app）にはつながっている</li><li>何も無い画面にせず、次に進むガイドを案内する（ガイドの次のノードと同じ）</li><li>使えるのは「診断」だけ</li></ul>
 </div><div class="stage">
-  <div class="stage-h"><span class="snum">2</span><div><b>スマホだけ</b><div><span class="mod y">smabo-app</span><span class="mod y">顔</span><span class="mod y">スマホセンサ</span><span class="mod y">音声処理</span><span class="mod y">画像処理</span></div></div></div>
+  <div class="stage-h"><span class="snum">2</span><div><b>スマホの機能をつけた</b><div><span class="mod y">顔</span><span class="mod y">スマホセンサ</span><span class="mod y">音声処理</span><span class="mod y">画像処理</span></div></div></div>
   <div class="frame" style="grid-template-rows: 24px 1fr 26px; aspect-ratio: 16/10.5;">
-  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 40%; gap:5px; padding:5px; min-height:0">
     <div class="cam"><div class="wall"></div><div class="wall b"></div><div class="det" style="left:44%;top:38%;width:16%;height:32%"><span>person</span></div><span class="live">camera</span><div class="seg"><span class="on">カメラ</span><span class="">GPS</span></div></div>
     <div class="pnl"><div class="tabs" style="flex-wrap:wrap; margin-bottom:5px"><span class="on">💬 対話</span><span class="">🩺 診断</span></div><div class="face" style="padding:4px 0; gap:9px"><i style="width:10px;height:10px"></i><i style="width:10px;height:10px"></i></div><span class="btn">😊</span><span class="btn">😴</span><span class="btn">❤</span><div class="tog" style="margin-top:3px">目で見つめる</div><div class="log" style="font-size:8.5px"><span style="color:var(--cyan)">あなた ›</span> こんにちは<br><span style="color:var(--accent)">smabo ›</span> こんにちは</div></div>
@@ -777,7 +776,7 @@
 </div><div class="stage">
   <div class="stage-h"><span class="snum">3</span><div><b>ESP32 をつないだ（機構はまだ）</b><div><span class="mod y">ベースパーツ</span><span class="mod y">smabo-esp32</span></div></div></div>
   <div class="frame" style="grid-template-rows: 24px 1fr 26px; aspect-ratio: 16/10.5;">
-  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 40%; gap:5px; padding:5px; min-height:0">
     <div class="cam"><div class="wall"></div><div class="wall b"></div><span class="live">camera</span><div class="seg"><span class="on">カメラ</span><span class="">GPS</span></div></div>
     <div class="pnl"><div class="tabs" style="flex-wrap:wrap; margin-bottom:5px"><span class="">💬 対話</span><span class="on">🔧 調整</span><span class="">🩺 診断</span></div><div class="pt">ESP32 の機能</div><div class="tog off">servos</div><div class="tog off">dc_drive</div><div class="tog off">encoder_drive</div><div class="tog off">lidar</div><div style="color:var(--dim);margin-top:3px">部品をつけたらオンにする</div></div>
@@ -788,7 +787,7 @@
 </div><div class="stage">
   <div class="stage-h"><span class="snum">4</span><div><b>首振りをつけた</b><div><span class="mod y">首振り</span></div></div></div>
   <div class="frame" style="grid-template-rows: 24px 1fr 26px; aspect-ratio: 16/10.5;">
-  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 40%; gap:5px; padding:5px; min-height:0">
     <div class="twin map" style="background: radial-gradient(ellipse at 50% 60%, var(--m-scene2), var(--m-scene) 70%);"><svg viewBox="0 0 200 110"><path d="M20 98 H180" stroke="var(--m-grid)"/><rect x="78" y="74" width="44" height="12" rx="3" fill="var(--m-body)" stroke="var(--m-body-edge)"/><rect x="94" y="74" width="12" height="8" fill="var(--orange)"/><path d="M84 60 A18 18 0 0 1 116 60" stroke="var(--orange)" fill="none" stroke-dasharray="2 2"/><rect x="88" y="34" width="24" height="40" rx="4" fill="var(--m-screen)" stroke="var(--cyan)" stroke-width="1.5"/><circle cx="96" cy="50" r="2.5" fill="var(--m-eye)"/><circle cx="104" cy="50" r="2.5" fill="var(--m-eye)"/></svg><div class="seg"><span>カメラ</span><span class="on">3D</span></div></div>
     <div class="pnl"><div class="tabs" style="flex-wrap:wrap; margin-bottom:5px"><span class="on">🕹 操作</span><span class="">💬 対話</span><span class="">🔧 調整</span><span class="">🩺</span></div><div class="pt">首</div><div class="row">head_pan <b>12°</b></div><div class="meter"><i style="width:56%;background:var(--orange)"></i></div><div class="row">head_tilt <b>-5°</b></div><div class="meter"><i style="width:45%;background:var(--orange)"></i></div><div class="tog">ランダムに動かす</div><div class="tog off">首で人を追う</div></div>
@@ -799,7 +798,7 @@
 </div><div class="stage">
   <div class="stage-h"><span class="snum">5</span><div><b>ハンド・アームをつけた</b><div><span class="mod y">ハンド</span><span class="mod y">ロボットアーム</span></div></div></div>
   <div class="frame" style="grid-template-rows: 24px 1fr 26px; aspect-ratio: 16/10.5;">
-  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 40%; gap:5px; padding:5px; min-height:0">
     <div class="twin map" style="background: radial-gradient(ellipse at 50% 60%, var(--m-scene2), var(--m-scene) 70%);"><svg viewBox="0 0 200 110"><path d="M20 98 H180" stroke="var(--m-grid)"/><rect x="78" y="74" width="44" height="12" rx="3" fill="var(--m-body)" stroke="var(--m-body-edge)"/><rect x="88" y="34" width="24" height="40" rx="4" fill="var(--m-screen)" stroke="var(--cyan)" stroke-width="1.5"/><circle cx="96" cy="50" r="2.5" fill="var(--m-eye)"/><circle cx="104" cy="50" r="2.5" fill="var(--m-eye)"/><path d="M122 78 L140 62 L152 70" stroke="var(--orange)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="140" cy="62" r="2.5" fill="var(--orange)"/></svg><div class="seg"><span>カメラ</span><span class="on">3D</span></div></div>
     <div class="pnl"><div class="tabs" style="flex-wrap:wrap; margin-bottom:5px"><span class="on">🕹 操作</span><span class="">💬 対話</span><span class="">🔧 調整</span><span class="">🩺</span></div><div class="pt">アーム</div><div class="row">arm_1 <b>20°</b></div><div class="meter"><i style="width:60%;background:var(--orange)"></i></div><div class="row">arm_2 <b>-30°</b></div><div class="meter"><i style="width:33%;background:var(--orange)"></i></div><div class="pt">ハンド</div><div class="row">grip <b>開</b></div><div class="meter"><i style="width:80%;background:var(--orange)"></i></div><div class="tog off">ランダムに動かす</div></div>
@@ -810,7 +809,7 @@
 </div><div class="stage">
   <div class="stage-h"><span class="snum">6</span><div><b>車輪をつけた（エンコーダ付まで）</b><div><span class="mod y">移動ロボット</span><span class="mod y">エンコーダ付</span></div></div></div>
   <div class="frame" style="grid-template-rows: 24px 1fr 26px; aspect-ratio: 16/10.5;">
-  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 40%; gap:5px; padding:5px; min-height:0">
     <div class="map"><svg viewBox="0 0 200 110"><g stroke="var(--m-grid2)"><path d="M0 30 H200 M0 60 H200 M0 90 H200 M50 0 V110 M100 0 V110 M150 0 V110"/></g><path d="M30 90 Q60 88 80 60 T140 30" stroke="var(--cyan)" fill="none" stroke-width="2"/><circle cx="140" cy="30" r="4" fill="var(--accent)"/></svg><div class="seg"><span class="">カメラ</span><span class="on">軌跡</span><span class="">3D</span></div></div>
     <div class="pnl"><div class="tabs" style="flex-wrap:wrap; margin-bottom:5px"><span class="on">🕹 操作</span><span class="">💬 対話</span><span class="">🔧 調整</span><span class="">🩺</span></div><div class="pt">走行</div><div class="joy" style="width:46px;height:46px"></div><div class="row">x,y <b>1.32, 0.40</b></div><div class="row">θ <b>-84°</b></div><div class="tog off">人についていく</div></div>
@@ -819,41 +818,40 @@
 </div>
   <ul class="adds"><li><b>移動ロボット</b>：「操作」にジョイスティック、対話に「人についていく」（画像処理による制御）</li><li><b>エンコーダ付</b>：位置（オドメトリ）と、メイン画面の「軌跡」</li><li>エンコーダが無いときは、軌跡と位置は出さない</li><li>調整に min_duty・速度上限</li></ul>
 </div><div class="stage">
-  <div class="stage-h"><span class="snum">7</span><div><b>brain-ros＋ナビゲーション</b><div><span class="mod y">brain-ros</span><span class="mod y">ナビゲーション</span></div></div></div>
+  <div class="stage-h"><span class="snum">7</span><div><b>smabo-ros＋ナビゲーション</b><div><span class="mod y">smabo-ros</span><span class="mod y">ナビゲーション</span></div></div></div>
   <div class="frame" style="grid-template-rows: 24px 1fr 26px; aspect-ratio: 16/10.5;">
-  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain-ros</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="lamp">smabo-ros</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 40%; gap:5px; padding:5px; min-height:0">
     <div class="map"><svg viewBox="0 0 200 110"><rect x="15" y="10" width="170" height="90" fill="none" stroke="var(--m-wall)" stroke-width="3"/><rect x="110" y="40" width="40" height="22" fill="var(--m-wall)"/><rect x="40" y="10" width="6" height="40" fill="var(--m-wall)"/><g fill="var(--accent)"><circle cx="20" cy="70" r="1.5"/><circle cx="20" cy="78" r="1.5"/><circle cx="108" cy="45" r="1.5"/><circle cx="108" cy="55" r="1.5"/></g><path d="M40 85 Q80 85 95 70 T165 30" stroke="var(--cyan)" fill="none" stroke-dasharray="4 3" stroke-width="2"/><circle cx="40" cy="85" r="4" fill="var(--accent)"/><path d="M165 22 L165 38 M157 30 L173 30" stroke="var(--green)" stroke-width="2"/></svg><div class="seg"><span class="">カメラ</span><span class="on">地図</span><span class="">3D</span></div></div>
     <div class="pnl"><div class="tabs" style="flex-wrap:wrap; margin-bottom:5px"><span class="on">🕹 操作</span><span class="">💬 対話</span><span class="">🔧 調整</span><span class="">🩺</span></div><div class="pt">ナビゲーション</div><span class="btn on">地図をクリックでゴール</span><span class="btn">初期位置</span><span class="btn">キャンセル</span><div class="row" style="margin-top:4px">残り <b>2.4 m</b></div><div class="pt" style="margin-top:4px">走行</div><div class="joy" style="width:36px;height:36px"></div></div>
   </div>
   <div class="pnl" style="margin:0 5px 5px; padding:3px 6px"><div class="log" style="font-size:8.5px; white-space:nowrap"><b>10:00:00</b> rosbridge 接続 &nbsp; <i>10:00:12</i> Nav2 goal accepted</div></div>
 </div>
-  <ul class="adds"><li><b>brain-ros</b>：見た目はほぼ同じ。ランプが「brain-ros」になり、診断にトピック一覧と Hz</li><li><b>ナビゲーション</b>：メイン画面に「地図」（LiDAR スキャン付き）、「操作」にゴール指定</li><li>ナビゲーションはエンコーダ付＋brain-ros（＋LiDAR）が揃ったときだけ出る</li></ul>
+  <ul class="adds"><li><b>smabo-ros</b>：見た目はほぼ同じ。ランプに「smabo-ros」が増え、診断にトピック一覧と Hz</li><li><b>ナビゲーション</b>：メイン画面に「地図」（LiDAR スキャン付き）、「操作」にゴール指定</li><li>ナビゲーションはエンコーダ付＋smabo-ros（＋LiDAR）が揃ったときだけ出る</li></ul>
 </div><div class="stage">
-  <div class="stage-h"><span class="snum">8</span><div><b>brain-ros＋動作計画</b><div><span class="mod y">brain-ros</span><span class="mod y">動作計画</span></div></div></div>
+  <div class="stage-h"><span class="snum">8</span><div><b>smabo-ros＋動作計画</b><div><span class="mod y">smabo-ros</span><span class="mod y">動作計画</span></div></div></div>
   <div class="frame" style="grid-template-rows: 24px 1fr 26px; aspect-ratio: 16/10.5;">
-  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">brain-ros</span><span class="lamp">esp32</span><span class="lamp">phone</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
+  <div class="bar" style="min-height:24px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span><span class="lamp">smabo-ros</span><span class="estop" style="padding:1px 6px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 40%; gap:5px; padding:5px; min-height:0">
     <div class="twin map" style="background: radial-gradient(ellipse at 50% 60%, var(--m-scene2), var(--m-scene) 70%);"><svg viewBox="0 0 200 110"><path d="M20 98 H180" stroke="var(--m-grid)"/><rect x="78" y="74" width="44" height="12" rx="3" fill="var(--m-body)" stroke="var(--m-body-edge)"/><rect x="88" y="34" width="24" height="40" rx="4" fill="var(--m-screen)" stroke="var(--cyan)" stroke-width="1.5"/><circle cx="96" cy="50" r="2.5" fill="var(--m-eye)"/><circle cx="104" cy="50" r="2.5" fill="var(--m-eye)"/><path d="M122 78 L140 62 L152 70" stroke="var(--orange)" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="140" cy="62" r="2.5" fill="var(--orange)"/><path d="M122 78 L134 50 L150 46" stroke="var(--cyan)" stroke-width="4" fill="none" stroke-linecap="round" opacity=".45" stroke-dasharray="3 2"/></svg><div class="seg"><span>カメラ</span><span class="on">3D</span></div></div>
     <div class="pnl"><div class="tabs" style="flex-wrap:wrap; margin-bottom:5px"><span class="on">🕹 操作</span><span class="">💬 対話</span><span class="">🔧 調整</span><span class="">🩺</span></div><div class="pt">動作計画</div><div style="color:var(--dim)">3D で目標の姿勢を<br>ドラッグ</div><span class="btn on">Plan</span><span class="btn">Execute</span><span class="btn">Home</span><div class="row">arm_1 <b>20° → 45°</b></div><div class="meter"><i style="width:60%;background:var(--orange)"></i></div></div>
   </div>
   <div class="pnl" style="margin:0 5px 5px; padding:3px 6px"><div class="log" style="font-size:8.5px; white-space:nowrap"><b>10:10:00</b> MoveIt plan 成功 (1.2 s) &nbsp; <i>10:10:03</i> execute</div></div>
 </div>
-  <ul class="adds"><li>3D ツインに目標の姿勢（半透明）と計画した軌道</li><li>「操作」のアームパネルに Plan / Execute</li><li>動作計画はロボットアーム＋brain-ros が揃ったときだけ出る</li></ul>
+  <ul class="adds"><li>3D ツインに目標の姿勢（半透明）と計画した軌道</li><li>「操作」のアームパネルに Plan / Execute</li><li>動作計画はロボットアーム＋smabo-ros が揃ったときだけ出る</li></ul>
 </div>
     </div>
     <h3>まとめ: ノードごとに増えるもの</h3>
     <div class="tablewrap"><table>
       <tr><th>ロードマップのノード</th><th>ステータスバー</th><th>メイン画面</th><th>モード・パネル</th></tr>
-      <tr><td>smabo-brain / smabo-web</td><td>brain</td><td>案内のみ</td><td>🩺 診断</td></tr>
-      <tr><td>smabo-app</td><td>phone</td><td>カメラ・GPS</td><td>💬 対話</td></tr>
-      <tr><td>顔 / スマホセンサ / 音声処理 / 画像処理</td><td>—</td><td>検出枠</td><td>表情・視線 / センサー値 / 会話・🎤 / 見つめる</td></tr>
+      <tr><td>smabo-app / smabo-web</td><td>smabo-app</td><td>案内のみ</td><td>🩺 診断</td></tr>
+      <tr><td>顔 / スマホセンサ / 音声処理 / 画像処理</td><td>—</td><td>カメラ・GPS・検出枠</td><td>💬 対話（表情・視線 / センサー値 / 会話・🎤 / 見つめる）</td></tr>
       <tr><td>ベースパーツ＋smabo-esp32</td><td>esp32</td><td>—</td><td>🔧 調整（ESP32 の設定）</td></tr>
       <tr><td>首振り</td><td>—</td><td>3D（首）</td><td>🕹 操作（首）、首で人を追う、ランダム</td></tr>
       <tr><td>ハンド / ロボットアーム</td><td>—</td><td>3D（アーム）</td><td>🕹 操作（ハンド・アーム）、ランダム（ハンド）</td></tr>
       <tr><td>移動ロボット</td><td>—</td><td>—</td><td>🕹 操作（走行）、人についていく</td></tr>
       <tr><td>エンコーダ付</td><td>—</td><td>軌跡</td><td>位置（オドメトリ）</td></tr>
-      <tr><td>brain-ros</td><td>brain-ros</td><td>—</td><td>診断にトピック一覧</td></tr>
+      <tr><td>smabo-ros</td><td>smabo-ros</td><td>—</td><td>診断にトピック一覧</td></tr>
       <tr><td>ナビゲーション</td><td>—</td><td>地図</td><td>ゴール指定</td></tr>
       <tr><td>動作計画</td><td>—</td><td>3D に計画した軌道</td><td>Plan / Execute</td></tr>
     </table></div>
@@ -870,7 +868,7 @@
     <div class="head"><span class="tag">テンプレート</span><h2>ガイドごとのテンプレートを一覧から選ぶ</h2></div>
     <p class="one">画面の並べ方を「テンプレート」として複数用意し、一覧から選びます。標準のテンプレートは、smabo-web を使うガイド 1 つにつき 1 つ。ガイドの手順に出てくるものだけを、その手順で使う設定と一緒に並べます。パネルの大きさは境目をドラッグして変えられ、変えたものは「自分のテンプレート」として保存できます。</p>
     <div class="frame" style="grid-template-rows: 30px 1fr; aspect-ratio: 16/10;">
-  <div class="bar"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span>
+  <div class="bar"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span>
     <span class="btn on">▦ テンプレート: 画像処理 ▾</span><span class="badge" style="position:static">1</span><span class="estop">■ 停止</span></div>
   <div style="position:relative; padding:8px; min-height:0">
     <div class="pnl" style="position:absolute; inset:8px; opacity:.25"></div>
@@ -879,7 +877,7 @@
         <div class="pnl" style="flex:1; padding:2px 7px; color:var(--dim)">🔍 さがす…</div>
         <span class="btn on">ガイド順</span><span class="btn">使えるものだけ</span><span class="badge" style="position:static">2</span></div>
       <div class="tabs"><span class="on">標準（ガイド）</span><span>自分のテンプレート (2)</span></div>
-      <div class="pkgrid"><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">smabo-web セットアップ</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">smabo-app セットアップ</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">smaboの顔</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">スマホセンサ</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">音声処理</div><div class="pk-s">使える</div></div><div class="pk on"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">画像処理</div><div class="pk-s">使用中</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">smabo-esp32 セットアップ</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">首振り</div><div class="pk-s">使える</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">ハンド</div><div class="pk-s">足りない: サーボ（ハンド）</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">ロボットアーム</div><div class="pk-s">足りない: サーボ（アーム）</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">移動ロボット</div><div class="pk-s">使える</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">エンコーダ付</div><div class="pk-s">足りない: エンコーダ</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">ナビゲーション</div><div class="pk-s">足りない: brain-ros・LiDAR</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">動作計画</div><div class="pk-s">足りない: brain-ros・アーム</div></div></div>
+      <div class="pkgrid"><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">smabo-app セットアップ</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">smabo-web セットアップ</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">smaboの顔</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">スマホセンサ</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">音声処理</div><div class="pk-s">使える</div></div><div class="pk on"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">画像処理</div><div class="pk-s">使用中</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">smabo-esp32 セットアップ</div><div class="pk-s">使える</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">首振り</div><div class="pk-s">使える</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">ハンド</div><div class="pk-s">足りない: サーボ（ハンド）</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">ロボットアーム</div><div class="pk-s">足りない: サーボ（アーム）</div></div><div class="pk"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">移動ロボット</div><div class="pk-s">使える</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">エンコーダ付</div><div class="pk-s">足りない: エンコーダ</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">ナビゲーション</div><div class="pk-s">足りない: smabo-ros・LiDAR</div></div><div class="pk off"><div class="pk-th"><i></i><i></i><i></i></div><div class="pk-n">動作計画</div><div class="pk-s">足りない: smabo-ros・アーム</div></div></div>
       <div style="display:flex; gap:6px; justify-content:flex-end"><span class="btn">📖 ガイドを開く</span><span class="btn">複製して編集</span><span class="btn on">このテンプレートを開く</span><span class="badge" style="position:static">3</span></div>
     </div>
   </div>
@@ -891,15 +889,15 @@
     </ol>
 
     <h3>標準テンプレート（ガイドごと）</h3>
-    <p style="color:var(--sub); font-size:14px">smabo-web を使わないガイド（smabo-brain・ベースパーツの作成・brain-ros のセットアップ）にはテンプレートを作らない。共通の起動手順（startup）の確認項目は、各セットアップのテンプレートに入れる。</p>
+    <p style="color:var(--sub); font-size:14px">smabo-web を使わないガイド（ベースパーツの作成・smabo-ros のセットアップ）にはテンプレートを作らない。共通の起動手順（startup）の確認項目は、各セットアップのテンプレートに入れる。</p>
     <div class="legend"><span class="lg-m">主役の表示（カメラ・3D・地図）</span><span class="lg-c">操作・表示パネル</span><span class="lg-s">そのガイドで使う設定</span></div>
-    <h3 class="phase-h">smabo-brain フェーズ</h3><div class="tgrid"><div class="tcard"><div class="tcard-h"><b>smabo-web セットアップ</b></div>
-  <div class="tmeta">ガイド: smabo-web.md　必要: <code>brain</code> </div>
-  <div class="thumb" style='grid-template-areas:"st st" "nx nx"; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr;'><div class="tb tb-c" style="grid-area:st">接続状態</div><div class="tb tb-g" style="grid-area:nx">次の手順</div></div>
-  <ul class="tpanels"><li>brain との接続（ガイドの「Brain connected」を大きく表示）</li><li>次にやること（smabo-app をつなぐ）</li></ul></div><div class="tcard"><div class="tcard-h"><b>smabo-app セットアップ</b></div>
-  <div class="tmeta">ガイド: smabo-app.md　必要: <code>brain</code> <code>phone</code> </div>
+    <h3 class="phase-h">smabo-app フェーズ</h3><div class="tgrid"><div class="tcard"><div class="tcard-h"><b>smabo-app セットアップ</b></div>
+  <div class="tmeta">ガイド: smabo-app.md　必要: <code>smabo-app</code> </div>
   <div class="thumb" style='grid-template-areas:"cam st" "cam nx"; grid-template-columns:1.6fr 1fr; grid-template-rows:1fr 1fr;'><div class="tb tb-m" style="grid-area:cam">カメラ</div><div class="tb tb-c" style="grid-area:st">接続状態</div><div class="tb tb-g" style="grid-area:nx">次の手順</div></div>
-  <ul class="tpanels"><li>brain・smabo-app の接続</li><li>カメラが届いているかの確認</li></ul></div><div class="tcard"><div class="tcard-h"><b>smaboの顔</b></div>
+  <ul class="tpanels"><li>smabo-app の接続（web を smabo-app から開けたか）</li><li>カメラが届いているかの確認</li></ul></div><div class="tcard"><div class="tcard-h"><b>smabo-web セットアップ</b></div>
+  <div class="tmeta">ガイド: smabo-web.md　必要: <code>smabo-app</code> </div>
+  <div class="thumb" style='grid-template-areas:"st st" "nx nx"; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr;'><div class="tb tb-c" style="grid-area:st">接続状態</div><div class="tb tb-g" style="grid-area:nx">次の手順</div></div>
+  <ul class="tpanels"><li>smabo-app との接続（ガイドの「Connected to smabo-app」を大きく表示）</li><li>次にやること（顔・スマホセンサのガイドへ）</li></ul></div><div class="tcard"><div class="tcard-h"><b>smaboの顔</b></div>
   <div class="tmeta">ガイド: smabo_face.md　必要: <code>phone</code> </div>
   <div class="thumb" style='grid-template-areas:"ex gz" "ex gz" "md gz"; grid-template-columns:1fr 1.3fr; grid-template-rows:1fr 1fr 0.6fr;'><div class="tb tb-c" style="grid-area:ex">表情（Expression）</div><div class="tb tb-m" style="grid-area:gz">視線パッド（Gaze）</div><div class="tb tb-s" style="grid-area:md">目のモード</div></div>
   <ul class="tpanels"><li>表情の変更（Expression ID）</li><li>視線パッドで目を動かす</li></ul><div class='tcfg'><b>この画面に出す設定</b><ul><li>目のモード（Random / Follow）</li></ul></div></div><div class="tcard"><div class="tcard-h"><b>スマホセンサ</b></div>
@@ -914,7 +912,7 @@
   <ul class="tpanels"><li>検出枠つきのカメラ（Min size の枠も）</li><li>検出結果で目・首・車輪を動かす</li></ul><div class='tcfg'><b>この画面に出す設定</b><ul><li>Detection（enabled・Mode・Min size）</li><li>Behaviors（使える部品の分だけ）</li></ul></div></div></div><h3 class="phase-h">smabo-esp32 フェーズ</h3><div class="tgrid"><div class="tcard"><div class="tcard-h"><b>smabo-esp32 セットアップ</b></div>
   <div class="tmeta">ガイド: smabo-esp32.md　必要: <code>esp32</code> </div>
   <div class="thumb" style='grid-template-areas:"pg cf" "nx cf"; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr;'><div class="tb tb-c" style="grid-area:pg">接続テスト（Ping）</div><div class="tb tb-s" style="grid-area:cf">ESP32 の設定</div><div class="tb tb-g" style="grid-area:nx">次の手順</div></div>
-  <ul class="tpanels"><li>WS（brain↔ESP32）と REST（web↔ESP32）の Ping</li></ul><div class='tcfg'><b>この画面に出す設定</b><ul><li>ESP32 の modes（まだ全部オフ）</li></ul></div></div><div class="tcard"><div class="tcard-h"><b>首振り</b></div>
+  <ul class="tpanels"><li>WS（smabo-app↔ESP32）と REST（web↔ESP32）の Ping</li></ul><div class='tcfg'><b>この画面に出す設定</b><ul><li>ESP32 の modes（まだ全部オフ）</li></ul></div></div><div class="tcard"><div class="tcard-h"><b>首振り</b></div>
   <div class="tmeta">ガイド: neck.md　必要: <code>esp32</code> <code>servos.head</code> </div>
   <div class="thumb" style='grid-template-areas:"tw sv" "tw cf" "cam cf"; grid-template-columns:1.5fr 1fr; grid-template-rows:1fr 0.8fr 0.8fr;'><div class="tb tb-m" style="grid-area:tw">3D（スマホ＋首）</div><div class="tb tb-c" style="grid-area:sv">首のスライダー</div><div class="tb tb-s" style="grid-area:cf">head_pan の設定</div><div class="tb tb-m2" style="grid-area:cam">カメラ・首で追う</div></div>
   <ul class="tpanels"><li>スライダーで首を動かす</li><li>ランダム制御</li><li>画像処理で首を動かす</li></ul><div class='tcfg'><b>この画面に出す設定</b><ul><li>head_pan の有効化・mode（manual / random）・group</li></ul></div></div><div class="tcard"><div class="tcard-h"><b>ハンド</b></div>
@@ -929,11 +927,11 @@
   <ul class="tpanels"><li>ジョイスティックで走らせる</li><li>物体についていく（Drive follow）</li></ul><div class='tcfg'><b>この画面に出す設定</b><ul><li>dc_drive の有効化</li><li>Detection・Target size</li></ul></div></div><div class="tcard"><div class="tcard-h"><b>エンコーダ付移動ロボット</b></div>
   <div class="tmeta">ガイド: encmobile.md　必要: <code>esp32</code> <code>wheels</code> <code>encoder</code> </div>
   <div class="thumb" style='grid-template-areas:"tr od" "tr js" "tr cf"; grid-template-columns:1.6fr 1fr; grid-template-rows:1fr 1fr 0.6fr;'><div class="tb tb-m" style="grid-area:tr">軌跡（Trail Map）</div><div class="tb tb-c" style="grid-area:od">位置・速度</div><div class="tb tb-c" style="grid-area:js">ジョイスティック</div><div class="tb tb-s" style="grid-area:cf">encoder_drive</div></div>
-  <ul class="tpanels"><li>台車を手で動かして、位置と軌跡が変わるか確認</li></ul><div class='tcfg'><b>この画面に出す設定</b><ul><li>encoder_drive の有効化</li></ul></div></div></div><h3 class="phase-h">brain-ros フェーズ</h3><div class="tgrid"><div class="tcard"><div class="tcard-h"><b>ナビゲーション</b><span class="wip">ガイド執筆中</span></div>
-  <div class="tmeta">ガイド: nav.md　必要: <code>brain-ros</code> <code>wheels</code> <code>encoder</code> <code>lidar</code> </div>
+  <ul class="tpanels"><li>台車を手で動かして、位置と軌跡が変わるか確認</li></ul><div class='tcfg'><b>この画面に出す設定</b><ul><li>encoder_drive の有効化</li></ul></div></div></div><h3 class="phase-h">smabo-ros フェーズ</h3><div class="tgrid"><div class="tcard"><div class="tcard-h"><b>ナビゲーション</b><span class="wip">ガイド執筆中</span></div>
+  <div class="tmeta">ガイド: nav.md　必要: <code>smabo-ros</code> <code>wheels</code> <code>encoder</code> <code>lidar</code> </div>
   <div class="thumb" style='grid-template-areas:"mp ng" "mp ng" "cam ng"; grid-template-columns:1.7fr 1fr; grid-template-rows:1fr 1fr 0.8fr;'><div class="tb tb-m" style="grid-area:mp">地図＋スキャン</div><div class="tb tb-c" style="grid-area:ng">ゴール指定</div><div class="tb tb-m2" style="grid-area:cam">カメラ</div></div>
   <ul class="tpanels"><li>地図をクリックしてゴールを指定</li></ul><div class='tcfg'><b>この画面に出す設定</b><ul><li>速度上限など Nav2 の主な設定</li></ul></div></div><div class="tcard"><div class="tcard-h"><b>動作計画</b><span class="wip">ガイド執筆中</span></div>
-  <div class="tmeta">ガイド: plan.md　必要: <code>brain-ros</code> <code>servos.arm</code> </div>
+  <div class="tmeta">ガイド: plan.md　必要: <code>smabo-ros</code> <code>servos.arm</code> </div>
   <div class="thumb" style='grid-template-areas:"tw pl" "tw sv"; grid-template-columns:1.7fr 1fr; grid-template-rows:1fr 1fr;'><div class="tb tb-m" style="grid-area:tw">3D＋目標姿勢</div><div class="tb tb-c" style="grid-area:pl">Plan / Execute</div><div class="tb tb-s" style="grid-area:sv">関節の値</div></div>
   <ul class="tpanels"><li>目標の姿勢を指定して計画・実行</li></ul></div></div>
 
@@ -970,7 +968,7 @@
     <p class="one">今の smabo-web はダークだけです。新しい UI では、OS の設定に合わせてダークとライトを切り替えます（ステータスバーのボタンで固定もできる）。このページも右上のボタンで切り替えられ、図の smabo-web も一緒に切り替わります。</p>
     <div class="duo"><div><h4 style="margin:0 0 6px;font-size:14px">ダーク（今の配色をそのまま使う）</h4>
 <div class="frame th-dark" style="grid-template-rows: 26px 1fr 28px;">
-  <div class="bar" style="min-height:26px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span>
+  <div class="bar" style="min-height:26px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span>
     <span class="btn">☾ テーマ</span><span class="estop" style="padding:1px 7px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 38%; gap:6px; padding:6px; min-height:0">
     <div style="display:grid; grid-template-rows: 1fr 38%; gap:6px; min-height:0">
@@ -986,7 +984,7 @@
   <div class="pnl" style="margin:0 6px 6px; padding:3px 6px"><div class="log" style="white-space:nowrap"><b>10:20:01</b> 🎤「止まって」 &nbsp; <i>10:20:02</i> Nav2 canceled</div></div>
 </div></div><div><h4 style="margin:0 0 6px;font-size:14px">ライト（新しく用意する）</h4>
 <div class="frame th-light" style="grid-template-rows: 26px 1fr 28px;">
-  <div class="bar" style="min-height:26px"><span class="logo">smabo</span><span class="lamp">brain</span><span class="lamp">esp32</span><span class="lamp">phone</span>
+  <div class="bar" style="min-height:26px"><span class="logo">smabo</span><span class="lamp">smabo-app</span><span class="lamp">esp32</span>
     <span class="btn">☀ テーマ</span><span class="estop" style="padding:1px 7px">■ 停止</span></div>
   <div style="display:grid; grid-template-columns: 1fr 38%; gap:6px; padding:6px; min-height:0">
     <div style="display:grid; grid-template-rows: 1fr 38%; gap:6px; min-height:0">
@@ -1020,7 +1018,7 @@
       <div>
         <h3>ステータスバー</h3>
         <div class="frame" style="aspect-ratio:auto; grid-template-rows: 36px;">
-          <div class="bar" style="min-height:36px"><span class="logo">smabo</span><span class="lamp">brain 9090</span><span class="lamp">esp32</span><span class="lamp warn">phone 再接続中</span><span class="sim">SIM</span><span class="estop">■ 緊急停止</span></div>
+          <div class="bar" style="min-height:36px"><span class="logo">smabo</span><span class="lamp">smabo-app :9090</span><span class="lamp warn">esp32 再接続中</span><span class="sim">SIM</span><span class="estop">■ 緊急停止</span></div>
         </div>
         <p class="caption">ランプにカーソルを当てると、ホスト名や受信レート、最後に届いた時刻を出す。ホスト名の入力欄は設定にしまう。シミュレータにつないでいるときは SIM を表示する。</p>
       </div>
@@ -1040,7 +1038,7 @@
       </div>
       <div>
         <h3>設定は使う場所の近くに</h3>
-        <p>Config タブにまとめず、走行の速度上限は走行パネルに、サーボの範囲はアームパネルに置く。保存先（ESP32 / brain）はラベルで示す。</p>
+        <p>Config タブにまとめず、走行の速度上限は走行パネルに、サーボの範囲はアームパネルに置く。保存先（ESP32 / スマホ）はラベルで示す。</p>
       </div>
     </div>
   </section>

@@ -1,29 +1,26 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RosbridgeMsg, ConnStatus } from '../ws/types';
 
-// Capture the handlers registerBrainHandlers installs on the brain client.
+// Capture the handlers registerServerHandlers installs on the server client.
 const hooks = vi.hoisted(() => ({
   msg: null as null | ((m: RosbridgeMsg) => void),
   status: null as null | ((s: ConnStatus) => void),
 }));
-vi.mock('../ws/brain', () => ({
-  brain: {
-    host: 'brain.test:9090',
-    token: 'tok',
-    auth: null,
-    refusal: null,
+vi.mock('../ws/server', () => ({
+  server: {
+    host: 'server.test:9090',
     onMsg: (h: (m: RosbridgeMsg) => void) => { hooks.msg = h; return () => {}; },
     onStatus: (h: (s: ConnStatus) => void) => { hooks.status = h; return () => {}; },
     send: vi.fn(),
   },
 }));
-vi.mock('../rtc/webrtc', () => ({ handleBrainOffer: vi.fn() }));
+vi.mock('../rtc/webrtc', () => ({ handleServerOffer: vi.fn() }));
 vi.mock('../ws/esp32', () => ({ esp32: { setGateway: vi.fn() }, phone: { setGateway: vi.fn() } }));
 
 import * as webrtc from '../rtc/webrtc';
 import { esp32, phone } from '../ws/esp32';
-import { brain } from '../ws/brain';
-import { registerBrainHandlers } from './brainHandlers';
+import { server } from '../ws/server';
+import { registerServerHandlers } from './serverHandlers';
 import { PROTOCOL_VERSION } from '../version';
 
 /** A minimal stand-in for the zustand store: plain state plus spied actions. */
@@ -45,7 +42,7 @@ function makeStore() {
   const set = (p: unknown) => {
     Object.assign(state, typeof p === 'function' ? (p as (s: unknown) => object)(state) : p);
   };
-  registerBrainHandlers(set as never, get);
+  registerServerHandlers(set as never, get);
   return { state, actions };
 }
 
@@ -57,40 +54,34 @@ let store: ReturnType<typeof makeStore>;
 beforeEach(() => { vi.useFakeTimers(); store = makeStore(); });
 afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
 
-describe('/brain/info', () => {
-  it('stores the brain info and warns only when the protocol differs', () => {
-    publish('/brain/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, brain: 'smabo-brain', version: '0.2.0' })));
-    expect(store.state.brainInfo).toEqual({ brain: 'smabo-brain', version: '0.2.0', protocol: PROTOCOL_VERSION, auth: false, relay: false, control: false });
+describe('/server/info', () => {
+  it('stores the server info and warns only when the protocol differs', () => {
+    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, server: 'smabo-app', version: '0.2.0' })));
+    expect(store.state.serverInfo).toEqual({ server: 'smabo-app', version: '0.2.0', protocol: PROTOCOL_VERSION, relay: false, control: false, ext: false, inApp: false });
     expect(store.state.protocolWarnings).toEqual({});
 
-    publish('/brain/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION + 1, brain: 'smabo-brain', version: '9.0.0' })));
-    expect((store.state.protocolWarnings as Record<string, string>).brain).toMatch(/protocol/);
+    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION + 1, server: 'smabo-app', version: '9.0.0' })));
+    expect((store.state.protocolWarnings as Record<string, string>).server).toMatch(/protocol/);
     expect(store.actions.addToast).toHaveBeenCalledTimes(1);
 
     // the same warning again does not toast twice
-    publish('/brain/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION + 1, brain: 'smabo-brain', version: '9.0.0' })));
+    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION + 1, server: 'smabo-app', version: '9.0.0' })));
     expect(store.actions.addToast).toHaveBeenCalledTimes(1);
   });
 
-  it('a brain with pairing sends settings through its /devices relay', () => {
-    publish('/brain/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, auth: true })));
-    expect(esp32.setGateway).toHaveBeenLastCalledWith({ base: 'http://brain.test:9090/devices/esp32', token: 'tok' });
-    expect(phone.setGateway).toHaveBeenLastCalledWith({ base: 'http://brain.test:9090/devices/app', token: 'tok' });
+  it('a server that relays sends settings through its /devices relay', () => {
+    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, relay: true })));
+    expect(esp32.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/esp32' });
+    expect(phone.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/app' });
     expect(store.actions.refreshConfigQuietly).toHaveBeenCalled();
-    publish('/brain/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, auth: false })));
+    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, relay: false })));
     expect(esp32.setGateway).toHaveBeenLastCalledWith(null);
   });
 
-  it('a brain without pairing still relays settings when it says relay: true', () => {
-    publish('/brain/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, auth: false, relay: true })));
-    expect(esp32.setGateway).toHaveBeenLastCalledWith({ base: 'http://brain.test:9090/devices/esp32', token: 'tok' });
-    expect(phone.setGateway).toHaveBeenLastCalledWith({ base: 'http://brain.test:9090/devices/app', token: 'tok' });
-  });
-
   it('ignores malformed info', () => {
-    publish('/brain/info', str('not json'));
-    publish('/brain/info', str(JSON.stringify({ protocol: 'one' })));
-    expect(store.state.brainInfo).toBeUndefined();
+    publish('/server/info', str('not json'));
+    publish('/server/info', str(JSON.stringify({ protocol: 'one' })));
+    expect(store.state.serverInfo).toBeUndefined();
   });
 });
 
@@ -121,6 +112,22 @@ describe('notices', () => {
     notice({ source: 'esp32', event: 'disconnected' });
     vi.advanceTimersByTime(6000);
     expect(store.state.esp32Connected).toBe(false);
+  });
+
+  it('tracks whether smabo-app is on the hub', () => {
+    notice({ source: 'app', event: 'connected' });
+    expect(store.state.appConnected).toBe(true);
+    notice({ source: 'app', event: 'disconnected' });
+    vi.advanceTimersByTime(3000);
+    expect(store.state.appConnected).toBe(false);
+    hooks.status!('disconnected');
+    expect(store.state.appConnected).toBeNull();
+  });
+
+  it('smabo-ros joining the hub is not taken for the app', () => {
+    notice({ source: 'ext', event: 'connected' });
+    expect(store.actions.addToast).toHaveBeenCalledWith('External program connected', 'ok');
+    expect(store.state.appConnected).toBeUndefined();
   });
 
   it('a notice without source shows its message', () => {
@@ -185,40 +192,34 @@ describe('topics', () => {
 
   it('/webrtc/web_offer hands the SDP to WebRTC', () => {
     publish('/webrtc/web_offer', str('v=0'));
-    expect(webrtc.handleBrainOffer).toHaveBeenCalledWith('v=0');
+    expect(webrtc.handleServerOffer).toHaveBeenCalledWith('v=0');
   });
 });
 
 describe('connection status', () => {
-  it('unpaired clears the per-connection state', () => {
-    store.state.brainInfo = { brain: 'b', version: '1', protocol: 1, auth: true, relay: true };
-    hooks.status!('unpaired');
-    expect(store.state).toMatchObject({ status: 'unpaired', brainInfo: null, esp32Connected: null });
-  });
-
   it('a disconnect resets per-connection state', () => {
-    store.state.brainInfo = { brain: 'b', version: '1', protocol: 1 };
-    store.state.protocolWarnings = { brain: 'x' };
+    store.state.serverInfo = { server: 'b', version: '1', protocol: 1 };
+    store.state.protocolWarnings = { server: 'x' };
     hooks.status!('connected');
     hooks.status!('disconnected');
-    expect(store.state).toMatchObject({ status: 'disconnected', esp32Connected: null, brainInfo: null, protocolWarnings: {} });
-    expect(store.actions.addToast).toHaveBeenCalledWith('Brain disconnected');
+    expect(store.state).toMatchObject({ status: 'disconnected', esp32Connected: null, serverInfo: null, protocolWarnings: {} });
+    expect(store.actions.addToast).toHaveBeenCalledWith('Disconnected from smabo-app');
   });
 });
 
-describe('/hello (smabo-brain-ros: no connection notices)', () => {
-  const rosInfo = () => publish('/brain/info',
-    str(JSON.stringify({ protocol: PROTOCOL_VERSION, brain: 'smabo-brain-ros', version: '0.2.0' })));
+describe('/hello (smabo-ros: no connection notices)', () => {
+  const rosInfo = () => publish('/server/info',
+    str(JSON.stringify({ protocol: PROTOCOL_VERSION, server: 'smabo-ros', version: '0.2.0' })));
   const hello = (client: string, protocol = PROTOCOL_VERSION) =>
     publish('/hello', str(JSON.stringify({ protocol, client, version: '1.0' })));
 
-  it('subscribes to /hello once smabo-brain-ros says who it is, not for smabo-brain', () => {
-    publish('/brain/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, brain: 'smabo-brain' })));
-    expect(brain.send).not.toHaveBeenCalled();
+  it('subscribes to /hello once smabo-ros says who it is, not for smabo-app', () => {
+    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, server: 'smabo-app' })));
+    expect(server.send).not.toHaveBeenCalled();
     rosInfo();
     rosInfo();
-    expect(brain.send).toHaveBeenCalledTimes(1);
-    expect(brain.send).toHaveBeenCalledWith({ op: 'subscribe', topic: '/hello', type: 'std_msgs/msg/String' });
+    expect(server.send).toHaveBeenCalledTimes(1);
+    expect(server.send).toHaveBeenCalledWith({ op: 'subscribe', topic: '/hello', type: 'std_msgs/msg/String' });
   });
 
   it('an ESP32 hello marks it connected with a toast; the web\'s own hello is ignored', () => {

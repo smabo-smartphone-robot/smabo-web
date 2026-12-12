@@ -1,8 +1,7 @@
 // 設定の REST クライアント。
-// smabo-brain（/brain/info の relay: true）には、brain の /devices/esp32/…・
-// /devices/app/… に送り、brain が機器へ転送する（setGateway）。ペアリングを使う brain
-// （--pairing）では Bearer token も付ける。ペアリング済みの機器は brain 以外からの要求を断る。
-// smabo-brain-ros（relay なし）では、従来どおり機器の HTTP API を直接叩く。
+// サーバー（smabo-app。/server/info の relay: true）には、サーバーの /devices/esp32/…・
+// /devices/app/… に送り、サーバーが機器へ転送する（setGateway）。
+// relay のないサーバー（素の rosbridge）では、機器の HTTP API を直接叩く。
 //   ESP32（port 80）:
 //     GET  /config          → 全 config
 //     POST /config {patch}  → config パッチ適用（ピン変更時は ESP32 再起動）
@@ -14,10 +13,10 @@
 
 type ConfigObj = Record<string, unknown>;
 
-/** Send through the brain: its /devices/<role> base URL and our token. */
-export interface Gateway { base: string; token: string | null }
+/** Send through the server: its /devices/<role> base URL. */
+export interface Gateway { base: string }
 
-/** The device's error text ({error, message} from the device or the brain's relay). */
+/** The device's error text ({error, message} from the device or the server's relay). */
 async function failure(r: Response, what: string): Promise<Error> {
   const j = await r.json().catch(() => ({})) as { error?: string; message?: string };
   return new Error(j.message || j.error || `${what} ${r.status}`);
@@ -37,14 +36,12 @@ class ConfigClient {
     this.gateway = g;
   }
 
-  get viaBrain(): boolean {
+  get viaServer(): boolean {
     return this.gateway !== null;
   }
 
   private headers(json = false): Record<string, string> {
-    const h: Record<string, string> = json ? { 'Content-Type': 'application/json' } : {};
-    if (this.gateway?.token) h['Authorization'] = `Bearer ${this.gateway.token}`;
-    return h;
+    return json ? { 'Content-Type': 'application/json' } : {};
   }
 
   /** host を正規化したベース URL（"ip" / "ip:port" / "http://ip" を許容） */
@@ -85,15 +82,6 @@ class ConfigClient {
   /** The full URL of a path on the device (e.g. an image for <img src>), or '' without a host. */
   url(path: string): string {
     try { return `${this.base()}${path}`; } catch { return ''; }
-  }
-
-  /** A URL an <img> can show. Through the brain the request needs our token,
-   *  so the image is fetched here and handed over as a blob: URL (revoke it). */
-  async imageUrl(path: string): Promise<string> {
-    if (!this.gateway) return this.url(path);
-    const r = await fetch(`${this.base()}${path}`, { cache: 'no-store', headers: this.headers() });
-    if (!r.ok) throw await failure(r, `GET ${path}`);
-    return URL.createObjectURL(await r.blob());
   }
 
   /** Any JSON endpoint on the device (the phone's /face/...). Throws with the device's error message. */

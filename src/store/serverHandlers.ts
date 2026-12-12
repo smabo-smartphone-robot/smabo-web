@@ -1,7 +1,7 @@
-// What the web does with messages and connection changes from the brain.
-// Registered once by the useBrain store; updates the store via set / get.
+// What the web does with messages and connection changes from the server.
+// Registered once by the useServer store; updates the store via set / get.
 import type { StoreApi } from 'zustand';
-import { brain } from '../ws/brain';
+import { server } from '../ws/server';
 import { esp32, phone } from '../ws/esp32';
 import * as webrtc from '../rtc/webrtc';
 import type {
@@ -9,11 +9,12 @@ import type {
   LaserScanMsg, WheelVelMsg,
 } from '../ws/types';
 import { addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, scanFromMsg } from './convert';
-import type { BrainStore } from './useBrain';
+import type { ServerStore } from './useServer';
 import { PROTOCOL_VERSION, WEB_VERSION } from '../version';
+import { tr } from '../i18n';
 
-type Set = StoreApi<BrainStore>['setState'];
-type Get = StoreApi<BrainStore>['getState'];
+type Set = StoreApi<ServerStore>['setState'];
+type Get = StoreApi<ServerStore>['getState'];
 
 const TRAIL_MAX = 2000;
 const RECOGNIZED_MAX = 50;
@@ -34,10 +35,10 @@ export const pendingPing: {
   current: { token: string; sentAt: number; timer: ReturnType<typeof setTimeout> } | null;
 } = { current: null };
 
-// /hello client names → the notice sources the toasts use (smabo-brain-ros)
+// /hello client names → the notice sources the toasts use (a plain rosbridge server)
 const HELLO_SOURCE: Record<string, 'esp32' | 'app'> = { 'smabo-esp32': 'esp32', 'smabo-app': 'app' };
 
-export function registerBrainHandlers(set: Set, get: Get): void {
+export function registerServerHandlers(set: Set, get: Get): void {
   let helloSubscribed = false;
   let msgCount = 0;
   let esp32DisconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -79,7 +80,7 @@ export function registerBrainHandlers(set: Set, get: Get): void {
         break;
       }
       case '/scan': {
-        // the lidar (ESP32 → brain → web), drawn in the Sensors tab
+        // the lidar (ESP32 → server → web), drawn in the Sensors tab
         set(s => ({ scan: scanFromMsg(raw as LaserScanMsg, (s.scan?.count ?? 0) + 1) }));
         break;
       }
@@ -107,7 +108,7 @@ export function registerBrainHandlers(set: Set, get: Get): void {
         set({ gps: gpsFromMsg(raw as GpsMsg) });
         break;
       case '/vision/config':
-        // brain が保持する画像処理設定のスナップショット。data は JSON 文字列。
+        // server が保持する画像処理設定のスナップショット。data は JSON 文字列。
         try {
           set({ visionConfig: JSON.parse((raw as StringMsg).data) as VisionConfigMsg });
         } catch {
@@ -158,39 +159,40 @@ export function registerBrainHandlers(set: Set, get: Get): void {
           // ignore malformed config
         }
         break;
-      case '/brain/info': {
-        // The brain's protocol number (on connect and after our /hello).
+      case '/server/info': {
+        // The server's protocol number (on connect and after our /hello).
         try {
           const info = JSON.parse((raw as StringMsg).data) as Record<string, unknown>;
           if (typeof info['protocol'] !== 'number') break;
-          const brainInfo = {
-            brain: String(info['brain'] ?? 'brain'),
+          const serverInfo = {
+            server: String(info['server'] ?? 'server'),
             version: String(info['version'] ?? '?'),
             protocol: info['protocol'],
-            auth: info['auth'] === true,
-            relay: info['relay'] === true || info['auth'] === true,
+            relay: info['relay'] === true,
             control: info['control'] === true,
+            ext: info['ext'] === true,      // a program outside the phone is connected
+            inApp: info['in_app'] === true, // the hub runs inside smabo-app
           };
-          const switched = (get().brainInfo?.relay ?? false) !== brainInfo.relay || !get().brainInfo;
-          set({ brainInfo });
-          // smabo-brain relays the devices' settings (/devices/...), with or
-          // without pairing; with smabo-brain-ros the web talks to the devices
-          // directly.
-          const base = `http://${brain.host}/devices`;
-          esp32.setGateway(brainInfo.relay ? { base: `${base}/esp32`, token: brain.token } : null);
-          phone.setGateway(brainInfo.relay ? { base: `${base}/app`, token: brain.token } : null);
-          if (switched && brainInfo.relay) {
+          const switched = (get().serverInfo?.relay ?? false) !== serverInfo.relay || !get().serverInfo;
+          set({ serverInfo });
+          // smabo-app relays the devices' settings (/devices/...); with a plain
+          // rosbridge the web talks to the devices directly.
+          const base = `http://${server.host}/devices`;
+          esp32.setGateway(serverInfo.relay ? { base: `${base}/esp32` } : null);
+          phone.setGateway(serverInfo.relay ? { base: `${base}/app` } : null);
+          if (switched && serverInfo.relay) {
             get().refreshConfigQuietly();
             if (get().phoneHost) get().refreshPhoneConfig();
           }
-          // smabo-brain-ros sends no connection notices: learn of the ESP32 / app
+          // smabo-ros's own rosbridge as the server (an older setup) sends no
+          // connection notices: learn of the ESP32 / app
           // from the /hello each of them publishes when it connects
-          if (brainInfo.brain === 'smabo-brain-ros' && !helloSubscribed) {
+          if (serverInfo.server === 'smabo-ros' && !helloSubscribed) {
             helloSubscribed = true;
-            brain.send({ op: 'subscribe', topic: '/hello', type: 'std_msgs/msg/String' });
+            server.send({ op: 'subscribe', topic: '/hello', type: 'std_msgs/msg/String' });
           }
-          setProtocolWarning('brain', brainInfo.protocol === PROTOCOL_VERSION ? null
-            : `${brainInfo.brain} ${brainInfo.version} speaks protocol ${brainInfo.protocol}; `
+          setProtocolWarning('server', serverInfo.protocol === PROTOCOL_VERSION ? null
+            : `${serverInfo.server} ${serverInfo.version} speaks protocol ${serverInfo.protocol}; `
               + `this smabo-web ${WEB_VERSION} speaks ${PROTOCOL_VERSION}. Update the older one.`);
         } catch {
           // ignore malformed info
@@ -198,7 +200,7 @@ export function registerBrainHandlers(set: Set, get: Get): void {
         break;
       }
       case '/hello': {
-        // smabo-brain-ros only (see /brain/info): a client said hello on connecting
+        // smabo-ros's rosbridge as the server only (see /server/info): a client said hello on connecting
         try {
           const h = JSON.parse((raw as StringMsg).data) as Record<string, unknown>;
           const source = HELLO_SOURCE[String(h['client'])];
@@ -214,18 +216,18 @@ export function registerBrainHandlers(set: Set, get: Get): void {
         break;
       }
       case '/webrtc/web_offer': {
-        // brain が中継映像を offer してきた → answer を返す
+        // server が中継映像を offer してきた → answer を返す
         const sdp = (raw as StringMsg)?.data;
-        if (sdp) webrtc.handleBrainOffer(sdp);
+        if (sdp) webrtc.handleServerOffer(sdp);
         break;
       }
     }
   }
 
-  // ── connection notices (smabo-brain only: app / esp32 connect・disconnect) ──
+  // ── connection notices (smabo-app only: app / esp32 connect・disconnect) ──
   function onNotice(n: Record<string, unknown>): void {
     if (n['event'] === 'control') {
-      // Who drives now (smabo-brain: one browser at a time)
+      // Who drives now (smabo-app: one browser at a time)
       set({ control: { holder: typeof n['holder'] === 'string' ? n['holder'] : null, you: n['you'] === true } });
       return;
     }
@@ -234,20 +236,22 @@ export function registerBrainHandlers(set: Set, get: Get): void {
       return;
     }
     const source = String(n['source']);
-    if (n['event'] === 'paired') {
-      get().addToast(`Paired ${String(n['name'] ?? source)}`, 'ok');
-      return;
-    }
     if (n['event'] === 'hello') {
-      // smabo-brain checked an app / ESP32's protocol number against its own
+      // smabo-app checked an app / ESP32's protocol number against its own
       setProtocolWarning(source, n['ok'] !== false ? null
         : `${String(n['client'] ?? source)} ${String(n['version'] ?? '?')} speaks protocol `
-          + `${String(n['protocol'] ?? '?')}; the brain speaks ${String(n['expected'] ?? '?')}. `
+          + `${String(n['protocol'] ?? '?')}; the server speaks ${String(n['expected'] ?? '?')}. `
           + 'Update the older one.');
       return;
     }
     const connected = n['event'] === 'connected';
     if (!connected) setProtocolWarning(source, null);
+    if (source === 'ext') {
+      // a program outside the phone (e.g. smabo-ros's smabo_ros_bridge) joined / left
+      if (connected) get().addToast(tr('External program connected'), 'ok');
+      else get().addToast(tr('External program disconnected'));
+      return;
+    }
     if (n['source'] === 'esp32') {
       // Kept in the store (not only as toasts) so panels can show a steady
       // indicator without flashing on a quick reconnect.
@@ -262,14 +266,15 @@ export function registerBrainHandlers(set: Set, get: Get): void {
       cancelEsp32Disconnect();
       const was = get().esp32Connected;
       set({ esp32Connected: true });
-      if (was !== true) get().addToast('smabo-esp32 connected', 'ok');
+      if (was !== true) get().addToast(tr('smabo-esp32 connected'), 'ok');
       return;
     }
     // app
     if (!connected) {
       appDisconnectTimer = setTimeout(() => {
         appDisconnectTimer = null;
-        get().addToast('smabo-app disconnected');
+        set({ appConnected: false });
+        get().addToast(tr('smabo-app disconnected'));
       }, APP_DISCONNECT_DEBOUNCE_MS);
       return;
     }
@@ -277,10 +282,11 @@ export function registerBrainHandlers(set: Set, get: Get): void {
       clearTimeout(appDisconnectTimer);
       appDisconnectTimer = null;
     }
-    get().addToast('smabo-app connected', 'ok');
+    set({ appConnected: true });
+    get().addToast(tr('smabo-app connected'), 'ok');
   }
 
-  brain.onMsg((msg: RosbridgeMsg) => {
+  server.onMsg((msg: RosbridgeMsg) => {
     msgCount++;
     if (msg.op === 'notice') {
       onNotice(msg as unknown as Record<string, unknown>);
@@ -294,26 +300,22 @@ export function registerBrainHandlers(set: Set, get: Get): void {
 
   // ── connection status ────────────────────────────────────────
   let wasConnected = false;
-  brain.onStatus((s: ConnStatus) => {
-    helloSubscribed = false;   // a new connection subscribes again once /brain/info says who it is
-    set({ status: s, brainAuth: brain.auth, brainRefusal: brain.refusal });
+  server.onStatus((s: ConnStatus) => {
+    helloSubscribed = false;   // a new connection subscribes again once /server/info says who it is
+    set({ status: s });
     if (s === 'connected') {
       wasConnected = true;
-      get().addLog({ type: 'info', text: 'Brain connected' });
-      get().addToast('Brain connected', 'ok');
+      get().addLog({ type: 'info', text: 'Connected to smabo-app' });
+      get().addToast(tr('Connected to smabo-app'), 'ok');
     } else if (s === 'disconnected') {
-      get().addLog({ type: 'info', text: 'Brain disconnected' });
-      if (wasConnected) get().addToast('Brain disconnected');
+      get().addLog({ type: 'info', text: 'Disconnected from smabo-app' });
+      if (wasConnected) get().addToast(tr('Disconnected from smabo-app'));
       wasConnected = false;
-      // Brain が切れたら ESP32 状態も不明に戻す。再接続時のスナップショットで確定する。
+      // Server が切れたら ESP32 状態も不明に戻す。再接続時のスナップショットで確定する。
       cancelEsp32Disconnect();
-      set({ previewOn: false, webrtcStream: null, esp32Connected: null, brainInfo: null, control: null, protocolWarnings: {} });
-    } else if (s === 'unpaired') {
-      get().addLog({ type: 'info', text: `Brain needs pairing (${brain.refusal?.reason ?? 'unauthorized'})` });
-      wasConnected = false;
-      set({ esp32Connected: null, brainInfo: null, control: null, protocolWarnings: {} });
+      set({ previewOn: false, webrtcStream: null, esp32Connected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {} });
     } else if (s === 'error') {
-      if (wasConnected) get().addToast('Connection error', 'err');
+      if (wasConnected) get().addToast(tr('Connection error'), 'err');
     }
   });
 

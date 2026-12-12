@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useBrain } from '../store/useBrain';
+import { useServer } from '../store/useServer';
 import { useDragOrder } from '../hooks/useDragOrder';
 import { Esp32CommCheck } from './config/Esp32CommCheck';
 import { ImprovWifiSetup } from './config/ImprovWifiSetup';
@@ -10,17 +10,18 @@ import { ServoTable } from './config/ServoTable';
 import { driveModes, driveView } from './config/driveModes';
 import { Details } from '../components/Details';
 import { HintIcon } from '../components/HintIcon';
+import { tr } from '../i18n';
 
 
 // ── main ─────────────────────────────────────────────────────
 
 export function Config() {
-  const esp32Config = useBrain(st => st.esp32Config);
-  const patchConfig = useBrain(st => st.patchConfig);
-  const removeConfig = useBrain(st => st.removeConfig);
-  const setMode = useBrain(st => st.setMode);
-  const setServoEnabled = useBrain(st => st.setServoEnabled);
-  const refreshConfig = useBrain(st => st.refreshConfig);
+  const esp32Config = useServer(st => st.esp32Config);
+  const patchConfig = useServer(st => st.patchConfig);
+  const removeConfig = useServer(st => st.removeConfig);
+  const setMode = useServer(st => st.setMode);
+  const setServoEnabled = useServer(st => st.setServoEnabled);
+  const refreshConfig = useServer(st => st.refreshConfig);
   const { sort: sortServos, handleProps: servoHandle, dropProps: servoDrop, order: savedServoOrder } = useDragOrder(
     'smabo-config-servos-order',
     (newOrder) => patchConfig({ servos: { joint_order: newOrder } }),
@@ -35,8 +36,8 @@ export function Config() {
       <div className="config-layout">
         <Esp32CommCheck />
         <div className="no-data" style={{ padding: 16, gap: 8, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
-          <span>Config not received (set the ESP32 host in the header)</span>
-          <button onClick={refreshConfig}>Get config</button>
+          <span>{tr('Config not received (set the ESP32 host in the header)')}</span>
+          <button onClick={refreshConfig}>{tr('Get config')}</button>
         </div>
         <ImprovWifiSetup />
         <PhoneSettings />
@@ -61,7 +62,7 @@ export function Config() {
   const i2c        = rec(cfg['i2c']);
   const pca        = rec(cfg['pca9685']);
   const wifi       = rec(cfg['wifi']);
-  const brainCfg   = rec(cfg['brain']);
+  const serverCfg   = rec(cfg['server']);
   const lidar      = rec(cfg['lidar']);
 
   const patch = (p: Record<string, unknown>) => patchConfig(p);
@@ -91,7 +92,7 @@ export function Config() {
                  background: 'transparent', border: '1px solid var(--line)',
                  borderRadius: 3, color: 'var(--ink)' }}
         onChange={onChg} />
-      <span className="stage-badge">staged</span>
+      <span className="stage-badge">{tr('staged')}</span>
     </span>
   );
 
@@ -101,31 +102,31 @@ export function Config() {
       <Esp32CommCheck />
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
-        <button onClick={refreshConfig}>Get config</button>
+        <button onClick={refreshConfig}>{tr('Get config')}</button>
       </div>
 
       {/* ── Modes ───────────────────────────────────── */}
       <Details id="config.modes" defaultOpen>
-        <summary>Modes</summary>
+        <summary>{tr('Modes')}</summary>
         <div className="config-section">
 
           {/* servos */}
           <Details id="config.servos">
             <summary>
-              <span style={{ flex: 1 }}>servos</span>
+              <span style={{ flex: 1 }}>{tr('servos')}</span>
               <input type="checkbox" checked={b(modes['servos'])}
                 onClick={e => e.stopPropagation()}
                 onChange={e => sendMode({ ...modes, servos: e.target.checked })} />
             </summary>
             <div className="config-section">
-              <SectionHeader>General settings</SectionHeader>
+              <SectionHeader>{tr('General settings')}</SectionHeader>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '.72rem', marginBottom: 6 }}>
-                <span style={lbl}>joint_states_rate</span>
+                <span style={lbl}>{tr('joint_states_rate')}</span>
                 <InlineNum value={n(svCfg['joint_states_rate'], 10)} isInt w={50}
                   onChange={v => patch({ servos: { joint_states_rate: v } })} />
-                <span style={{ color: 'var(--dim)' }}>Hz</span>
+                <span style={{ color: 'var(--dim)' }}>{tr('Hz')}</span>
               </div>
-              <SectionHeader>Servo settings</SectionHeader>
+              <SectionHeader>{tr('Servo settings')}</SectionHeader>
               <ServoTable
                 joints={joints}
                 rgroups={rgroups}
@@ -143,10 +144,10 @@ export function Config() {
                 dropProps={servoDrop}
               />
               <button style={{ fontSize: '.75rem', marginTop: 4, marginBottom: 6 }} onClick={() => {
-                const name = prompt('Joint name:');
+                const name = prompt(tr('Joint name:'));
                 if (!name) return;
                 patch({ servos: { joints: { [name]: { channel: 0, min_angle: -90, max_angle: 90, init_angle: 0, max_speed: 90, min_us: 500, max_us: 2500, enabled: false } } } });
-              }}>+ Add servo</button>
+              }}>{tr('+ Add servo')}</button>
               <RandomGroupSettings rgroups={rgroups} patch={patch} />
             </div>
           </Details>
@@ -155,59 +156,57 @@ export function Config() {
               the dc settings apply with or without them */}
           <Details id="config.dc_drive">
             <summary>
-              <span style={{ flex: 1 }}>dc_drive</span>
+              <span style={{ flex: 1 }}>{tr('dc_drive')}</span>
               <input type="checkbox" checked={drive.dc}
                 onClick={e => e.stopPropagation()}
                 onChange={e => sendMode(driveModes(modes, e.target.checked, drive.encoder))} />
             </summary>
             <div className="config-section">
               <div style={fg2}>
-                <span style={lbl}>max_linear (m/s)</span>
+                <span style={lbl}>{tr('max_linear (m/s)')}</span>
                 <InlineNum value={n(dc['max_linear'], 0.3)} w={60} onChange={v => patch({ dc: { max_linear: v } })} />
-                <span style={lbl}>max_angular (rad/s)</span>
+                <span style={lbl}>{tr('max_angular (rad/s)')}</span>
                 <InlineNum value={n(dc['max_angular'], 1.5)} w={60} onChange={v => patch({ dc: { max_angular: v } })} />
-                <span style={lbl}>wheel_radius (m)</span>
+                <span style={lbl}>{tr('wheel_radius (m)')}</span>
                 <InlineNum value={n(dc['wheel_radius'], 0.03)} w={60} onChange={v => patch({ dc: { wheel_radius: v } })} />
-                <span style={lbl}>wheel_separation (m)</span>
+                <span style={lbl}>{tr('wheel_separation (m)')}</span>
                 <InlineNum value={n(dc['wheel_separation'], 0.13)} w={60} onChange={v => patch({ dc: { wheel_separation: v } })} />
-                <span style={lbl}>pwm_freq (Hz)</span>
+                <span style={lbl}>{tr('pwm_freq (Hz)')}</span>
                 <InlineNum value={n(dc['pwm_freq'], 1000)} isInt w={60} onChange={v => patch({ dc: { pwm_freq: v } })} />
-                <span style={lbl}>cmd_timeout (s)</span>
+                <span style={lbl}>{tr('cmd_timeout (s)')}</span>
                 <InlineNum value={n(dc['cmd_timeout'], 0.5)} w={60} onChange={v => patch({ dc: { cmd_timeout: v } })} />
-                <span style={lbl} title="0 以外の指令の duty をこの値まで引き上げる（静止摩擦対策、0 = 無効）">min_duty (0-1)</span>
+                <span style={lbl} title={tr('0 以外の指令の duty をこの値まで引き上げる（静止摩擦対策、0 = 無効）')}>{tr('min_duty (0-1)')}</span>
                 <InlineNum value={n(dc['min_duty'], 0)} w={60} onChange={v => patch({ dc: { min_duty: v } })} />
                 <span style={lbl}>
-                  trim{' '}
-                  <HintIcon label="trim の説明">
-                    直進したときの左右差の補正。まっすぐ走らせて右に寄るなら正、左に寄るなら負（0.01 = 1 %）。
-                    正にすると左の車輪が遅く、右の車輪が速くなります。
-                    目安は 0.13 × 横ずれ(m) ÷ 走った距離(m)²（例: 1 m 走って 5 cm 右に寄ったら 0.0065）。
+                  {tr('trim')}{' '}
+                  <HintIcon label={tr('trim の説明')}>
+                    {tr('直進したときの左右差の補正。まっすぐ走らせて右に寄るなら正、左に寄るなら負（0.01 = 1 %）。 正にすると左の車輪が遅く、右の車輪が速くなります。 目安は 0.13 × 横ずれ(m) ÷ 走った距離(m)²（例: 1 m 走って 5 cm 右に寄ったら 0.0065）。')}
                   </HintIcon>
                 </span>
                 <InlineNum value={n(dc['trim'], 0)} w={60} onChange={v => patch({ dc: { trim: v } })} />
-                <span style={lbl}>invert_left</span>
+                <span style={lbl}>{tr('invert_left')}</span>
                 <input type="checkbox" checked={b(dc['invert_left'])} onChange={e => patch({ dc: { invert_left: e.target.checked } })} />
-                <span style={lbl}>invert_right</span>
+                <span style={lbl}>{tr('invert_right')}</span>
                 <input type="checkbox" checked={b(dc['invert_right'])} onChange={e => patch({ dc: { invert_right: e.target.checked } })} />
               </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0 8px',
                 opacity: drive.dc ? 1 : 0.5 }}>
                 <input type="checkbox" checked={drive.encoder} disabled={!drive.dc}
                   onChange={e => sendMode(driveModes(modes, true, e.target.checked))} />
-                encoder
+                {tr('encoder')}
               </label>
               <div style={fg2}>
-                <span style={lbl}>cpr (counts/rev)</span>
+                <span style={lbl}>{tr('cpr (counts/rev)')}</span>
                 <InlineNum value={n(enc['cpr'], 1320)} isInt w={60} onChange={v => patch({ encoder: { cpr: v } })} />
-                <span style={lbl}>publish_rate (Hz)</span>
+                <span style={lbl}>{tr('publish_rate (Hz)')}</span>
                 <InlineNum value={n(enc['publish_rate'], 20)} w={60} onChange={v => patch({ encoder: { publish_rate: v } })} />
-                <span style={lbl}>odom_frame</span>
+                <span style={lbl}>{tr('odom_frame')}</span>
                 <InlineStr value={s(enc['odom_frame'], 'odom')} w={110} onChange={v => patch({ encoder: { odom_frame: v } })} />
-                <span style={lbl}>base_frame</span>
+                <span style={lbl}>{tr('base_frame')}</span>
                 <InlineStr value={s(enc['base_frame'], 'base_footprint')} w={110} onChange={v => patch({ encoder: { base_frame: v } })} />
               </div>
-              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 4 }}>covariance (applied on smabo-brain side)</div>
-              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 2 }}>pose (x, y, θ)</div>
+              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 4 }}>{tr('covariance (smabo-app uses it for /odom)')}</div>
+              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 2 }}>{tr('pose (x, y, θ)')}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, auto)', gap: 6, marginBottom: 12, width: 'fit-content' }}>
                 <InlineNum value={n(encCov['pose_xx'], 0.001)} w={64} onChange={v => patch({ encoder: { covariance: { pose_xx: v } } })} />
                 <span style={zero}>0</span><span style={zero}>0</span>
@@ -217,7 +216,7 @@ export function Config() {
                 <span style={zero}>0</span><span style={zero}>0</span>
                 <InlineNum value={n(encCov['pose_aa'], 0.001)} w={64} onChange={v => patch({ encoder: { covariance: { pose_aa: v } } })} />
               </div>
-              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 2 }}>twist (v, ω)</div>
+              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 2 }}>{tr('twist (v, ω)')}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: 6, marginBottom: 12, width: 'fit-content' }}>
                 <InlineNum value={n(encCov['twist_vv'], 0.001)} w={64} onChange={v => patch({ encoder: { covariance: { twist_vv: v } } })} />
                 <span style={zero}>0</span>
@@ -230,35 +229,35 @@ export function Config() {
           {/* lidar */}
           <Details id="config.lidar">
             <summary>
-              <span style={{ flex: 1 }}>lidar</span>
+              <span style={{ flex: 1 }}>{tr('lidar')}</span>
               <input type="checkbox" checked={b(modes['lidar'])}
                 onClick={e => e.stopPropagation()}
                 onChange={e => sendMode({ ...modes, lidar: e.target.checked })} />
             </summary>
             <div className="config-section">
               <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 4 }}>
-                LD06 → /scan (Nav2). UART pin changes hot-reload (no reboot).
+                {tr('LD06 → /scan (Nav2). UART pin changes hot-reload (no reboot).')}
               </div>
               <div style={fg2}>
-                <span style={lbl}>uart</span>
+                <span style={lbl}>{tr('uart')}</span>
                 <InlineNum value={n(lidar['uart'], 1)} isInt w={48} onChange={v => patch({ lidar: { uart: v } })} />
-                <span style={lbl}>rx pin</span>
+                <span style={lbl}>{tr('rx pin')}</span>
                 <InlineNum value={n(lidar['rx'], 20)} isInt w={48} onChange={v => patch({ lidar: { rx: v } })} />
-                <span style={lbl}>tx pin (−1=off)</span>
+                <span style={lbl}>{tr('tx pin (−1=off)')}</span>
                 <InlineNum value={n(lidar['tx'], -1)} isInt w={48} onChange={v => patch({ lidar: { tx: v } })} />
-                <span style={lbl}>baud</span>
+                <span style={lbl}>{tr('baud')}</span>
                 <InlineNum value={n(lidar['baud'], 230400)} isInt w={72} onChange={v => patch({ lidar: { baud: v } })} />
-                <span style={lbl}>frame_id</span>
+                <span style={lbl}>{tr('frame_id')}</span>
                 <InlineStr value={s(lidar['frame_id'], 'laser')} w={90} onChange={v => patch({ lidar: { frame_id: v } })} />
-                <span style={lbl}>bins</span>
+                <span style={lbl}>{tr('bins')}</span>
                 <InlineNum value={n(lidar['bins'], 360)} isInt w={56} onChange={v => patch({ lidar: { bins: v } })} />
-                <span style={lbl}>range_min (m)</span>
+                <span style={lbl}>{tr('range_min (m)')}</span>
                 <InlineNum value={n(lidar['range_min'], 0.05)} w={60} onChange={v => patch({ lidar: { range_min: v } })} />
-                <span style={lbl}>range_max (m)</span>
+                <span style={lbl}>{tr('range_max (m)')}</span>
                 <InlineNum value={n(lidar['range_max'], 12.0)} w={60} onChange={v => patch({ lidar: { range_max: v } })} />
-                <span style={lbl}>angle_offset (deg)</span>
+                <span style={lbl}>{tr('angle_offset (deg)')}</span>
                 <InlineNum value={n(lidar['angle_offset'], 0)} w={60} onChange={v => patch({ lidar: { angle_offset: v } })} />
-                <span style={lbl}>clockwise</span>
+                <span style={lbl}>{tr('clockwise')}</span>
                 <input type="checkbox" checked={b(lidar['clockwise'], true)}
                   onChange={e => patch({ lidar: { clockwise: e.target.checked } })} />
               </div>
@@ -270,12 +269,12 @@ export function Config() {
 
       {/* ── Advanced ─────────────────────────────────── */}
       <Details id="config.advanced">
-        <summary>Advanced – pins / bus / WiFi ⚠️ reboot</summary>
+        <summary>{tr('Advanced – pins / bus / WiFi ⚠️ reboot')}</summary>
         <div className="config-section">
           <div style={{ color: 'var(--orange)', fontSize: '.72rem', marginBottom: 6 }}>
-            Changes are batched via Stage → Apply (ESP32 reboots). WiFi changes may drop the connection.
+            {tr('Changes are batched via Stage → Apply (ESP32 reboots). WiFi changes may drop the connection.')}
           </div>
-          {stagedCount > 0 && <div className="staged-notice" style={{ marginBottom: 6 }}>{stagedCount} field(s) staged</div>}
+          {stagedCount > 0 && <div className="staged-notice" style={{ marginBottom: 6 }}>{stagedCount} {tr('field(s) staged')}</div>}
 
           <SectionHeader>I2C</SectionHeader>
           <div style={fg2}>
@@ -283,54 +282,54 @@ export function Config() {
               <span key={`l${f}`} style={lbl}>i2c.{f}</span>,
               stageInput(56, n(i2c[f]), 'number', e => stage(p => ({ ...p, i2c: { ...rec(p['i2c']), [f]: parseInt(e.target.value, 10) } }))),
             ])}
-            <span style={lbl}>i2c.freq</span>
+            <span style={lbl}>{tr('i2c.freq')}</span>
             {stageInput(72, n(i2c['freq'], 400000), 'number', e => stage(p => ({ ...p, i2c: { ...rec(p['i2c']), freq: parseInt(e.target.value, 10) } })))}
           </div>
 
-          <SectionHeader>PCA9685</SectionHeader>
+          <SectionHeader>{tr('PCA9685')}</SectionHeader>
           <div style={fg2}>
             {(['address','freq'] as const).flatMap(f => [
-              <span key={`l${f}`} style={lbl}>pca9685.{f}</span>,
+              <span key={`l${f}`} style={lbl}>{tr('pca9685.')}{f}</span>,
               stageInput(64, n(pca[f]), 'number', e => stage(p => ({ ...p, pca9685: { ...rec(p['pca9685']), [f]: parseInt(e.target.value, 10) } }))),
             ])}
           </div>
 
-          <SectionHeader>DC motor pins</SectionHeader>
+          <SectionHeader>{tr('DC motor pins')}</SectionHeader>
           <div style={fg2}>
             {(['stby','ain1','ain2','pwma','bin1','bin2','pwmb'] as const).flatMap(f => [
-              <span key={`l${f}`} style={lbl}>dc.pins.{f}</span>,
+              <span key={`l${f}`} style={lbl}>{tr('dc.pins.')}{f}</span>,
               stageInput(52, n(dcPins[f]), 'number', e => stage(p => ({
                 ...p, dc: { ...rec(p['dc']), pins: { ...rec(rec(p['dc'])['pins']), [f]: parseInt(e.target.value, 10) } }
               }))),
             ])}
           </div>
 
-          <SectionHeader>Encoder pins</SectionHeader>
+          <SectionHeader>{tr('Encoder pins')}</SectionHeader>
           <div style={fg2}>
             {(['a','b'] as const).flatMap(f => [
-              <span key={`lL${f}`} style={lbl}>encoder.left.{f}</span>,
+              <span key={`lL${f}`} style={lbl}>{tr('encoder.left.')}{f}</span>,
               stageInput(52, n(encLeft[f]), 'number', e => stage(p => ({
                 ...p, encoder: { ...rec(p['encoder']), left: { ...rec(rec(p['encoder'])['left']), [f]: parseInt(e.target.value, 10) } }
               }))),
-              <span key={`lR${f}`} style={lbl}>encoder.right.{f}</span>,
+              <span key={`lR${f}`} style={lbl}>{tr('encoder.right.')}{f}</span>,
               stageInput(52, n(encRight[f]), 'number', e => stage(p => ({
                 ...p, encoder: { ...rec(p['encoder']), right: { ...rec(rec(p['encoder'])['right']), [f]: parseInt(e.target.value, 10) } }
               }))),
             ])}
           </div>
 
-          <SectionHeader>Brain</SectionHeader>
+          <SectionHeader>{tr('Where to connect (smabo-app)')}</SectionHeader>
           <div style={fg2}>
-            <span style={lbl}>brain.host</span>
-            {stageInput(120, s(brainCfg['host']), 'text', e => stage(p => ({ ...p, brain: { ...rec(p['brain']), host: e.target.value } })))}
-            <span style={lbl}>brain.port</span>
-            {stageInput(64, n(brainCfg['port'], 9090), 'number', e => stage(p => ({ ...p, brain: { ...rec(p['brain']), port: parseInt(e.target.value, 10) } })))}
+            <span style={lbl}>{tr('server.host')}</span>
+            {stageInput(120, s(serverCfg['host']), 'text', e => stage(p => ({ ...p, server: { ...rec(p['server']), host: e.target.value } })))}
+            <span style={lbl}>{tr('server.port')}</span>
+            {stageInput(64, n(serverCfg['port'], 9090), 'number', e => stage(p => ({ ...p, server: { ...rec(p['server']), port: parseInt(e.target.value, 10) } })))}
           </div>
 
-          <SectionHeader>WiFi ⚠️</SectionHeader>
+          <SectionHeader>{tr('WiFi ⚠️')}</SectionHeader>
           <div style={fg2}>
             {(['ssid','password','hostname'] as const).flatMap(f => [
-              <span key={`l${f}`} style={lbl}>wifi.{f}</span>,
+              <span key={`l${f}`} style={lbl}>{tr('wifi.')}{f}</span>,
               stageInput(120, s(wifi[f]), f === 'password' ? 'password' : 'text',
                 e => stage(p => ({ ...p, wifi: { ...rec(p['wifi']), [f]: e.target.value } }))),
             ])}
@@ -341,12 +340,12 @@ export function Config() {
               style={{ background: 'var(--orange)', color: '#000' }}
               disabled={stagedCount === 0}
               onClick={() => { patchConfig(staged); setStaged({}); }}
-            >Apply ({stagedCount})</button>
+            >{tr('Apply (')}{stagedCount})</button>
             <button
               style={{ background: 'transparent', border: '1px solid var(--border)', color: 'var(--dim)' }}
               disabled={stagedCount === 0}
               onClick={() => setStaged({})}
-            >Discard</button>
+            >{tr('Discard')}</button>
           </div>
         </div>
       </Details>
@@ -356,7 +355,7 @@ export function Config() {
 
       {/* ── Full config JSON ─────────────────────────── */}
       <Details id="config.json">
-        <summary>Full ESP32 config (JSON)</summary>
+        <summary>{tr('Full ESP32 config (JSON)')}</summary>
         <div className="config-section">
           <pre className="config-full-json">{JSON.stringify(esp32Config, null, 2)}</pre>
         </div>

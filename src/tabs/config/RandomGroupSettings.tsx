@@ -1,5 +1,6 @@
 import React from 'react';
 import { arr, n, s, InlineNum, SectionHeader } from './fields';
+import { tr } from '../../i18n';
 
 // ── RandomGroupSettings ──────────────────────────────────────
 
@@ -20,7 +21,7 @@ export function RandomGroupSettings({ rgroups, patch }: {
   };
 
   const deleteGroup = (name: string) => {
-    if (!confirm(`Delete group "${name}"?`)) return;
+    if (!confirm(tr('Delete group "{name}"?', { name }))) return;
     const updated = rgroups.filter(g => s(g['name']) !== name);
     patch({ servos: { behavior: behaviorFor(updated), random_groups: updated } });
   };
@@ -35,20 +36,20 @@ export function RandomGroupSettings({ rgroups, patch }: {
 
   return (
     <>
-      <SectionHeader>Random groups</SectionHeader>
+      <SectionHeader>{tr('Random groups')}</SectionHeader>
       <div style={{ overflowX: 'auto', marginBottom: 4 }}>
         <table style={{ borderCollapse: 'collapse', tableLayout: 'fixed', fontSize: '.72rem' }}>
           <thead>
             <tr>
-              <th style={{ ...th, textAlign: 'left', paddingLeft: 0 }}>name</th>
-              <th style={{ ...th, textAlign: 'left' }}>joints</th>
-              <th style={numTh}>interval min</th>
-              <th style={numTh}>interval max</th>
-              <th style={numTh}>saccade</th>
-              <th style={numTh}>drift</th>
-              <th style={numTh}>center pull</th>
-              <th style={numTh}>drift speed</th>
-              <th style={numTh}>long pause</th>
+              <th style={{ ...th, textAlign: 'left', paddingLeft: 0 }}>{tr('name')}</th>
+              <th style={{ ...th, textAlign: 'left' }}>{tr('joints')}</th>
+              <th style={numTh}>{tr('interval min')}</th>
+              <th style={numTh}>{tr('interval max')}</th>
+              <th style={numTh}>{tr('saccade')}</th>
+              <th style={numTh}>{tr('drift')}</th>
+              <th style={numTh}>{tr('center pull')}</th>
+              <th style={numTh}>{tr('drift speed')}</th>
+              <th style={numTh}>{tr('long pause')}</th>
               <th style={{ ...th, width: 26 }}></th>
             </tr>
           </thead>
@@ -85,15 +86,15 @@ export function RandomGroupSettings({ rgroups, patch }: {
         </table>
       </div>
       <button style={{ fontSize: '.75rem', marginTop: 4 }} onClick={() => {
-        const gname = prompt('Group name:')?.trim();
+        const gname = prompt(tr('Group name:'))?.trim();
         if (!gname) return;
         if (rgroups.some(g => s(g['name']) === gname)) {
-          alert(`Group "${gname}" already exists.`);
+          alert(tr('Group "{name}" already exists.', { name: gname }));
           return;
         }
         const updated = [...rgroups, { name: gname, joints: [], interval: [1, 3] }];
         patch({ servos: { behavior: behaviorFor(updated), random_groups: updated } });
-      }}>+ Add Random group</button>
+      }}>{tr('+ Add Random group')}</button>
     </>
   );
 }

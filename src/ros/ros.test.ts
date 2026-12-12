@@ -91,7 +91,7 @@ describe('rosClient connect / disconnect', () => {
   it('open with another host switches the connection over', () => {
     rosClient.open('host:9090');
     made[0].emit('connection');
-    rosClient.open('other:9090');            // the brain host was changed, then Start
+    rosClient.open('other:9090');            // the server host was changed, then Start
     expect(made).toHaveLength(2);
     expect(made[0].closed).toBe(true);
     expect(made[1].opts.url).toBe('ws://other:9090');

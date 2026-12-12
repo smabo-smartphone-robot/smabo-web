@@ -1,19 +1,26 @@
 import { create } from 'zustand';
-import { brain, type BrainAuth, type BrainRefusal } from '../ws/brain';
-import { browserName } from '../ws/auth';
+import { server } from '../ws/server';
 import { esp32, phone } from '../ws/esp32';
 import * as webrtc from '../rtc/webrtc';
 import type { ConnStatus, VisionConfigMsg, Detection2DArrayMsg } from '../ws/types';
 import { deepMerge, type GpsState, type ImuState, type OdomState, type ScanState, type WheelState } from './convert';
-import { pendingPing, registerBrainHandlers } from './brainHandlers';
+import { pendingPing, registerServerHandlers } from './serverHandlers';
+import { defaultServerHost, rosHostOf } from './serverHost';
+import { tr } from '../i18n';
 
 const ESP32_HOST_KEY = 'smabo-esp32-host';
 const PHONE_HOST_KEY = 'smabo-phone-host';
-const BRAIN_HOST_KEY = 'smabo-brain-host';
-const DEFAULT_BRAIN_HOST = 'smabo-brain.local:9090';
-
-function storedBrainHost(): string {
-  try { return localStorage.getItem(BRAIN_HOST_KEY) || DEFAULT_BRAIN_HOST; } catch { return DEFAULT_BRAIN_HOST; }
+const SERVER_HOST_KEY = 'smabo-server-host';
+const OLD_SERVER_HOST_KEY = 'smabo-brain-host'; // before protocol 2
+const ROS_HOST_KEY = 'smabo-ros-host';
+function storedRosHost(): string {
+  try { return localStorage.getItem(ROS_HOST_KEY) || ''; } catch { return ''; }
+}
+function storedServerHost(): string {
+  const fallback = defaultServerHost(typeof location !== 'undefined' ? location : undefined);
+  try {
+    return localStorage.getItem(SERVER_HOST_KEY) || localStorage.getItem(OLD_SERVER_HOST_KEY) || fallback;
+  } catch { return fallback; }
 }
 
 interface LogEntry {
@@ -29,9 +36,11 @@ interface Toast {
   type: '' | 'ok' | 'err';
 }
 
-export interface BrainStore {
+export interface ServerStore {
   status: ConnStatus;
   host: string;
+  /** smabo-ros's rosbridge for the Navigation / Motion Plan tabs ('' = the server host). */
+  rosHost: string;
   esp32Host: string;
   msgRate: number;
 
@@ -45,13 +54,13 @@ export interface BrainStore {
   gps: GpsState | null;
   scan: ScanState | null;      // the latest lidar revolution (/scan)
   webrtcStream: MediaStream | null;
-  previewOn: boolean;          // brain→web 映像中継を要求しているか
+  previewOn: boolean;          // server→web 映像中継を要求しているか
 
   // App からの文字列（/speech/recognized など、新しいものが先頭）
   recognized: { text: string; t: number }[];
 
   // Vision（画像処理）
-  visionConfig: VisionConfigMsg | null;        // brain が配信する現在設定スナップショット
+  visionConfig: VisionConfigMsg | null;        // server が配信する現在設定スナップショット
   detections: Detection2DArrayMsg | null;      // 直近の /vision/detections
   visionMarkers: { text: string; t: number } | null; // 直近の /vision/markers（AR番号/QR内容）
 
@@ -61,26 +70,23 @@ export interface BrainStore {
   phoneHost: string;
   phoneConfig: Record<string, unknown> | null;
 
-  // ESP32 ↔ brain 接続状態（notice で追跡）
-  // null = 未確認（brain 接続直後など）、true/false = 確認済み
+  // ESP32 ↔ server 接続状態（notice で追跡）
+  // null = 未確認（server 接続直後など）、true/false = 確認済み
   esp32Connected: boolean | null;
+  // smabo-app ↔ hub (the hub's connection notices); null = not known yet
+  appConnected: boolean | null;
 
-  // Protocol check (/brain/info and the brain's hello notices): who speaks a
-  // different protocol number than this smabo-web, keyed by 'brain' / 'app' / 'esp32'.
-  brainInfo: { brain: string; version: string; protocol: number; auth: boolean; relay: boolean; control?: boolean } | null;
-  // Who drives (smabo-brain's control notice): null when the brain does not
-  // do this (smabo-brain-ros, older brains) and every tab drives as before.
+  // Protocol check (/server/info and the server's hello notices): who speaks a
+  // different protocol number than this smabo-web, keyed by 'server' / 'app' / 'esp32'.
+  serverInfo: { server: string; version: string; protocol: number; relay: boolean; control?: boolean; ext?: boolean; inApp?: boolean } | null;
+  // Who drives (smabo-app's control notice): null when the server does not
+  // do this (a plain rosbridge, older servers) and every tab drives as before.
   control: { holder: string | null; you: boolean } | null;
   protocolWarnings: Record<string, string>;
 
-  // Pairing with the brain: who it says we are, or why it refused us
-  // (status 'unpaired' shows the pairing screen).
-  brainAuth: BrainAuth | null;
-  brainRefusal: BrainRefusal | null;
-
   // ESP32 通信確認
   esp32Ping: { ok: boolean; latencyMs: number; at: number } | null; // REST GET /config の結果（web↔ESP32）
-  esp32WsPing: { ok: boolean; latencyMs: number; at: number } | null; // WS /ping→/pong エコーの往復結果（brain↔ESP32）
+  esp32WsPing: { ok: boolean; latencyMs: number; at: number } | null; // WS /ping→/pong エコーの往復結果（server↔ESP32）
 
   // Log
   logs: LogEntry[];
@@ -90,6 +96,7 @@ export interface BrainStore {
 
   // Actions
   setHost(h: string): void;
+  setRosHost(h: string): void;
   connect(): void;
   autoConnect(): void;
   setEsp32Host(h: string): void;
@@ -114,23 +121,19 @@ export interface BrainStore {
   removeConfig(patch: Record<string, unknown>): void;
   setServoEnabled(name: string, enabled: boolean): void;
   setMode(modes: Record<string, unknown>): void;
-  /** Pair this browser with a code from the brain's log or an invite. */
-  pairBrowser(code: string, name?: string): void;
-  /** Forget this browser's token for the current brain. */
-  unpairBrowser(): void;
 }
 
-export const useBrain = create<BrainStore>((set, get) => {
-  // WebRTC 初期化（一度だけ）— brain からの中継映像 stream を store に格納
+export const useServer = create<ServerStore>((set, get) => {
+  // WebRTC 初期化（一度だけ）— server からの中継映像 stream を store に格納
   webrtc.init(
     (topic, msg) => {
-      brain.publish(topic, msg);
+      server.publish(topic, msg);
       get().addSentLog(topic);
     },
     (stream) => set({ webrtcStream: stream }),
   );
 
-  registerBrainHandlers(set, get);
+  registerServerHandlers(set, get);
 
   const initialEsp32Host =
     (typeof localStorage !== 'undefined' && localStorage.getItem(ESP32_HOST_KEY)) || 'smabo-esp32.local';
@@ -141,7 +144,8 @@ export const useBrain = create<BrainStore>((set, get) => {
 
   return {
     status: 'disconnected',
-    host: storedBrainHost(),
+    host: storedServerHost(),
+    rosHost: storedRosHost(),
     esp32Host: initialEsp32Host,
     msgRate: 0,
 
@@ -165,11 +169,10 @@ export const useBrain = create<BrainStore>((set, get) => {
     phoneHost: initialPhoneHost,
     phoneConfig: null,
     esp32Connected: null,
-    brainInfo: null,
+    appConnected: null,
+    serverInfo: null,
     control: null,
     protocolWarnings: {},
-    brainAuth: null,
-    brainRefusal: null,
 
     esp32Ping: null,
     esp32WsPing: null,
@@ -178,22 +181,27 @@ export const useBrain = create<BrainStore>((set, get) => {
     toasts: [],
 
     setHost: (h) => {
-      try { localStorage.setItem(BRAIN_HOST_KEY, h); } catch { /* no storage */ }
+      try { localStorage.setItem(SERVER_HOST_KEY, h); } catch { /* no storage */ }
       set({ host: h });
+    },
+
+    setRosHost: (h) => {
+      try { localStorage.setItem(ROS_HOST_KEY, h); } catch { /* no storage */ }
+      set({ rosHost: h });
     },
 
     connect: () => {
       const { host, status } = get();
       if (status === 'connected' || status === 'connecting') {
-        brain.disconnect();
+        server.disconnect();
       } else {
-        brain.connect(host);
+        server.connect(host);
       }
     },
 
     autoConnect: () => {
       const { host } = get();
-      brain.connect(host);
+      server.connect(host);
     },
 
     setEsp32Host: (h) => {
@@ -207,7 +215,7 @@ export const useBrain = create<BrainStore>((set, get) => {
         .then(config => {
           set({ esp32Config: config });
         })
-        .catch(() => get().addToast('Failed to load config', 'err'));
+        .catch(() => get().addToast(tr('Failed to load config'), 'err'));
     },
 
     refreshConfigQuietly: () => {
@@ -226,7 +234,7 @@ export const useBrain = create<BrainStore>((set, get) => {
       if (!get().phoneHost) return;
       phone.getConfig()
         .then(config => set({ phoneConfig: config }))
-        .catch(() => get().addToast('Failed to load phone settings', 'err'));
+        .catch(() => get().addToast(tr('Failed to load phone settings'), 'err'));
     },
 
     patchPhoneConfig: (patch) => {
@@ -240,7 +248,7 @@ export const useBrain = create<BrainStore>((set, get) => {
           }
         })
         .catch(() => {
-          get().addToast('Failed to send phone settings', 'err');
+          get().addToast(tr('Failed to send phone settings'), 'err');
           get().refreshPhoneConfig();
         });
     },
@@ -253,15 +261,15 @@ export const useBrain = create<BrainStore>((set, get) => {
         })
         .catch(() => {
           set({ esp32Ping: { ok: false, latencyMs: -1, at: Date.now() } });
-          get().addToast('ESP32 no response', 'err');
+          get().addToast(tr('ESP32 no response'), 'err');
         });
     },
 
     pingEsp32Ws: () => {
       // 能動的な end-to-end WS ping: /ping(token) を投げ、ESP32 の /pong エコーを
-      // 待って RTT を測る（web→brain→ESP32→brain→web）。2 秒でタイムアウト。
-      if (!brain.isConnected) {
-        get().addToast('Brain not connected', 'err');
+      // 待って RTT を測る（web→server→ESP32→server→web）。2 秒でタイムアウト。
+      if (!server.isConnected) {
+        get().addToast(tr('Not connected to smabo-app'), 'err');
         return;
       }
       const token = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -270,11 +278,11 @@ export const useBrain = create<BrainStore>((set, get) => {
         if (pendingPing.current?.token === token) {
           pendingPing.current = null;
           set({ esp32WsPing: { ok: false, latencyMs: -1, at: Date.now() } });
-          get().addToast('ESP32 WS no response', 'err');
+          get().addToast(tr('ESP32 WS no response'), 'err');
         }
       }, 2000);
       pendingPing.current = { token, sentAt: performance.now(), timer };
-      brain.publish('/ping', { data: token });   // brain が /web prefix を付与
+      server.publish('/ping', { data: token });   // server が /web prefix を付与
       get().addSentLog(`ping ${token}`);
     },
 
@@ -285,7 +293,7 @@ export const useBrain = create<BrainStore>((set, get) => {
 
     setVisionConfig: (patch) => {
       // 部分設定を /vision/config（std_msgs/String の data に JSON）で送る。
-      // brain が現在値に deep-merge し、正規化済みスナップショットを全 UI に返すので
+      // server が現在値に deep-merge し、正規化済みスナップショットを全 UI に返すので
       // 受信ハンドラ側で visionConfig が更新される（楽観反映＋確定）。
       set(s => ({
         visionConfig: s.visionConfig
@@ -295,12 +303,12 @@ export const useBrain = create<BrainStore>((set, get) => {
             ) as unknown as VisionConfigMsg)
           : s.visionConfig,
       }));
-      brain.publish('/vision/config', { data: JSON.stringify(patch) });
+      server.publish('/vision/config', { data: JSON.stringify(patch) });
       get().addSentLog(`vision/config ${JSON.stringify(patch)}`);
     },
 
     setPreview: (on) => {
-      // brain→web の映像中継を要求/停止。on のとき brain が web_offer を返す。
+      // server→web の映像中継を要求/停止。on のとき server が web_offer を返す。
       webrtc.setPreview(on);
       set({ previewOn: on });
       if (!on) set({ webrtcStream: null });
@@ -333,14 +341,14 @@ export const useBrain = create<BrainStore>((set, get) => {
         esp32Config: s.esp32Config ? deepMerge(s.esp32Config, patch) : patch,
       }));
       esp32.setConfig(patch)
-        .catch(() => get().addToast('Failed to send config', 'err'));
+        .catch(() => get().addToast(tr('Failed to send config'), 'err'));
     },
 
     removeConfig: (patch) => {
       // 削除（null 値）は楽観反映せず、送信後に再取得して正とする
       esp32.setConfig(patch)
         .then(() => get().refreshConfig())
-        .catch(() => get().addToast('Failed to send config', 'err'));
+        .catch(() => get().addToast(tr('Failed to send config'), 'err'));
     },
 
     setServoEnabled: (name, enabled) => {
@@ -352,23 +360,16 @@ export const useBrain = create<BrainStore>((set, get) => {
       // Send to ESP32, then refresh to get last_angle written by ESP32
       esp32.setConfig(patch)
         .then(() => get().refreshConfig())
-        .catch(() => get().addToast('Failed to update servo', 'err'));
-    },
-
-    pairBrowser: (code, name) => {
-      brain.pair(get().host, code, name || browserName());
-    },
-
-    unpairBrowser: () => {
-      brain.forget();
-      brain.disconnect();
-      set({ brainAuth: null });
+        .catch(() => get().addToast(tr('Failed to update servo'), 'err'));
     },
 
     setMode: (modes) => {
       esp32.setMode(modes)
         .then(() => get().refreshConfig())
-        .catch(() => get().addToast('Failed to send mode', 'err'));
+        .catch(() => get().addToast(tr('Failed to send mode'), 'err'));
     },
   };
 });
+
+/** The rosbridge the Navigation / Motion Plan tabs connect to. */
+export const selectRosHost = (s: ServerStore): string => rosHostOf(s.rosHost, s.host);

@@ -1,9 +1,10 @@
 import { useState, useRef } from 'react';
-import { brain } from '../ws/brain';
-import { useBrain } from '../store/useBrain';
+import { server } from '../ws/server';
+import { useServer } from '../store/useServer';
 import { GazePad } from '../components/GazePad';
 import { arr, rec } from './config/fields';
 import { usePersistentState, isStrings } from '../hooks/usePersistentState';
+import { tr } from '../i18n';
 
 export type FaceSection = 'speech' | 'gaze' | 'expression' | 'say';
 
@@ -14,11 +15,11 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
   const [history, setHistory] = usePersistentState<string[]>('face.history', [], isStrings);
   const [exprName, setExprName] = usePersistentState('face.exprName', '');
 
-  const recognized = useBrain(s => s.recognized);
-  const clearRecognized = useBrain(s => s.clearRecognized);
-  const visionConfig = useBrain(s => s.visionConfig);
+  const recognized = useServer(s => s.recognized);
+  const clearRecognized = useServer(s => s.clearRecognized);
+  const visionConfig = useServer(s => s.visionConfig);
   // the phone's expression names, when its settings are known (Config tab)
-  const phoneConfig = useBrain(s => s.phoneConfig);
+  const phoneConfig = useServer(s => s.phoneConfig);
   const exprNames = arr<string>(rec(phoneConfig?.['face'])['expressions']).filter(n => typeof n === 'string');
 
   // Vision の gaze behavior が動いている間は同じ /look_at を奪い合うため、
@@ -35,13 +36,13 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
 
   // by name (the phone matches it ignoring case; an unknown name changes nothing)
   const sendExpression = (name: string) => {
-    if (name.trim()) brain.publish('/expression', { data: name.trim() });
+    if (name.trim()) server.publish('/expression', { data: name.trim() });
   };
 
   const handleSay = () => {
     const text = sayText.trim();
     if (!text) return;
-    brain.publish('/speech/say', { data: text });
+    server.publish('/speech/say', { data: text });
     setHistory(prev => [text, ...prev].slice(0, 10));
     setSayText('');
   };
@@ -52,7 +53,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
     const now = performance.now();
     if (!force && now - lastLookAtRef.current < 50) return;
     lastLookAtRef.current = now;
-    brain.publish('/look_at', {
+    server.publish('/look_at', {
       header: { stamp: { sec: 0, nanosec: 0 }, frame_id: 'base_link' },
       pose: {
         position: { x: 1.0, y: -gx, z: -gy },
@@ -70,13 +71,13 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
       {/* Recognized speech (app → web) */}
       {show('speech') && <div className="card">
         <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span>Recognized speech (from app)</span>
+          <span>{tr('Recognized speech (from app)')}</span>
           {recognized.length > 0 && (
-            <button onClick={clearRecognized} style={{ fontSize: '.7rem', padding: '2px 8px' }}>Clear</button>
+            <button onClick={clearRecognized} style={{ fontSize: '.7rem', padding: '2px 8px' }}>{tr('Clear')}</button>
           )}
         </div>
         {recognized.length === 0 ? (
-          <div className="no-data">Nothing received yet (/speech/recognized)</div>
+          <div className="no-data">{tr('Nothing received yet (/speech/recognized)')}</div>
         ) : (
           <div className="recognized-list">
             {recognized.map((r, i) => (
@@ -91,15 +92,14 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
 
       {/* Gaze control (web → app, /look_at) */}
       {show('gaze') && <div className="card">
-        <div className="card-title">Gaze control</div>
+        <div className="card-title">{tr('Gaze control')}</div>
         {visionGazeActive ? (
           <div className="expr-hint" style={{ marginBottom: 8 }}>
-            🟢 <b>Vision is controlling gaze</b> (/look_at). Disable “Gaze (/look_at)”
-            in the Vision tab to control the eyes manually here.
+            🟢 <b>{tr('Vision is controlling gaze')}</b> {tr('(/look_at). Disable “Gaze (/look_at)” in the Vision tab to control the eyes manually here.')}
           </div>
         ) : (
           <div className="expr-hint" style={{ marginBottom: 8 }}>
-            Set the app's eyes to <b>Follow</b> mode to control the gaze direction with this pad.
+            {tr('Set the app\'s eyes to')} <b>Follow</b> {tr('mode to control the gaze direction with this pad.')}
           </div>
         )}
         <GazePad onGaze={(x, y) => sendLookAt(x, y)} disabled={visionGazeActive} />
@@ -107,13 +107,13 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
 
       {/* Expression */}
       {show('expression') && <div className="card">
-        <div className="card-title">Expression</div>
+        <div className="card-title">{tr('Expression')}</div>
         <div className="expr-row">
-          <span className="expr-hint">Expression name (as named in the app)</span>
+          <span className="expr-hint">{tr('Expression name (as named in the app)')}</span>
           <input
-            aria-label="Expression name"
+            aria-label={tr('Expression name')}
             list="face-expression-names"
-            placeholder="Name"
+            placeholder={tr('Name')}
             value={exprName}
             onChange={e => setExprName(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') sendExpression(exprName); }}
@@ -122,7 +122,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
           <datalist id="face-expression-names">
             {exprNames.map(n => <option key={n} value={n} />)}
           </datalist>
-          <button onClick={() => sendExpression(exprName)}>Set</button>
+          <button onClick={() => sendExpression(exprName)}>{tr('Set')}</button>
         </div>
         {exprNames.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
@@ -135,16 +135,16 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
 
       {/* Speech / Say */}
       {show('say') && <div className="card">
-        <div className="card-title">Speech / Say</div>
+        <div className="card-title">{tr('Speech / Say')}</div>
         <div className="say-input-row">
           <input
             type="text"
-            placeholder="Speech text..."
+            placeholder={tr('Speech text...')}
             value={sayText}
             onChange={e => setSayText(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') handleSay(); }}
           />
-          <button onClick={handleSay}>Say</button>
+          <button onClick={handleSay}>{tr('Say')}</button>
         </div>
         {history.length > 0 && (
           <div className="say-history">

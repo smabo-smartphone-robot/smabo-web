@@ -1,5 +1,4 @@
-// 'unpaired': the brain needs pairing (no token, or it no longer knows ours); no auto-reconnect.
-export type ConnStatus = 'disconnected' | 'connecting' | 'connected' | 'error' | 'unpaired';
+export type ConnStatus = 'disconnected' | 'connecting' | 'connected' | 'error';
 
 export interface RosbridgeMsg {
   op: string;
@@ -48,7 +47,7 @@ export interface StringMsg {
 }
 
 // ── 画像処理（vision）─────────────────────────────────────────
-// /vision/config の data に入れる設定 JSON（brain.vision VisionConfig.to_dict 形状）
+// /vision/config の data に入れる設定 JSON（server.vision VisionConfig.to_dict 形状）
 export interface VisionTargetJoints {
   pan: string;
   tilt: string;
@@ -89,7 +88,7 @@ export interface VisionConfigMsg {
   color_s_min: number;         // saturation floor (0–255)
   color_v_min: number;         // value/brightness floor (0–255)
   min_area_frac: number;       // minimum detection size (fraction of frame area)
-  capture_fps: number;         // browser→brain frame send rate (1–30 fps)
+  capture_fps: number;         // browser→server frame send rate (1–30 fps)
   speak: boolean;
   aruco_dict: string;
   target_marker_id: string | null;
@@ -99,7 +98,7 @@ export interface VisionConfigMsg {
   drive: VisionDrive;
 }
 
-// vision_msgs/Detection2DArray（brain → web、検出結果）
+// vision_msgs/Detection2DArray（server → web、検出結果）
 export interface Detection2D {
   bbox: {
     center: { position: { x: number; y: number }; theta: number };

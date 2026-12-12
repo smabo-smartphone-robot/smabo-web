@@ -1,5 +1,5 @@
 // Shared ROS state for the Navigation and Motion Plan tabs, both fed over
-// rosbridge from smabo-brain-ros:
+// rosbridge from smabo-ros:
 //   /mode/state         (std_msgs/String, JSON, latched) ← mode_manager
 //   /robot_description  (std_msgs/String, latched)      ← robot_state_publisher
 // The URDF changes when mode_manager switches mode (nav: mobile base, plan: arm),

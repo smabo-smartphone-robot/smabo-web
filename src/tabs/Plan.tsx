@@ -1,6 +1,6 @@
 // Motion Plan tab: a MoveIt "MotionPlanning" panel in the browser.
 //
-// Everything goes over rosbridge (WebSocket) to smabo-brain-ros:
+// Everything goes over rosbridge (WebSocket) to smabo-ros:
 //   - robot model  : /smabo/get_file (URDF, SRDF, meshes) → rendered with three.js
 //   - current state: /joint_states
 //   - goal         : joint sliders / named states (SRDF) / dragging the arm tip
@@ -14,7 +14,8 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
-import { useBrain } from '../store/useBrain';
+import { selectRosHost, useServer } from '../store/useServer';
+import { RosHostInput } from '../components/RosHostInput';
 import { rosClient } from '../ros/ros';
 import {
   parseUrdf, parseSrdf, getText, loadMeshes, RobotObject,
@@ -25,6 +26,7 @@ import { useModeState, useRobotDescription } from '../ros/useRosState';
 import { ModeBar } from '../components/ModeBar';
 import { useThemeColors, type ThemeColors } from '../theme';
 import { usePersistentState, isNumberRecord, isNumberRecordOf } from '../hooks/usePersistentState';
+import { tr } from '../i18n';
 
 const d2r = (d: number) => d * Math.PI / 180;
 const r2d = (r: number) => r * 180 / Math.PI;
@@ -151,7 +153,7 @@ function createScene(div: HTMLDivElement, colors: ThemeColors): Scene3D {
 }
 
 export function Plan() {
-  const host = useBrain(s => s.host);
+  const host = useServer(selectRosHost);
   const viewerRef = useRef<HTMLDivElement>(null);
   const s3d = useRef<Scene3D | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
@@ -442,15 +444,15 @@ export function Plan() {
   return (
     <div className="nav-layout">
       <div className="nav-controls nav-controls--wide card">
-        <div className="card-title">MoveIt2 — rosbridge</div>
+        <div className="card-title">{tr('MoveIt2 — rosbridge')}</div>
         <div className="nav-row">
           <span className={`dot ${rosStatus}`} title={rosStatus} />
-          <span style={{ fontSize: '.7rem', color: 'var(--dim)' }}>{host}</span>
+          <RosHostInput />
         </div>
         <ModeBar want="plan" rosStatus={rosStatus} state={modeState} host={host} />
         {loadState && <div className="nav-status">{loadState}</div>}
 
-        <div className="card-title">Planning group</div>
+        <div className="card-title">{tr('Planning group')}</div>
         <div className="nav-row">
           <select value={group} onChange={e => { setGroup(e.target.value); setTraj(null); }} disabled={!ready}>
             {(srdf?.groups ?? []).map(g => <option key={g.name} value={g.name}>{g.name}</option>)}
@@ -458,10 +460,10 @@ export function Plan() {
           <span style={{ fontSize: '.7rem', color: 'var(--dim)' }}>{groupJoints.join(', ')}</span>
         </div>
 
-        <div className="card-title">Goal state</div>
+        <div className="card-title">{tr('Goal state')}</div>
         <div className="nav-row">
           <button disabled={!ready} onClick={() => setGoalJoints(Object.fromEntries(groupJoints.map(j => [j, current[j] ?? 0])))}>
-            current
+            {tr('current')}
           </button>
           {states.map(s => (
             <button key={s.name} disabled={!ready} onClick={() => setGoalJoints(s.values)}>{s.name}</button>
@@ -478,23 +480,23 @@ export function Plan() {
                 onChange={e => setGoalJoints({ [j]: d2r(Number(e.target.value)) })} />
               <span className="servo-val">{r2d(goal[j] ?? 0).toFixed(0)}°</span>
               <span style={{ fontSize: '.7rem', color: 'var(--dim)', width: 64, whiteSpace: 'nowrap' }}>
-                cur {current[j] != null ? r2d(current[j]).toFixed(0) + '°' : '--'}
+                {tr('cur')} {current[j] != null ? r2d(current[j]).toFixed(0) + '°' : '--'}
               </span>
             </div>
           );
         })}
         {ikGroup?.tip && group === ikGroup.name && (
           <div className="nav-status" style={{ color: ik === 'fail' ? 'var(--accent)' : 'var(--dim)' }}>
-            drag the green ball ({ikGroup.tip}) in 3D to set the goal by IK
-            {ik === 'fail' ? ' — no IK solution' : ''}
+            {tr('drag the green ball (')}{ikGroup.tip}{tr(') in 3D to set the goal by IK')}
+            {ik === 'fail' ? tr(' — no IK solution') : ''}
           </div>
         )}
 
-        <div className="card-title">Planning parameters</div>
+        <div className="card-title">{tr('Planning parameters')}</div>
         {([
           ['vel', 'velocity scaling', 0.05, 1, 0.05],
-          ['acc', 'accel. scaling', 0.05, 1, 0.05],
-          ['time', 'planning time (s)', 0.5, 20, 0.5],
+          ['acc', tr('accel. scaling'), 0.05, 1, 0.05],
+          ['time', tr('planning time (s)'), 0.5, 20, 0.5],
           ['attempts', 'attempts', 1, 20, 1],
         ] as const).map(([k, label, min, max, step]) => (
           <div key={k} className="servo-row">
@@ -504,33 +506,33 @@ export function Plan() {
           </div>
         ))}
 
-        <div className="card-title">Commands</div>
+        <div className="card-title">{tr('Commands')}</div>
         <div className="nav-row">
-          <button onClick={() => runPlan(false)} disabled={!ready || busy}>Plan</button>
-          <button onClick={() => execute()} disabled={!ready || busy || !traj}>Execute</button>
-          <button onClick={() => runPlan(true)} disabled={!ready || busy}>Plan &amp; Execute</button>
-          <button className="danger" onClick={stop} disabled={!busy}>Stop</button>
+          <button onClick={() => runPlan(false)} disabled={!ready || busy}>{tr('Plan')}</button>
+          <button onClick={() => execute()} disabled={!ready || busy || !traj}>{tr('Execute')}</button>
+          <button onClick={() => runPlan(true)} disabled={!ready || busy}>{tr('Plan & Execute')}</button>
+          <button className="danger" onClick={stop} disabled={!busy}>{tr('Stop')}</button>
         </div>
         <div className="nav-row">
-          <button onClick={executeDirect} disabled={!connected || !traj}>Execute direct (/servo/command)</button>
+          <button onClick={executeDirect} disabled={!connected || !traj}>{tr('Execute direct (/servo/command)')}</button>
         </div>
         <div className="nav-row">
           <label style={{ fontSize: '.75rem' }}>
-            <input type="checkbox" checked={showTrail} onChange={e => setShowTrail(e.target.checked)} /> show planned path
+            <input type="checkbox" checked={showTrail} onChange={e => setShowTrail(e.target.checked)} /> {tr('show planned path')}
           </label>
-          <button onClick={sendDirect} disabled={!connected || !groupJoints.length}>Send goal direct</button>
+          <button onClick={sendDirect} disabled={!connected || !groupJoints.length}>{tr('Send goal direct')}</button>
         </div>
         <div className="plan-log">
-          {log.length === 0 ? <span style={{ color: 'var(--dim)' }}>no activity yet</span>
+          {log.length === 0 ? <span style={{ color: 'var(--dim)' }}>{tr('no activity yet')}</span>
             : log.map((l, i) => <div key={i}>{l}</div>)}
         </div>
       </div>
 
       <div className="nav-viewer card">
         <div className="card-title">
-          3D View — <span style={{ color: 'var(--text)' }}>current</span>
-          {' / '}<span style={{ color: 'var(--orange)' }}>goal</span>
-          {' / '}<span style={{ color: '#4fc3f7' }}>planned path</span>
+          {tr('3D View —')} <span style={{ color: 'var(--text)' }}>{tr('current')}</span>
+          {' / '}<span style={{ color: 'var(--orange)' }}>{tr('goal')}</span>
+          {' / '}<span style={{ color: '#4fc3f7' }}>{tr('planned path')}</span>
         </div>
         <div ref={viewerRef} className="viewer3d" />
       </div>
