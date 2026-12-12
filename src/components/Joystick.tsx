@@ -2,6 +2,7 @@ import { useRef, useEffect, useCallback } from 'react';
 import { useThemeColors } from '../theme';
 import { shapeAxis } from './joystickCurve';
 import { keyTick } from './joystickKeys';
+import { tr } from '../i18n';
 
 interface JoystickProps {
   maxLin: number;
@@ -300,7 +301,7 @@ export function Joystick({ maxLin, maxAng, onCmd, onStop, disabled = false }: Jo
         <span>S↓</span>
         <span>A←</span>
         <span>D→</span>
-        <span>Space=STOP</span>
+        <span>{tr('Space=STOP')}</span>
       </div>
     </div>
   );

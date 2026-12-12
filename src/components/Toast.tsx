@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useBrain } from '../store/useBrain';
+import { useServer } from '../store/useServer';
 
 function ToastItem({ msg, type }: { msg: string; type: '' | 'ok' | 'err' }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -22,7 +22,7 @@ function ToastItem({ msg, type }: { msg: string; type: '' | 'ok' | 'err' }) {
 }
 
 export function Toast() {
-  const toasts = useBrain(s => s.toasts);
+  const toasts = useServer(s => s.toasts);
 
   return (
     <div className="toast-container">

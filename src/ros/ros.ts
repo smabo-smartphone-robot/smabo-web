@@ -1,14 +1,15 @@
-// roslibjs connection to rosbridge_suite (smabo-brain-ros) for the ROS-native
+// roslibjs connection to rosbridge_suite (smabo-ros) for the ROS-native
 // features: Nav2 (initialpose / navigate_to_pose / map / scan / plan) and
-// MoveIt2 (joint states / move_action). These only exist with smabo-brain-ros.
-// The other panels use ws/brain.ts, which works with either brain; both
+// MoveIt2 (joint states / move_action). These only exist with smabo-ros.
+// The other panels use ws/server.ts, which works with either server; both
 // connect to the same endpoint (default :9090).
 //
 // Web publishes with the '/web' source prefix (e.g. /web/initialpose) — the
-// smabo-brain-ros relay nodes strip it to the canonical topic. Subscriptions
+// smabo-ros relay nodes strip it to the canonical topic. Subscriptions
 // use canonical names directly. Actions are sent to canonical action servers.
 import * as ROSLIB from 'roslib';
 import type { ConnStatus } from '../ws/types';
+import { SOURCE_PREFIX } from '../ws/protocol.gen';
 
 type StatusHandler = (s: ConnStatus) => void;
 
@@ -24,7 +25,7 @@ function keep(on: boolean): void {
 }
 
 // Command topics advertised as soon as a connection is up. rosbridge makes a ROS
-// publisher on advertise, and smabo-brain-ros's relay (topic_tools, which looks for
+// publisher on advertise, and smabo-ros's relay (topic_tools, which looks for
 // new publishers every 100 ms) loses a message sent right after that: a Start sent
 // the moment a fresh connection is ready never reached mode_manager. Advertised at
 // connect, the publisher is matched by the time a command goes out.
@@ -101,7 +102,7 @@ class RosClient {
     ros.on('close', () => {
       if (!current()) return;
       this._ros = null;
-      // a connection that failed stays 'error' (brain-ros not reachable) until the next try
+      // a connection that failed stays 'error' (smabo-ros not reachable) until the next try
       if (this._status !== 'error') this._setStatus('disconnected');
     });
     this._ros = ros;
@@ -122,7 +123,7 @@ class RosClient {
 
   /** one Topic per '/web' topic and connection: advertised once, then reused */
   private _webTopic(topic: string, messageType: string): ROSLIB.Topic {
-    const name = `/web${topic}`;
+    const name = `${SOURCE_PREFIX}${topic}`;
     let t = this._topics.get(name);
     if (!t) {
       t = new ROSLIB.Topic({ ros: this._ros!, name, messageType });

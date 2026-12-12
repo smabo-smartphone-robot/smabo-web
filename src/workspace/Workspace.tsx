@@ -15,6 +15,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, ty
 import { TABS } from './tabs';
 import { MAX_PANES, paneCount, type At, type Pane as PaneState, type TabId } from './model';
 import { useWorkspace } from './useWorkspace';
+import { tr } from '../i18n';
 
 const NARROW_QUERY = '(max-width: 767px)';
 const DRAG_TYPE = 'application/x-smabo-pane';
@@ -52,12 +53,12 @@ function Pane({ pane, at, count }: { pane: PaneState; at: At; count: number }) {
     setOpened(o => (o.includes(pane.tab) ? o : [...o, pane.tab]));
   }, [pane.tab]);
   const full = count >= MAX_PANES;
-  const fullTitle = `Up to ${MAX_PANES} panes`;
+  const fullTitle = tr('Up to {n} panes', { n: MAX_PANES });
 
   return (
     <section
       className={`pane ws-pane${dropOver ? ' ws-pane--drop' : ''}`}
-      aria-label="Pane"
+      aria-label={tr('Pane')}
       onDragOver={e => {
         if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
         e.preventDefault();
@@ -86,7 +87,7 @@ function Pane({ pane, at, count }: { pane: PaneState; at: At; count: number }) {
               className={pane.tab === t.id ? 'active' : ''}
               onClick={() => setTab(at, t.id)}
             >
-              {t.label}
+              {tr(t.label)}
             </button>
           ))}
         </nav>
@@ -96,8 +97,8 @@ function Pane({ pane, at, count }: { pane: PaneState; at: At; count: number }) {
               className="pane-btn ws-grip"
               draggable
               role="button"
-              aria-label="Move pane: drag onto another pane to swap"
-              title="Drag onto another pane to swap them"
+              aria-label={tr('Move pane: drag onto another pane to swap')}
+              title={tr('Drag onto another pane to swap them')}
               onDragStart={e => {
                 e.dataTransfer.setData(DRAG_TYPE, `${at.col},${at.row}`);
                 e.dataTransfer.effectAllowed = 'move';
@@ -111,15 +112,15 @@ function Pane({ pane, at, count }: { pane: PaneState; at: At; count: number }) {
             </span>
           )}
           <button className="pane-btn" onClick={() => splitRight(at)} disabled={full}
-            title={full ? fullTitle : 'Split right: open a pane on the right'} aria-label="Split right">
+            title={full ? fullTitle : tr('Split right: open a pane on the right')} aria-label={tr('Split right')}>
             <SplitIcon />
           </button>
           <button className="pane-btn" onClick={() => splitDown(at)} disabled={full}
-            title={full ? fullTitle : 'Split down: open a pane below'} aria-label="Split down">
+            title={full ? fullTitle : tr('Split down: open a pane below')} aria-label={tr('Split down')}>
             <SplitIcon down />
           </button>
           {count > 1 && (
-            <button className="pane-btn" onClick={() => close(at)} title="Close this pane" aria-label="Close pane">
+            <button className="pane-btn" onClick={() => close(at)} title={tr('Close this pane')} aria-label={tr('Close pane')}>
               ×
             </button>
           )}
@@ -151,7 +152,7 @@ function Divider({ vertical, areaRef, onMove }: {
       role="separator"
       aria-orientation={vertical ? 'vertical' : 'horizontal'}
       tabIndex={0}
-      title="Drag to resize"
+      title={tr('Drag to resize')}
       onPointerDown={e => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);

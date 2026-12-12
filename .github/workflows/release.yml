@@ -1,0 +1,42 @@
+name: Release
+
+# Tag v<version> (the same as package.json) to publish the built web UI.
+# smabo-app pins one of these zips in its web.lock and serves it from the phone.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # package-lock.json is not committed, so install rather than npm ci
+      - run: npm install --no-audit --no-fund
+      - name: Tag matches package.json
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != package.json $v"; exit 1; }
+      - run: npm run build
+      - run: npm test
+      - name: Zip dist
+        run: |
+          name="smabo-web-${GITHUB_REF_NAME#v}.zip"
+          (cd dist && zip -qrX "../$name" .)
+          sha256sum "$name" > "$name.sha256"
+          echo "ZIP=$name" >> "$GITHUB_ENV"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "$ZIP" "$ZIP.sha256" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$ZIP" "$ZIP.sha256" --title "$GITHUB_REF_NAME" --generate-notes
+          fi

@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
-import { useBrain } from '../store/useBrain';
-import { brain } from '../ws/brain';
+import { useServer } from '../store/useServer';
+import { server } from '../ws/server';
 import { usePersistentState } from '../hooks/usePersistentState';
+import { tr } from '../i18n';
 
 export function Log() {
-  const logs = useBrain(s => s.logs);
-  const clearLogs = useBrain(s => s.clearLogs);
-  const addSentLog = useBrain(s => s.addSentLog);
+  const logs = useServer(s => s.logs);
+  const clearLogs = useServer(s => s.clearLogs);
+  const addSentLog = useServer(s => s.addSentLog);
 
   const [filter, setFilter] = usePersistentState('log.filter', '');
   const [paused, setPaused] = useState(false);
@@ -32,7 +33,7 @@ export function Log() {
     if (!text) return;
     try {
       const obj = JSON.parse(text) as object;
-      brain.send(obj);
+      server.send(obj);
       addSentLog(text);
     } catch {
       addSentLog(`[PARSE ERROR] ${text}`);
@@ -57,9 +58,9 @@ export function Log() {
       }
     }
     if (log.type === 'sent') {
-      return <span style={{ color: 'var(--green)' }}>[SENT] {log.text}</span>;
+      return <span style={{ color: 'var(--green)' }}>{tr('[SENT]')} {log.text}</span>;
     }
-    return <span style={{ color: 'var(--dim)' }}>[INFO] {log.text}</span>;
+    return <span style={{ color: 'var(--dim)' }}>{tr('[INFO]')} {log.text}</span>;
   };
 
   return (
@@ -67,14 +68,14 @@ export function Log() {
       <div className="log-toolbar">
         <input
           type="text"
-          placeholder="Filter..."
+          placeholder={tr('Filter...')}
           value={filter}
           onChange={e => setFilter(e.target.value)}
         />
         <button onClick={() => setPaused(p => !p)}>
-          {paused ? 'Resume' : 'Pause'}
+          {paused ? tr('Resume') : tr('Pause')}
         </button>
-        <button onClick={clearLogs}>Clear</button>
+        <button onClick={clearLogs}>{tr('Clear')}</button>
         <span style={{ fontSize: '.75rem', color: 'var(--dim)' }}>
           {filtered.length} / {logs.length}
         </span>
@@ -101,7 +102,7 @@ export function Log() {
             }
           }}
         />
-        <button onClick={handleSend} style={{ whiteSpace: 'nowrap' }}>Send</button>
+        <button onClick={handleSend} style={{ whiteSpace: 'nowrap' }}>{tr('Send')}</button>
       </div>
     </div>
   );

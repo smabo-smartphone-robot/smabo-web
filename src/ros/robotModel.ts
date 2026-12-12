@@ -2,7 +2,7 @@
 // that can be posed from joint values (current state, goal, planned trajectory).
 //
 // Everything comes over rosbridge (WebSocket): the URDF / SRDF and every mesh are
-// fetched from smabo-brain-ros' robot_model_server (/smabo/get_file), so the web
+// fetched from smabo-ros' robot_model_server (/smabo/get_file), so the web
 // never needs file access to the ROS host.
 import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';

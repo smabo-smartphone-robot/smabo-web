@@ -1,5 +1,5 @@
 // The Navigation tab's two sub-tabs: SLAM (build a map and save it) and Navigation
-// (navigate on a saved map with AMCL). Both run the same smabo-brain-ros "nav" mode;
+// (navigate on a saved map with AMCL). Both run the same smabo-ros "nav" mode;
 // mode_manager starts it (with a map, or "" for SLAM) and, while it runs, nav_manager
 // switches between SLAM and AMCL without restarting Nav2:
 //   /web/nav/command (std_msgs/String, JSON) → {"op": "mapping" | "save" | "navigate" | "stop", "name"?}
@@ -11,6 +11,7 @@ import { sendModeCommand, type ModeState } from '../../ros/useRosState';
 import { modeSummary } from '../../components/ModeBar';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { useConnectThenStart } from '../../ros/useConnectThenStart';
+import { tr } from '../../i18n';
 
 export interface NavManagerState {
   mode: 'off' | 'mapping' | 'navigation';
@@ -61,7 +62,7 @@ const TONE_COLOR = { ok: 'var(--green)', busy: 'var(--orange)', off: 'var(--dim)
 
 interface PanelProps {
   rosStatus: ConnStatus;
-  host: string;              // brain-ros, connected to by a Start button
+  host: string;              // smabo-ros, connected to by a Start button
   mode: ModeState | null;
   nm: NavManagerState | null;
 }
@@ -70,10 +71,10 @@ interface PanelProps {
 function StatusLine({ rosStatus, mode, nm }: PanelProps) {
   let { text, tone } = modeSummary(rosStatus, mode);
   if (nm && mode?.mode === 'nav' && mode.status === 'running') {
-    text = nm.mode === 'mapping' ? 'SLAM: building a map'
-      : nm.mode === 'navigation' ? `Navigation: on ${nm.map}`
-      : 'Nav2 running, no map';
-    if (nm.busy) { text += ' (working…)'; tone = 'busy'; }
+    text = nm.mode === 'mapping' ? tr('SLAM: building a map')
+      : nm.mode === 'navigation' ? tr('Navigation: on {map}', { map: nm.map })
+      : tr('Nav2 running, no map');
+    if (nm.busy) { text += tr(' (working…)'); tone = 'busy'; }
   }
   return (
     <>
@@ -107,10 +108,10 @@ export function switchWarning(want: 'mapping' | 'navigation', mode: ModeState | 
   nm: NavManagerState | null, pick = ''): string | null {
   if (!(mode?.mode === 'nav' && mode.status === 'running') || !nm) return null;
   if (want === 'mapping' && nm.mode === 'navigation') {
-    return `Navigation on "${nm.map}" is running. Stop it and start SLAM?`;
+    return tr('Navigation on "{map}" is running. Stop it and start SLAM?', { map: nm.map });
   }
   if (want === 'navigation' && nm.mode === 'mapping') {
-    return `SLAM is running. Stop it and start navigation on "${pick}"? A map you have not saved will be lost.`;
+    return tr('SLAM is running. Stop it and start navigation on "{map}"? A map you have not saved will be lost.', { map: pick });
   }
   return null;
 }
@@ -124,7 +125,7 @@ function ToggleButton({ p, want, label, onStart, startOk = true, title, warning 
   const [asking, setAsking] = useState(false);
   useEffect(() => { if (!warning) setAsking(false); }, [warning]);
   const ok = st === 'start' && canCommand(p) && startOk;
-  // also run after connecting, with brain-ros's state by then: confirm a switch, or
+  // also run after connecting, with smabo-ros's state by then: confirm a switch, or
   // do nothing when this side already runs (or, say, there is no saved map)
   const act = () => { if (!ok) return; if (warning) setAsking(true); else onStart(); };
   const { press, connecting } = useConnectThenStart(p.host, canCommand(p), act);
@@ -132,22 +133,22 @@ function ToggleButton({ p, want, label, onStart, startOk = true, title, warning 
   if (st === 'stop') {
     return (
       <button className="danger" onClick={() => sendModeCommand({ op: 'stop' })}
-        disabled={p.rosStatus !== 'connected' || !!p.nm?.busy}>Stop</button>
+        disabled={p.rosStatus !== 'connected' || !!p.nm?.busy}>{tr('Stop')}</button>
     );
   }
   return (
     <>
       <button onClick={press} disabled={connecting || asking || (connected && !ok)}
-        title={connected ? title : 'connects to brain-ros, then starts'}>
-        {connecting ? 'Connecting…' : st === 'starting' ? 'Starting…' : st === 'stopping' ? 'Stopping…' : label}
+        title={connected ? title : tr('connects to smabo-ros, then starts')}>
+        {connecting ? tr('Connecting…') : st === 'starting' ? tr('Starting…') : st === 'stopping' ? tr('Stopping…') : label}
       </button>
       {asking && warning && (
-        <div className="nav-confirm" role="alertdialog" aria-label="confirm switch">
+        <div className="nav-confirm" role="alertdialog" aria-label={tr('confirm switch')}>
           <span>{warning}</span>
           <div className="nav-row">
             <button className="danger" disabled={!ok}
-              onClick={() => { setAsking(false); onStart(); }}>Stop and start</button>
-            <button onClick={() => setAsking(false)}>Cancel</button>
+              onClick={() => { setAsking(false); onStart(); }}>{tr('Stop and start')}</button>
+            <button onClick={() => setAsking(false)}>{tr('Cancel')}</button>
           </div>
         </div>
       )}
@@ -208,26 +209,26 @@ export function SlamPanel(p: PanelProps) {
   return (
     <>
       <StatusLine {...p} />
-      <div className="nav-step">1. Build a map</div>
+      <div className="nav-step">{tr('1. Build a map')}</div>
       <div className="nav-row">
-        <ToggleButton p={p} want="mapping" label="Start SLAM" onStart={start}
+        <ToggleButton p={p} want="mapping" label={tr('Start SLAM')} onStart={start}
           warning={switchWarning('mapping', mode, nm)}
-          title={other ? 'stops Motion Plan first' : 'Start SLAM with an empty map'} />
+          title={other ? tr('stops Motion Plan first') : tr('Start SLAM with an empty map')} />
       </div>
-      <div className="nav-hint">Drive smabo around with the Drive tab; the map grows in the view.</div>
+      <div className="nav-hint">{tr('Drive smabo around with the Drive tab; the map grows in the view.')}</div>
 
-      <div className="nav-step">2. Save it</div>
+      <div className="nav-step">{tr('2. Save it')}</div>
       <div className="nav-row">
-        <input value={name} onChange={e => setName(e.target.value)} aria-label="map name"
+        <input value={name} onChange={e => setName(e.target.value)} aria-label={tr('map name')}
           className={nameOk ? '' : 'invalid'} style={{ flex: 1, minWidth: 0 }} />
         <button onClick={save} disabled={!ready || !mapping || !nameOk || saving}
-          title={mapping ? 'Save the map, then stop SLAM' : 'Start SLAM first'}>
-          {saving ? 'Saving…' : 'Save'}
+          title={mapping ? tr('Save the map, then stop SLAM') : tr('Start SLAM first')}>
+          {saving ? tr('Saving…') : tr('Save')}
         </button>
       </div>
-      <div className="nav-hint">Saving stops SLAM; navigate on the map in the Navigation tab.</div>
-      {!nameOk && <div className="nav-hint">letters, digits, _ . - only</div>}
-      {nm?.maps_dir && <div className="nav-hint">saved in {nm.maps_dir}</div>}
+      <div className="nav-hint">{tr('Saving stops SLAM; navigate on the map in the Navigation tab.')}</div>
+      {!nameOk && <div className="nav-hint">{tr('letters, digits, _ . - only')}</div>}
+      {nm?.maps_dir && <div className="nav-hint">{tr('saved in')} {nm.maps_dir}</div>}
     </>
   );
 }
@@ -250,20 +251,20 @@ export function NavPanel(p: PanelProps) {
   return (
     <>
       <StatusLine {...p} />
-      <div className="nav-step">Map</div>
+      <div className="nav-step">{tr('Map')}</div>
       <div className="nav-row">
         <select value={pick} onChange={e => setChosen(e.target.value)} disabled={!maps.length || navigating}
-          aria-label="saved map" style={{ flex: 1, minWidth: 0 }}>
-          {!maps.length && <option value="">(no saved maps — build one in SLAM)</option>}
+          aria-label={tr('saved map')} style={{ flex: 1, minWidth: 0 }}>
+          {!maps.length && <option value="">{tr('(no saved maps — build one in SLAM)')}</option>}
           {maps.map(m => (
             <option key={m.name} value={m.name}>{m.name}{m.saved ? ` · ${savedAt(m.saved)}` : ''}</option>
           ))}
         </select>
       </div>
       <div className="nav-row">
-        <ToggleButton p={p} want="navigation" label="Start Navigation" onStart={start} startOk={!!pick}
+        <ToggleButton p={p} want="navigation" label={tr('Start Navigation')} onStart={start} startOk={!!pick}
           warning={switchWarning('navigation', mode, nm, pick)}
-          title={other ? 'stops Motion Plan first' : 'Navigate on this map (AMCL)'} />
+          title={other ? tr('stops Motion Plan first') : tr('Navigate on this map (AMCL)')} />
       </div>
     </>
   );

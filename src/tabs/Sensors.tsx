@@ -1,7 +1,8 @@
 import { useRef, useEffect } from 'react';
-import { useBrain } from '../store/useBrain';
+import { useServer } from '../store/useServer';
 import { useDragOrder } from '../hooks/useDragOrder';
 import { ScanView } from '../components/ScanView';
+import { tr } from '../i18n';
 
 function ImuBar({ value, max }: { value: number; max: number }) {
   const pct = Math.min(1, Math.abs(value) / max) * 50;
@@ -27,13 +28,13 @@ export type SensorSection = SK;
 
 /** `sections` limits which cards are shown (all when omitted); used by layout templates. */
 export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
-  const imu          = useBrain(s => s.imu);
-  const gps          = useBrain(s => s.gps);
-  const scan         = useBrain(s => s.scan);
-  const status       = useBrain(s => s.status);
-  const webrtcStream = useBrain(s => s.webrtcStream);
-  const previewOn    = useBrain(s => s.previewOn);
-  const setPreview   = useBrain(s => s.setPreview);
+  const imu          = useServer(s => s.imu);
+  const gps          = useServer(s => s.gps);
+  const scan         = useServer(s => s.scan);
+  const status       = useServer(s => s.status);
+  const webrtcStream = useServer(s => s.webrtcStream);
+  const previewOn    = useServer(s => s.previewOn);
+  const setPreview   = useServer(s => s.setPreview);
   const videoRef     = useRef<HTMLVideoElement>(null);
   const { sort, handleProps, dropProps } = useDragOrder('smabo-sensors-order');
 
@@ -52,16 +53,16 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
       <div key="imu" className="sensor-card" {...drop}>
         <div className="sensor-header">
           <span className="drag-handle" {...hdl}>⠿</span>
-          <span className="sensor-title">IMU</span>
+          <span className="sensor-title">{tr('IMU')}</span>
           <div className={`live-dot ${imu ? 'live' : ''}`} />
         </div>
         {imu ? (
           <>
-            <div className="imu-section-label">Orientation</div>
+            <div className="imu-section-label">{tr('Orientation')}</div>
             {([
-              ['Roll',  imu.roll,  180],
-              ['Pitch', imu.pitch, 90],
-              ['Yaw',   imu.yaw,   180],
+              [tr('Roll'),  imu.roll,  180],
+              [tr('Pitch'), imu.pitch, 90],
+              [tr('Yaw'),   imu.yaw,   180],
             ] as [string, number, number][]).map(([label, val, max]) => (
               <div key={label} className="imu-row">
                 <span className="imu-label">{label}</span>
@@ -69,25 +70,25 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
                 <span className="imu-val">{fmt(val, 1)}°</span>
               </div>
             ))}
-            <div className="imu-section-label">Gyro (rad/s)</div>
+            <div className="imu-section-label">{tr('Gyro (rad/s)')}</div>
             {([['X', imu.gx], ['Y', imu.gy], ['Z', imu.gz]] as [string, number][]).map(([label, val]) => (
               <div key={`g${label}`} className="imu-row">
-                <span className="imu-label">Gyro {label}</span>
+                <span className="imu-label">{tr('Gyro')} {label}</span>
                 <ImuBar value={val} max={5} />
                 <span className="imu-val">{fmt(val)}</span>
               </div>
             ))}
-            <div className="imu-section-label">Accel (m/s²)</div>
+            <div className="imu-section-label">{tr('Accel (m/s²)')}</div>
             {([['X', imu.ax], ['Y', imu.ay], ['Z', imu.az]] as [string, number][]).map(([label, val]) => (
               <div key={`a${label}`} className="imu-row">
-                <span className="imu-label">Accel {label}</span>
+                <span className="imu-label">{tr('Accel')} {label}</span>
                 <ImuBar value={val} max={20} />
                 <span className="imu-val">{fmt(val)}</span>
               </div>
             ))}
           </>
         ) : (
-          <div className="no-data">No data</div>
+          <div className="no-data">{tr('No data')}</div>
         )}
       </div>
     );
@@ -96,16 +97,16 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
       <div key="gps" className="sensor-card" {...drop}>
         <div className="sensor-header">
           <span className="drag-handle" {...hdl}>⠿</span>
-          <span className="sensor-title">GPS</span>
+          <span className="sensor-title">{tr('GPS')}</span>
           <div className={`live-dot ${gps ? 'live' : ''}`} />
         </div>
         {gps ? (
           <>
             {([
-              ['Latitude',  gps.lat.toFixed(7)],
-              ['Longitude', gps.lon.toFixed(7)],
-              ['Altitude',  `${gps.alt.toFixed(2)} m`],
-              ['Accuracy',  gps.accuracy != null ? `${gps.accuracy.toFixed(2)} m` : 'N/A'],
+              [tr('Latitude'),  gps.lat.toFixed(7)],
+              [tr('Longitude'), gps.lon.toFixed(7)],
+              [tr('Altitude'),  `${gps.alt.toFixed(2)} m`],
+              [tr('Accuracy'),  gps.accuracy != null ? `${gps.accuracy.toFixed(2)} m` : 'N/A'],
             ] as [string, string][]).map(([label, val]) => (
               <div key={label} className="gps-row">
                 <span className="gps-label">{label}</span>
@@ -118,12 +119,12 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
                 target="_blank"
                 rel="noreferrer"
               >
-                <button style={{ width: '100%', fontSize: '.75rem' }}>Open in Google Maps</button>
+                <button style={{ width: '100%', fontSize: '.75rem' }}>{tr('Open in Google Maps')}</button>
               </a>
             </div>
           </>
         ) : (
-          <div className="no-data">No data</div>
+          <div className="no-data">{tr('No data')}</div>
         )}
       </div>
     );
@@ -132,27 +133,27 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
       <div key="scan" className="sensor-card" {...drop}>
         <div className="sensor-header">
           <span className="drag-handle" {...hdl}>⠿</span>
-          <span className="sensor-title">Lidar /scan</span>
+          <span className="sensor-title">{tr('Lidar /scan')}</span>
           <div className={`live-dot ${scan ? 'live' : ''}`} />
         </div>
         {scan ? (
           <>
             <ScanView scan={scan} />
             <div className="gps-row">
-              <span className="gps-label">Points</span>
+              <span className="gps-label">{tr('Points')}</span>
               <span className="gps-val">{scan.points.length}</span>
             </div>
             <div className="gps-row">
-              <span className="gps-label">Farthest</span>
+              <span className="gps-label">{tr('Farthest')}</span>
               <span className="gps-val">{scan.rangeMax.toFixed(2)} m</span>
             </div>
             <div className="gps-row">
-              <span className="gps-label">Frame</span>
+              <span className="gps-label">{tr('Frame')}</span>
               <span className="gps-val">{scan.frameId}</span>
             </div>
           </>
         ) : (
-          <div className="no-data">No data</div>
+          <div className="no-data">{tr('No data')}</div>
         )}
       </div>
     );
@@ -161,13 +162,13 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
       <div key="camera" className="sensor-card" {...drop}>
         <div className="sensor-header">
           <span className="drag-handle" {...hdl}>⠿</span>
-          <span className="sensor-title">Camera</span>
+          <span className="sensor-title">{tr('Camera')}</span>
           <button
             style={{ marginLeft: 'auto', fontSize: '.7rem', padding: '2px 8px' }}
             disabled={status !== 'connected'}
             onClick={() => setPreview(!previewOn)}
           >
-            {previewOn ? '■ Stop preview' : '▶ Preview'}
+            {previewOn ? tr('■ Stop preview') : tr('▶ Preview')}
           </button>
           <div className={`live-dot ${webrtcStream ? 'live' : ''}`} />
         </div>
@@ -176,8 +177,8 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
         ) : (
           <div className="camera-placeholder">
             {status !== 'connected'
-              ? 'No camera feed'
-              : previewOn ? 'Connecting preview…' : 'Preview is OFF'}
+              ? tr('No camera feed')
+              : previewOn ? tr('Connecting preview…') : tr('Preview is OFF')}
           </div>
         )}
       </div>

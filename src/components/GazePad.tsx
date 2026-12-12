@@ -1,5 +1,6 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { useThemeColors } from '../theme';
+import { tr } from '../i18n';
 
 interface GazePadProps {
   /** 視線方向を通知する。x=画面右(+)、y=画面下(+)、各 -1..1 */
@@ -137,7 +138,7 @@ export function GazePad({ onGaze, disabled = false }: GazePadProps) {
           display: 'block', touchAction: 'none',
         }}
       />
-      <button className="gaze-center-btn" onClick={center} disabled={disabled}>Recenter</button>
+      <button className="gaze-center-btn" onClick={center} disabled={disabled}>{tr('Recenter')}</button>
     </div>
   );
 }

@@ -1,21 +1,20 @@
 /**
- * Browser-side WebRTC for receiving the camera **from smabo-brain** (preview).
+ * Browser-side WebRTC for receiving the camera **from smabo-app** (preview).
  *
- * The phone (smabo-app) streams its camera to the brain; the brain runs vision
- * and — only while a web client turns preview ON — relays the same video on to
- * that web client. So the web is a pure viewer here: it never sources frames.
+ * The phone (smabo-app) runs the vision itself and — only while a web client
+ * turns preview ON — sends the camera video to that web client. So the web is
+ * a pure viewer here: it never sources frames.
  *
- * Signaling (via the brain WebSocket):
- *   web → /webrtc/preview {on}   : ask brain to start / stop relaying
- *   brain → /webrtc/web_offer    : brain offers the relayed track (handleBrainOffer)
+ * Signaling (via the server WebSocket):
+ *   web → /webrtc/preview {on}   : ask the phone to start / stop sending
+ *   app → /webrtc/web_offer      : the phone offers its track (handleServerOffer)
  *   web → /webrtc/web_answer     : our answer
  *   web → /webrtc/web_ice        : our ICE candidates
- *   (brain's ICE candidates are bundled in the offer SDP — aiortc is non-trickle)
+ *   (the phone's ICE candidates are bundled in the offer SDP: it waits for gathering)
  *
- * The brain's web_offer reaches every open smabo-web (rosbridge broadcasts), so
- * each tab sends a random `peer` id with preview / answer / ICE, and only takes an
- * offer addressed to it (smabo-brain-ros stamps `peer`; smabo-brain sends offers
- * to one socket only, without `peer`) and only while its preview is on.
+ * A web_offer may reach every open smabo-web, so each tab sends a random `peer`
+ * id with preview / answer / ICE, and only takes an offer addressed to it (the
+ * phone stamps `peer`) and only while its preview is on.
  */
 
 type PublishFn = (topic: string, msg: Record<string, unknown>) => void;
@@ -26,7 +25,7 @@ let _publish: PublishFn | null = null;
 let _onStream: StreamCb | null = null;
 let _wanted = false;
 const RETRY_MS = 1000;
-const OFFER_TIMEOUT_MS = 10000;   // no offer by then → ask again (request lost, brain restarting)
+const OFFER_TIMEOUT_MS = 10000;   // no offer by then → ask again (request lost, server restarting)
 let _offerTimer: ReturnType<typeof setTimeout> | null = null;
 const PEER = `web-${Math.random().toString(36).slice(2, 10)}`;
 
@@ -35,7 +34,7 @@ export function init(publish: PublishFn, onStream: StreamCb) {
   _onStream = onStream;
 }
 
-/** Turn the brain→web video relay on or off. */
+/** Turn the server→web video relay on or off. */
 export function setPreview(on: boolean) {
   _wanted = on;
   _publish?.('/webrtc/preview', { data: JSON.stringify({ on, peer: PEER }) });
@@ -51,8 +50,8 @@ export function setPreview(on: boolean) {
   }
 }
 
-/** Brain offered the relayed camera track → answer it. */
-export async function handleBrainOffer(dataJson: string) {
+/** Server offered the relayed camera track → answer it. */
+export async function handleServerOffer(dataJson: string) {
   const data = JSON.parse(dataJson) as RTCSessionDescriptionInit & { peer?: string };
   if (!_wanted || (data.peer !== undefined && data.peer !== PEER)) return;  // not ours
   _clearOfferTimer();
@@ -82,8 +81,8 @@ export async function handleBrainOffer(dataJson: string) {
     if (pc !== _pc) return;   // superseded by a newer offer
     if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
       _onStream?.(null);
-      // The brain drops a preview whose connection failed; while ours is still
-      // on, ask again (a new app stream is re-offered by the brain by itself).
+      // The server drops a preview whose connection failed; while ours is still
+      // on, ask again (a new app stream is re-offered by the server by itself).
       if (_wanted) setTimeout(() => {
         if (_wanted && pc === _pc) setPreview(true);
       }, RETRY_MS);
@@ -100,7 +99,7 @@ export async function handleBrainOffer(dataJson: string) {
   });
 }
 
-/** Called on brain disconnect: drop the peer (store resets previewOn). */
+/** Called on server disconnect: drop the peer (store resets previewOn). */
 export function close() {
   _wanted = false;
   _clearOfferTimer();

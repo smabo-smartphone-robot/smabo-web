@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useBrain } from '../store/useBrain';
+import { selectRosHost, useServer } from '../store/useServer';
+import { RosHostInput } from '../components/RosHostInput';
 import { rosClient } from '../ros/ros';
 import {
   NavScene, type Layer, type LaserScan, type OccupancyGrid, type ParticleCloud,
@@ -15,6 +16,7 @@ import { SlamPanel, NavPanel, useNavManager } from './nav/ModePanels';
 import { Details } from '../components/Details';
 import { HoverReadout } from './nav/HoverReadout';
 import { usePersistentState, isStrings } from '../hooks/usePersistentState';
+import { tr } from '../i18n';
 
 type SubTab = 'slam' | 'nav';
 const isSubTab = (v: unknown): v is SubTab => v === 'slam' || v === 'nav';
@@ -65,7 +67,7 @@ const LAYERS: { key: Layer; label: string }[] = [
 ];
 
 export function Nav() {
-  const host = useBrain(s => s.host);
+  const host = useServer(selectRosHost);
   const viewerRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<NavScene | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
@@ -204,16 +206,16 @@ export function Nav() {
     let alive = true;
     (async () => {
       try {
-        setViewState('loading robot model…');
+        setViewState(tr('loading robot model…'));
         const model = parseUrdf(navUrdf);
         // robot_state_publisher's /tf_static for this model may have come before the reset above
         s.tf.add(fixedJointTransforms(model));
-        const meshes = await loadMeshes(model, (d, n) => { if (alive) setViewState(`loading meshes ${d}/${n}…`); });
+        const meshes = await loadMeshes(model, (d, n) => { if (alive) setViewState(tr('loading meshes {d}/{n}…', { d, n })); });
         if (!alive) return;
         s.setRobot(new RobotObject(model, meshes, 'solid'), model.root);
         setViewState('');
       } catch (e) {
-        if (alive) setViewState(`robot model: ${(e as Error).message}`);
+        if (alive) setViewState(tr('robot model: {error}', { error: (e as Error).message }));
       }
     })();
     return () => { alive = false; };
@@ -248,7 +250,7 @@ export function Nav() {
   const toolButton = (t: Exclude<Tool, 'none'>, label: string) => (
     <button className={tool === t ? 'active' : ''} disabled={!navigating || !fixedFrame}
       onClick={() => setTool(tool === t ? 'none' : t)}
-      title="click where the robot is (or should go), drag towards where it faces">
+      title={tr('click where the robot is (or should go), drag towards where it faces')}>
       {label}
     </button>
   );
@@ -256,14 +258,14 @@ export function Nav() {
   return (
     <div className="nav-layout">
       <div className="nav-controls card">
-        <div className="card-title">Nav2 — rosbridge</div>
+        <div className="card-title">{tr('Nav2 — rosbridge')}</div>
         <div className="nav-row">
           <span className={`dot ${rosStatus}`} title={rosStatus} />
-          <span style={{ fontSize: '.7rem', color: 'var(--dim)' }}>{host}</span>
+          <RosHostInput />
         </div>
 
-        <div className="nav-subtabs" role="tablist" aria-label="navigation mode">
-          {([['slam', 'SLAM'], ['nav', 'Navigation']] as const).map(([k, label]) => (
+        <div className="nav-subtabs" role="tablist" aria-label={tr('navigation mode')}>
+          {([['slam', 'SLAM'], ['nav', tr('Navigation')]] as const).map(([k, label]) => (
             <button key={k} role="tab" aria-selected={sub === k}
               className={sub === k ? 'active' : ''} onClick={() => setSub(k)}>{label}</button>
           ))}
@@ -278,20 +280,20 @@ export function Nav() {
       <div className="nav-viewer card">
         <div className="card-title nav-viewer-title">
           <span>
-            View
+            {tr('View')}
             <span style={{ fontWeight: 400, color: 'var(--dim)', marginLeft: 8 }}>
-              {rosStatus !== 'connected' ? 'Start SLAM or Navigation to show data'
-                : !navModel && !preview ? 'start Navigation to show the robot'
-                : preview && !viewState ? 'preview — Start Navigation to run Nav2'
-                : viewState || (fixedFrame ? `frame: ${fixedFrame}` : 'waiting for /tf…')}
+              {rosStatus !== 'connected' ? tr('Start SLAM or Navigation to show data')
+                : !navModel && !preview ? tr('start Navigation to show the robot')
+                : preview && !viewState ? tr('preview — Start Navigation to run Nav2')
+                : viewState || (fixedFrame ? `frame: ${fixedFrame}` : tr('waiting for /tf…'))}
             </span>
           </span>
           <span className="nav-tools">
-            {sub === 'nav' && toolButton('pose', 'Pose Estimate')}
-            {sub === 'nav' && toolButton('goal', 'Nav2 Goal')}
+            {sub === 'nav' && toolButton('pose', tr('Pose Estimate'))}
+            {sub === 'nav' && toolButton('goal', tr('Nav2 Goal'))}
             {sub === 'nav' && (
               <button className="danger" onClick={cancelGoal} disabled={!navigating || !goalActive}
-                title="stop going to the goal (Navigation keeps running)">Cancel goal</button>
+                title={tr('stop going to the goal (Navigation keeps running)')}>{tr('Cancel goal')}</button>
             )}
             <button onClick={() => setView(view === '2d' ? '3d' : '2d')}>
               {view === '2d' ? '3D' : '2D'}
@@ -303,7 +305,7 @@ export function Nav() {
           <HoverReadout sceneRef={sceneRef} hoverRef={hoverRef} />
           <div className="nav-display">
             <Details id="nav.display">
-              <summary>Display</summary>
+              <summary>{tr('Display')}</summary>
               <div className="nav-layers">
                 {LAYERS.map(({ key, label }) => (
                   <label key={key}>

@@ -1,5 +1,6 @@
 import { useRef, useEffect } from 'react';
-import { useBrain } from '../store/useBrain';
+import { useServer } from '../store/useServer';
+import { tr } from '../i18n';
 
 const MODES = ['off', 'aruco', 'color', 'face', 'qr'] as const;
 const ARUCO_DICTS = [
@@ -10,7 +11,7 @@ const ARUCO_DICTS = [
   'DICT_7X7_50', 'DICT_APRILTAG_36h11', 'DICT_ARUCO_ORIGINAL',
 ] as const;
 
-const arucoDictLabel = (d: string) => (d === 'ALL' ? 'ALL (any dictionary, slower)' : d);
+const arucoDictLabel = (d: string) => (d === 'ALL' ? tr('ALL (any dictionary, slower)') : d);
 
 const clamp255 = (c: number) => Math.max(0, Math.min(255, Math.round(c)));
 const rgbToHex = (rgb: number[] | null) =>
@@ -23,15 +24,15 @@ const hexToRgb = (hex: string): number[] => {
 };
 
 export function Vision() {
-  const status       = useBrain(s => s.status);
-  const cfg          = useBrain(s => s.visionConfig);
-  const detections   = useBrain(s => s.detections);
-  const markers      = useBrain(s => s.visionMarkers);
-  const setVisionConfig = useBrain(s => s.setVisionConfig);
-  const webrtcStream = useBrain(s => s.webrtcStream);
-  const previewOn    = useBrain(s => s.previewOn);
-  const setPreview   = useBrain(s => s.setPreview);
-  const esp32Config  = useBrain(s => s.esp32Config);
+  const status       = useServer(s => s.status);
+  const cfg          = useServer(s => s.visionConfig);
+  const detections   = useServer(s => s.detections);
+  const markers      = useServer(s => s.visionMarkers);
+  const setVisionConfig = useServer(s => s.setVisionConfig);
+  const webrtcStream = useServer(s => s.webrtcStream);
+  const previewOn    = useServer(s => s.previewOn);
+  const setPreview   = useServer(s => s.setPreview);
+  const esp32Config  = useServer(s => s.esp32Config);
 
   const jointNames: string[] = Object.keys(
     (esp32Config as Record<string, unknown> & { servos?: { joints?: Record<string, unknown> } })
@@ -46,16 +47,16 @@ export function Vision() {
 
   const connected = status === 'connected';
 
-  // brain がスナップショットを送る前（未接続 / 受信前）はフォームを出せない。
+  // server がスナップショットを送る前（未接続 / 受信前）はフォームを出せない。
   if (!cfg) {
     return (
       <div className="vision-layout">
         <div className="card">
-          <div className="card-title">Vision</div>
+          <div className="card-title">{tr('Vision')}</div>
           <div className="no-data">
             {connected
-              ? 'Waiting for /vision/config snapshot from brain…'
-              : 'Connect to the brain to configure vision.'}
+              ? tr('Waiting for /vision/config from smabo-app…')
+              : tr('Connect to smabo-app to configure vision.')}
           </div>
         </div>
       </div>
@@ -71,10 +72,10 @@ export function Vision() {
 
       {/* ── Detection settings ─────────────────────────── */}
       <div className="card">
-        <div className="card-title">Detection</div>
+        <div className="card-title">{tr('Detection')}</div>
 
         <div className="config-field">
-          <label>Enabled</label>
+          <label>{tr('Enabled')}</label>
           <input
             type="checkbox"
             checked={cfg.enabled}
@@ -83,7 +84,7 @@ export function Vision() {
         </div>
 
         <div className="config-field">
-          <label>Mode</label>
+          <label>{tr('Mode')}</label>
           <select value={cfg.mode} onChange={e => setVisionConfig({ mode: e.target.value })}>
             {MODES.map(m => <option key={m} value={m}>{m}</option>)}
           </select>
@@ -92,7 +93,7 @@ export function Vision() {
         {cfg.mode === 'color' && (
           <>
             <div className="config-field">
-              <label>Target color</label>
+              <label>{tr('Target color')}</label>
               <input
                 type="color"
                 value={rgbToHex(cfg.color_rgb)}
@@ -100,7 +101,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Hue tolerance</label>
+              <label>{tr('Hue tolerance')}</label>
               <input
                 type="range"
                 min={4} max={40} step={1}
@@ -110,7 +111,7 @@ export function Vision() {
               <span className="val">{cfg.color_hue_tol}</span>
             </div>
             <div className="config-field">
-              <label>Min saturation</label>
+              <label>{tr('Min saturation')}</label>
               <input
                 type="range"
                 min={0} max={255} step={5}
@@ -120,7 +121,7 @@ export function Vision() {
               <span className="val">{cfg.color_s_min}</span>
             </div>
             <div className="config-field">
-              <label>Min brightness</label>
+              <label>{tr('Min brightness')}</label>
               <input
                 type="range"
                 min={0} max={255} step={5}
@@ -135,7 +136,7 @@ export function Vision() {
         {cfg.mode === 'aruco' && (
           <>
             <div className="config-field">
-              <label>Marker dictionary</label>
+              <label>{tr('Marker dictionary')}</label>
               <select
                 value={cfg.aruco_dict}
                 onChange={e => setVisionConfig({ aruco_dict: e.target.value })}
@@ -144,10 +145,10 @@ export function Vision() {
               </select>
             </div>
             <div className="config-field">
-              <label>Target marker ID</label>
+              <label>{tr('Target marker ID')}</label>
               <input
                 type="text"
-                placeholder="(any = largest)"
+                placeholder={tr('(any = largest)')}
                 value={cfg.target_marker_id ?? ''}
                 onChange={e => {
                   const v = e.target.value.trim();
@@ -156,13 +157,13 @@ export function Vision() {
               />
             </div>
             <div className="expr-hint">
-              Select the dictionary of the marker you printed. If unsure, use <b>ALL</b> to scan every dictionary (a bit heavier, and may increase false positives).
+              {tr('Select the dictionary of the marker you printed. If unsure, use')} <b>ALL</b> {tr('to scan every dictionary (a bit heavier, and may increase false positives).')}
             </div>
           </>
         )}
 
         <div className="config-field">
-          <label>Speak detected text</label>
+          <label>{tr('Speak detected text')}</label>
           <input
             type="checkbox"
             checked={cfg.speak}
@@ -171,7 +172,7 @@ export function Vision() {
         </div>
 
         <div className="config-field">
-          <label>Camera HFOV (deg)</label>
+          <label>{tr('Camera HFOV (deg)')}</label>
           <input
             type="number"
             min={10} max={180} step={1}
@@ -181,21 +182,20 @@ export function Vision() {
         </div>
 
         <div className="config-field">
-          <label>Detection rate (fps)</label>
+          <label>{tr('Detection rate (fps)')}</label>
           <input
             type="range"
             min={1} max={30} step={1}
             value={cfg.capture_fps ?? 30}
             onChange={e => setVisionConfig({ capture_fps: Number(e.target.value) })}
           />
-          <span className="val">{cfg.capture_fps ?? 30} fps</span>
+          <span className="val">{cfg.capture_fps ?? 30} {tr('fps')}</span>
         </div>
         <div className="expr-hint" style={{ marginTop: -4, marginBottom: 8 }}>
-          Frame rate sent from the browser to the brain. Higher is smoother for gaze / servo / drive following, but uses more bandwidth and CPU.
-        </div>
+          {tr('Frames per second the phone processes (smabo-app takes at most 10). Higher is smoother for gaze / servo / drive following, but uses more of the phone\'s CPU.')}</div>
 
         <div className="config-field">
-          <label>Min size</label>
+          <label>{tr('Min size')}</label>
           <input
             type="range"
             min={0} max={10} step={0.05}
@@ -216,13 +216,13 @@ export function Vision() {
 
       {/* ── Behaviors ──────────────────────────────────── */}
       <div className="card">
-        <div className="card-title">Behaviors</div>
+        <div className="card-title">{tr('Behaviors')}</div>
         <div className="expr-hint" style={{ marginBottom: 8 }}>
-          Choose individually whether the detected direction drives the gaze, the servo, and/or the drive.
+          {tr('Choose individually whether the detected direction drives the gaze, the servo, and/or the drive.')}
         </div>
 
         <div className="config-field">
-          <label>Gaze (/look_at)</label>
+          <label>{tr('Gaze (/look_at)')}</label>
           <input
             type="checkbox"
             checked={cfg.behaviors.look_at}
@@ -232,7 +232,7 @@ export function Vision() {
         {cfg.behaviors.look_at && !cfg.behaviors.servo && (
           <div className="behavior-settings">
             <div className="config-field">
-              <label>Lost tolerance (frames)</label>
+              <label>{tr('Lost tolerance (frames)')}</label>
               <input
                 type="number"
                 min={0} max={60} step={1}
@@ -244,7 +244,7 @@ export function Vision() {
         )}
 
         <div className="config-field">
-          <label>Servo follow (/servo/command)</label>
+          <label>{tr('Servo follow (/servo/command)')}</label>
           <input
             type="checkbox"
             checked={cfg.behaviors.servo}
@@ -254,50 +254,50 @@ export function Vision() {
         {cfg.behaviors.servo && (
           <div className="behavior-settings">
             <div className="config-field">
-              <label>Pan joint (horizontal)</label>
+              <label>{tr('Pan joint (horizontal)')}</label>
               <select
                 value={cfg.target_joints.pan}
                 onChange={e => setVisionConfig({ target_joints: { pan: e.target.value } })}
               >
-                <option value="">(none)</option>
+                <option value="">{tr('(none)')}</option>
                 {jointNames.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
             <div className="config-field">
-              <label>Tilt joint (vertical)</label>
+              <label>{tr('Tilt joint (vertical)')}</label>
               <select
                 value={cfg.target_joints.tilt}
                 onChange={e => setVisionConfig({ target_joints: { tilt: e.target.value } })}
               >
-                <option value="">(none)</option>
+                <option value="">{tr('(none)')}</option>
                 {jointNames.map(n => <option key={n} value={n}>{n}</option>)}
               </select>
             </div>
             <div className="expr-hint" style={{ marginTop: -4, marginBottom: 8 }}>
-              Joint that follows left/right (pan) and the joint that follows up/down (tilt). Leave one blank to follow on that axis only.
+              {tr('Joint that follows left/right (pan) and the joint that follows up/down (tilt). Leave one blank to follow on that axis only.')}
             </div>
             <div className="config-field">
-              <label>Pan direction</label>
+              <label>{tr('Pan direction')}</label>
               <select
                 value={cfg.target_joints.pan_sign ?? 1}
                 onChange={e => setVisionConfig({ target_joints: { pan_sign: Number(e.target.value) } })}
               >
-                <option value={1}>normal (+1)</option>
-                <option value={-1}>reversed (−1)</option>
+                <option value={1}>{tr('normal (+1)')}</option>
+                <option value={-1}>{tr('reversed (−1)')}</option>
               </select>
             </div>
             <div className="config-field">
-              <label>Tilt direction</label>
+              <label>{tr('Tilt direction')}</label>
               <select
                 value={cfg.target_joints.tilt_sign ?? 1}
                 onChange={e => setVisionConfig({ target_joints: { tilt_sign: Number(e.target.value) } })}
               >
-                <option value={1}>normal (+1)</option>
-                <option value={-1}>reversed (−1)</option>
+                <option value={1}>{tr('normal (+1)')}</option>
+                <option value={-1}>{tr('reversed (−1)')}</option>
               </select>
             </div>
             <div className="config-field">
-              <label>Kp (proportional)</label>
+              <label>{tr('Kp (proportional)')}</label>
               <input
                 type="number"
                 min={0} max={10} step={0.01}
@@ -306,7 +306,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Ki (integral)</label>
+              <label>{tr('Ki (integral)')}</label>
               <input
                 type="number"
                 min={0} max={10} step={0.01}
@@ -315,7 +315,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Kd (derivative)</label>
+              <label>{tr('Kd (derivative)')}</label>
               <input
                 type="number"
                 min={0} max={10} step={0.01}
@@ -324,7 +324,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Lost tolerance (frames)</label>
+              <label>{tr('Lost tolerance (frames)')}</label>
               <input
                 type="number"
                 min={0} max={60} step={1}
@@ -336,7 +336,7 @@ export function Vision() {
         )}
 
         <div className="config-field">
-          <label>Drive follow (/cmd_vel)</label>
+          <label>{tr('Drive follow (/cmd_vel)')}</label>
           <input
             type="checkbox"
             checked={cfg.behaviors.drive}
@@ -346,7 +346,7 @@ export function Vision() {
         {cfg.behaviors.drive && (
           <div className="behavior-settings">
             <div className="config-field">
-              <label>Target size</label>
+              <label>{tr('Target size')}</label>
               <input
                 type="range"
                 min={1} max={90} step={0.5}
@@ -364,7 +364,7 @@ export function Vision() {
               </span>
             </div>
             <div className="config-field">
-              <label>Max linear (m/s)</label>
+              <label>{tr('Max linear (m/s)')}</label>
               <input
                 type="number"
                 min={0.0} max={1.0} step={0.01}
@@ -373,7 +373,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Max angular (rad/s)</label>
+              <label>{tr('Max angular (rad/s)')}</label>
               <input
                 type="number"
                 min={0.0} max={3.0} step={0.1}
@@ -381,9 +381,9 @@ export function Vision() {
                 onChange={e => setVisionConfig({ drive: { max_ang: Number(e.target.value) } })}
               />
             </div>
-            <div className="expr-hint" style={{ marginTop: 4, marginBottom: 4 }}>Angular PID</div>
+            <div className="expr-hint" style={{ marginTop: 4, marginBottom: 4 }}>{tr('Angular PID')}</div>
             <div className="config-field">
-              <label>Kp (proportional)</label>
+              <label>{tr('Kp (proportional)')}</label>
               <input
                 type="number"
                 min={0} max={10} step={0.01}
@@ -392,7 +392,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Ki (integral)</label>
+              <label>{tr('Ki (integral)')}</label>
               <input
                 type="number"
                 min={0} max={10} step={0.01}
@@ -401,7 +401,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Kd (derivative)</label>
+              <label>{tr('Kd (derivative)')}</label>
               <input
                 type="number"
                 min={0} max={10} step={0.01}
@@ -409,9 +409,9 @@ export function Vision() {
                 onChange={e => setVisionConfig({ drive: { kd_ang: Number(e.target.value) } })}
               />
             </div>
-            <div className="expr-hint" style={{ marginTop: 4, marginBottom: 4 }}>Linear PID</div>
+            <div className="expr-hint" style={{ marginTop: 4, marginBottom: 4 }}>{tr('Linear PID')}</div>
             <div className="config-field">
-              <label>Kp (proportional)</label>
+              <label>{tr('Kp (proportional)')}</label>
               <input
                 type="number"
                 min={0} max={10} step={0.01}
@@ -420,7 +420,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Ki (integral)</label>
+              <label>{tr('Ki (integral)')}</label>
               <input
                 type="number"
                 min={0} max={10} step={0.01}
@@ -429,7 +429,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Kd (derivative)</label>
+              <label>{tr('Kd (derivative)')}</label>
               <input
                 type="number"
                 min={0} max={10} step={0.01}
@@ -438,7 +438,7 @@ export function Vision() {
               />
             </div>
             <div className="config-field">
-              <label>Lost tolerance (frames)</label>
+              <label>{tr('Lost tolerance (frames)')}</label>
               <input
                 type="number"
                 min={0} max={60} step={1}
@@ -453,13 +453,13 @@ export function Vision() {
       {/* ── Live detections ────────────────────────────── */}
       <div className="card vision-preview">
         <div className="card-title" style={{ display: 'flex', alignItems: 'center' }}>
-          <span>Detections</span>
+          <span>{tr('Detections')}</span>
           <button
             style={{ marginLeft: 'auto', fontSize: '.7rem', padding: '2px 8px' }}
             disabled={!connected}
             onClick={() => setPreview(!previewOn)}
           >
-            {previewOn ? '■ Stop preview' : '▶ Preview'}
+            {previewOn ? tr('■ Stop preview') : tr('▶ Preview')}
           </button>
         </div>
         <div className="vision-frame">
@@ -468,8 +468,8 @@ export function Vision() {
           ) : (
             <div className="camera-placeholder">
               {!connected
-                ? 'Connect to brain to view camera'
-                : previewOn ? 'Connecting preview…' : 'Preview is OFF (detection still running)'}
+                ? tr('Connect to smabo-app to view the camera')
+                : previewOn ? tr('Connecting preview…') : tr('Preview is OFF (detection still running)')}
             </div>
           )}
           {imgW > 0 && imgH > 0 && detections?.detections.map((d, i) => {
@@ -514,11 +514,11 @@ export function Vision() {
         </div>
 
         <div className="telem-row">
-          <span className="telem-label">count</span>
+          <span className="telem-label">{tr('count')}</span>
           <span className="telem-val">{detections?.detections.length ?? 0}</span>
         </div>
         <div className="telem-row">
-          <span className="telem-label">markers</span>
+          <span className="telem-label">{tr('markers')}</span>
           <span className="telem-val">{markers?.text ?? '--'}</span>
         </div>
       </div>

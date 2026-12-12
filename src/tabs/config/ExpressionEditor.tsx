@@ -14,9 +14,10 @@
 //   GET    /face/preview.png?id=<id>&w=<px>&h=<px>
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { phone } from '../../ws/esp32';
-import { useBrain } from '../../store/useBrain';
+import { useServer } from '../../store/useServer';
 import { InlineStr, SectionHeader } from './fields';
 import { usePersistentState, isNumberOrNull } from '../../hooks/usePersistentState';
+import { tr } from '../../i18n';
 
 interface Field {
   key: string;
@@ -108,10 +109,10 @@ function Fields({ fields, values, onChange }: {
 }
 
 export function ExpressionEditor() {
-  const host = useBrain(st => st.phoneHost);
-  const phoneConfig = useBrain(st => st.phoneConfig);
-  const patchPhoneConfig = useBrain(st => st.patchPhoneConfig);
-  const addToast = useBrain(st => st.addToast);
+  const host = useServer(st => st.phoneHost);
+  const phoneConfig = useServer(st => st.phoneConfig);
+  const patchPhoneConfig = useServer(st => st.patchPhoneConfig);
+  const addToast = useServer(st => st.addToast);
 
   const [schema, setSchema] = useState<Schema | null>(null);
   const [exprs, setExprs] = useState<Expr[]>([]);
@@ -160,13 +161,13 @@ export function ExpressionEditor() {
         setRev(r => r + 1);
         const ignored = j.ignored ?? [];
         if (ignored.includes('name')) {
-          addToast(`The name "${String(p.patch['name'])}" is already used`, 'err');
+          addToast(tr('The name "{name}" is already used', { name: String(p.patch['name']) }), 'err');
           void load(true);                       // show the name the phone kept
         }
         const rest = ignored.filter(k => k !== 'name');
-        if (rest.length) addToast(`Phone ignored: ${rest.join(', ')}`, 'err');
+        if (rest.length) addToast(tr('Phone ignored: {keys}', { keys: rest.join(', ') }), 'err');
       })
-      .catch(e => addToast(`Expression not saved: ${e.message}`, 'err'));
+      .catch(e => addToast(tr('Expression not saved: {error}', { error: e.message }), 'err'));
   }, [addToast, load]);
 
   const edit = (id: number, patch: Obj) => {
@@ -193,37 +194,25 @@ export function ExpressionEditor() {
         const list = await load(true);
         showName(list?.find(e => e.id === j.id)?.name);
       })
-      .catch(e => addToast(`Could not add: ${e.message}`, 'err'));
+      .catch(e => addToast(tr('Could not add: {error}', { error: e.message }), 'err'));
   };
 
   const remove = (x: Expr) => {
-    if (!confirm(`Delete expression "${x.name}" on the phone?`)) return;
+    if (!confirm(tr('Delete expression "{name}" on the phone?', { name: x.name }))) return;
     phone.request('DELETE', `/face/expressions/${x.id}`)
       .then(() => { setSelected(null); load(true); })
-      .catch(e => addToast(`Could not delete: ${e.message}`, 'err'));
+      .catch(e => addToast(tr('Could not delete: {error}', { error: e.message }), 'err'));
   };
 
-  // Through the brain the preview needs our token: fetch it as a blob URL.
   const previewId = selected !== null && exprs.some(e => e.id === selected) ? selected : null;
   useEffect(() => {
-    if (!host || previewId === null) { setPreviewSrc(''); return; }
-    let url = '';
-    let live = true;
-    phone.imageUrl(`/face/preview.png?id=${previewId}&w=${PREVIEW_W * 2}&h=${PREVIEW_H * 2}&v=${rev}`)
-      .then(u => {
-        url = u;
-        if (live) setPreviewSrc(u); else if (u.startsWith('blob:')) URL.revokeObjectURL(u);
-      })
-      .catch(() => { if (live) setPreviewFailed(true); });
-    return () => {
-      live = false;
-      if (url.startsWith('blob:')) setTimeout(() => URL.revokeObjectURL(url), 1000);   // after the next image loaded
-    };
+    setPreviewSrc(!host || previewId === null ? ''
+      : phone.url(`/face/preview.png?id=${previewId}&w=${PREVIEW_W * 2}&h=${PREVIEW_H * 2}&v=${rev}`));
   }, [host, previewId, rev]);
 
   if (!host) return null;
   if (!schema) {
-    return <div className="expr-hint">This phone has no expression API (update smabo-app).</div>;
+    return <div className="expr-hint">{tr('This phone has no expression API (update smabo-app).')}</div>;
   }
   const x = exprs.find(e => e.id === selected);
   const eyesShown = x ? (x['per_eye'] === true ? schema.eyes : schema.eyes.slice(0, 1)) : [];
@@ -245,34 +234,34 @@ export function ExpressionEditor() {
             ))}
           </div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button style={{ fontSize: '.72rem', padding: '2px 8px' }} onClick={() => add()}>+ New</button>
+            <button style={{ fontSize: '.72rem', padding: '2px 8px' }} onClick={() => add()}>{tr('+ New')}</button>
             <button style={{ fontSize: '.72rem', padding: '2px 8px' }} disabled={!x}
-              onClick={() => x && add(x.id)}>Duplicate</button>
+              onClick={() => x && add(x.id)}>{tr('Duplicate')}</button>
             <button className="danger" style={{ fontSize: '.72rem', padding: '2px 8px' }}
-              disabled={!x || exprs.length <= 1} onClick={() => x && remove(x)}>Delete</button>
+              disabled={!x || exprs.length <= 1} onClick={() => x && remove(x)}>{tr('Delete')}</button>
           </div>
           {x && (previewFailed ? (
-            <div className="expr-hint">No preview from this phone (update smabo-app).</div>
+            <div className="expr-hint">{tr('No preview from this phone (update smabo-app).')}</div>
           ) : (
-            <img className="expr-preview" src={previewSrc || undefined} alt={`Expression "${x.name}" as drawn on the phone`}
+            <img className="expr-preview" src={previewSrc || undefined} alt={tr('Expression "{name}" as drawn on the phone', { name: x.name })}
               width={PREVIEW_W} height={PREVIEW_H} onError={() => setPreviewFailed(true)}
               onLoad={() => setPreviewFailed(false)} />
           ))}
           <label style={{ ...lbl, display: 'flex', alignItems: 'center', gap: 4 }}>
             <input type="checkbox" checked={showOnPhone} onChange={e => setShowOnPhone(e.target.checked)} />
-            show on the phone while editing
+            {tr('show on the phone while editing')}
           </label>
         </div>
 
         {x && (
-          <div className="expr-fields" tabIndex={-1} aria-label={`Settings of "${x.name}"`}>
+          <div className="expr-fields" tabIndex={-1} aria-label={tr('Settings of "{name}"', { name: x.name })}>
             <Fields fields={schema.expression} values={x} onChange={(k, v) => edit(x.id, { [k]: v })} />
             {eyesShown.map(side => {
               const eye = (x[side] ?? {}) as Obj;
               const shape = String(eye['shape'] ?? '');
               return (
                 <div key={side}>
-                  <SectionHeader>{side === 'left_eye' ? (eyesShown.length > 1 ? 'Left eye' : 'Eyes') : 'Right eye'}</SectionHeader>
+                  <SectionHeader>{side === 'left_eye' ? (eyesShown.length > 1 ? tr('Left eye') : tr('Eyes')) : tr('Right eye')}</SectionHeader>
                   <Fields fields={schema.eye.filter(f => !f.shapes || f.shapes.includes(shape))} values={eye}
                     onChange={(k, v) => edit(x.id, { [side]: { [k]: v } })} />
                 </div>

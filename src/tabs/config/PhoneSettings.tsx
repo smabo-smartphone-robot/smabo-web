@@ -3,10 +3,11 @@
 // API is on /phone/config_url and sends the whole tree on /phone/config after
 // every change, so this stays current whoever changes a setting.
 import React from 'react';
-import { useBrain } from '../../store/useBrain';
+import { useServer } from '../../store/useServer';
 import { ExpressionEditor } from './ExpressionEditor';
 import { arr, b, n, rec, s, InlineNum, InlineStr, SectionHeader } from './fields';
 import { Details } from '../../components/Details';
+import { tr } from '../../i18n';
 
 const lbl: React.CSSProperties = { fontSize: '.75rem', color: 'var(--dim)', whiteSpace: 'nowrap' };
 const grid: React.CSSProperties = {
@@ -16,10 +17,10 @@ const grid: React.CSSProperties = {
 const unit: React.CSSProperties = { color: 'var(--dim)', fontSize: '.75rem', marginLeft: 6 };
 
 export function PhoneSettings() {
-  const cfg = useBrain(st => st.phoneConfig);
-  const host = useBrain(st => st.phoneHost);
-  const refresh = useBrain(st => st.refreshPhoneConfig);
-  const patch = useBrain(st => st.patchPhoneConfig);
+  const cfg = useServer(st => st.phoneConfig);
+  const host = useServer(st => st.phoneHost);
+  const refresh = useServer(st => st.refreshPhoneConfig);
+  const patch = useServer(st => st.patchPhoneConfig);
 
   const sensors = rec(cfg?.['sensors']);
   const imu = rec(sensors['imu']);
@@ -29,7 +30,6 @@ export function PhoneSettings() {
   const speech = rec(cfg?.['speech']);
   const face = rec(cfg?.['face']);
   const app = rec(cfg?.['app']);
-  const brainCfg = rec(cfg?.['brain']);
   const expressions = arr<string>(face['expressions']).filter(e => typeof e === 'string');
 
   const check = (label: string, value: unknown, p: (v: boolean) => Record<string, unknown>, title?: string) => [
@@ -38,76 +38,96 @@ export function PhoneSettings() {
       onChange={e => patch(p(e.target.checked))} />,
   ];
 
+  // What is sent outside the phone (to a program on a PC). Shown only when
+  // the phone knows the setting (older smabo-app / smabo-sim do not).
+  const outside = (label: string, value: unknown, p: (v: boolean) => Record<string, unknown>) =>
+    typeof value !== 'boolean' ? [] : check(label, value, p,
+      tr('Sent only while a program outside the phone (such as one on a PC) is connected.'));
+
   return (
     <Details id="phone" defaultOpen>
       <summary>
-        <span style={{ flex: 1 }}>Phone (smabo-app)</span>
+        <span style={{ flex: 1 }}>{tr('Phone (smabo-app)')}</span>
         {cfg && <span style={lbl}>{s(app['name'])} {s(app['version'])}</span>}
       </summary>
       <div className="config-section">
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, fontSize: '.72rem' }}>
-          <span style={lbl}>REST</span>
-          <span style={{ color: host ? 'var(--ink)' : 'var(--dim)' }}>{host || 'waiting for /phone/config_url…'}</span>
+          <span style={lbl}>{tr('REST')}</span>
+          <span style={{ color: host ? 'var(--ink)' : 'var(--dim)' }}>{host || tr('waiting for /phone/config_url…')}</span>
           <button style={{ fontSize: '.72rem', padding: '2px 10px', marginLeft: 'auto' }}
-            disabled={!host} onClick={refresh}>Get</button>
+            disabled={!host} onClick={refresh}>{tr('Get')}</button>
         </div>
 
         {!cfg ? (
           <div className="expr-hint">
-            The phone announces its settings API once it is connected to the brain
-            (smabo-app, or smabo-sim&apos;s phone).
-          </div>
+            {tr('The phone (smabo-app, or smabo-sim\'s phone) announces its settings API once it is connected.')}</div>
         ) : (
           <>
-            <SectionHeader>Sensors</SectionHeader>
+            <SectionHeader>{tr('Sensors')}</SectionHeader>
             <div style={grid}>
               {check('IMU', imu['enabled'], v => ({ sensors: { imu: { enabled: v } } }))}
-              <span style={lbl}>IMU rate</span>
+              <span style={lbl}>{tr('IMU rate')}</span>
               <span>
                 <InlineNum value={n(imu['rate_hz'], 20)} isInt w={50}
                   onChange={v => patch({ sensors: { imu: { rate_hz: v } } })} />
-                <span style={unit}>Hz</span>
+                <span style={unit}>{tr('Hz')}</span>
               </span>
               {check('GPS', gps['enabled'], v => ({ sensors: { gps: { enabled: v } } }))}
-              {check('Camera (to brain)', camera['enabled'], v => ({ sensors: { camera: { enabled: v } } }))}
-              {check('Front camera', camera['front'], v => ({ sensors: { camera: { front: v } } }),
-                'off = back camera')}
+              {check(tr('Camera'), camera['enabled'], v => ({ sensors: { camera: { enabled: v } } }))}
+              {check(tr('Front camera'), camera['front'], v => ({ sensors: { camera: { front: v } } }),
+                tr('off = back camera'))}
+              {outside(tr('Send outside: image processing results'), camera['send_results'],
+                v => ({ sensors: { camera: { send_results: v } } }))}
+              {outside(tr('Send outside: video'), camera['send_video'],
+                v => ({ sensors: { camera: { send_video: v } } }))}
             </div>
 
-            <SectionHeader>Voice</SectionHeader>
+            <SectionHeader>{tr('Voice')}</SectionHeader>
             <div style={grid}>
-              {check('Listen', voice['enabled'], v => ({ voice: { enabled: v } }), 'wake word + recording')}
-              <span style={lbl}>Wake word</span>
-              <InlineStr label="Wake word" value={s(voice['wake_word'])} w={120}
+              {check(tr('Listen'), voice['enabled'], v => ({ voice: { enabled: v } }), tr('wake word + recording'))}
+              <span style={lbl}>{tr('Wake word')}</span>
+              <InlineStr label={tr('Wake word')} value={s(voice['wake_word'])} w={120}
                 onChange={v => v.trim() && patch({ voice: { wake_word: v } })} />
-              <span style={lbl}>Recognition locale</span>
-              <InlineStr label="Recognition locale" value={s(voice['stt_locale'])} w={80}
+              <span style={lbl}>{tr('Recognition locale')}</span>
+              <InlineStr label={tr('Recognition locale')} value={s(voice['stt_locale'])} w={80}
                 onChange={v => v.trim() && patch({ voice: { stt_locale: v } })} />
+              {typeof voice['send_text'] === 'boolean' && [
+                <span key="l-speech-out" style={lbl}
+                  title={tr('Sent only while a program outside the phone (such as one on a PC) is connected.')}>
+                  {tr('Send outside')}</span>,
+                <select key="v-speech-out" aria-label={tr('Send outside')}
+                  value={voice['send_audio'] === true ? 'audio' : voice['send_text'] === true ? 'text' : 'none'}
+                  onChange={e => patch({ voice: { send_text: e.target.value === 'text', send_audio: e.target.value === 'audio' } })}>
+                  <option value="text">{tr('Recognised text')}</option>
+                  <option value="audio">{tr('Audio (not recognised on the phone)')}</option>
+                  <option value="none">{tr('Nothing')}</option>
+                </select>,
+              ]}
             </div>
 
-            <SectionHeader>Speech (/speech/say)</SectionHeader>
+            <SectionHeader>{tr('Speech (/speech/say)')}</SectionHeader>
             <div style={grid}>
-              {check('Read aloud', speech['tts'], v => ({ speech: { tts: v } }))}
-              <span style={lbl}>TTS language</span>
-              <InlineStr label="TTS language" value={s(speech['tts_language'])} w={80}
+              {check(tr('Read aloud'), speech['tts'], v => ({ speech: { tts: v } }))}
+              <span style={lbl}>{tr('TTS language')}</span>
+              <InlineStr label={tr('TTS language')} value={s(speech['tts_language'])} w={80}
                 onChange={v => v.trim() && patch({ speech: { tts_language: v } })} />
-              {check('Speech bubble', speech['bubble'], v => ({ speech: { bubble: v } }))}
-              {check('Ignore repeats', speech['ignore_repeated'], v => ({ speech: { ignore_repeated: v } }),
-                'drop a text identical to the previous one (e.g. the same QR every frame)')}
+              {check(tr('Speech bubble'), speech['bubble'], v => ({ speech: { bubble: v } }))}
+              {check(tr('Ignore repeats'), speech['ignore_repeated'], v => ({ speech: { ignore_repeated: v } }),
+                tr('drop a text identical to the previous one (e.g. the same QR every frame)'))}
             </div>
 
-            <SectionHeader>Face</SectionHeader>
+            <SectionHeader>{tr('Face')}</SectionHeader>
             <div style={grid}>
-              <span style={lbl}>Expression</span>
-              <select aria-label="expression" value={s(face['expression'])}
+              <span style={lbl}>{tr('Expression')}</span>
+              <select aria-label={tr('expression')} value={s(face['expression'])}
                 style={{ fontSize: '.72rem', width: 'fit-content' }}
                 onChange={e => patch({ face: { expression: e.target.value } })}>
                 {expressions.map(e => (
                   <option key={e} value={e}>{e}</option>
                 ))}
               </select>
-              {check('Auto-hide controls', face['auto_hide'], v => ({ face: { auto_hide: v } }))}
-              <span style={lbl}>after</span>
+              {check(tr('Auto-hide controls'), face['auto_hide'], v => ({ face: { auto_hide: v } }))}
+              <span style={lbl}>{tr('after')}</span>
               <span>
                 <InlineNum value={n(face['auto_hide_seconds'], 5)} isInt w={50}
                   onChange={v => patch({ face: { auto_hide_seconds: v } })} />
@@ -116,17 +136,14 @@ export function PhoneSettings() {
             </div>
 
             <Details id="phone.expressions">
-              <summary>Edit expressions</summary>
+              <summary>{tr('Edit expressions')}</summary>
               <div className="config-section">
                 <ExpressionEditor />
               </div>
             </Details>
 
-            <div className="expr-hint">
-              Brain: {s(brainCfg['host'])}:{n(brainCfg['port'])} (change it on the phone).
-            </div>
             <Details id="phone.json">
-              <summary>Full phone settings (JSON)</summary>
+              <summary>{tr('Full phone settings (JSON)')}</summary>
               <pre className="config-full-json">{JSON.stringify(cfg, null, 2)}</pre>
             </Details>
           </>

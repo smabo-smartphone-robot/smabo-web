@@ -1,5 +1,6 @@
 import React from 'react';
 import { arr, b, n, rec, s, InlineNum } from './fields';
+import { tr } from '../../i18n';
 
 // ── ServoTable ────────────────────────────────────────────────
 // Inline-editable table: one row per servo, all fields always visible.
@@ -60,17 +61,17 @@ export function ServoTable({ joints, rgroups, sorted, patch, removeConfig, setSe
           <tr>
             <th style={{ ...th, padding: '2px 6px 6px 0', width: 20 }}></th>
             <th style={{ ...th, textAlign: 'center', width: 28 }}></th>
-            <th style={{ ...th, textAlign: 'left', width: 100 }}>name</th>
-            <th style={numTh}>ch</th>
-            <th style={numTh}>min°</th>
-            <th style={numTh}>max°</th>
-            <th style={numTh}>default°</th>
-            <th style={numTh}>speed</th>
-            <th style={numTh}>min µs</th>
-            <th style={numTh}>max µs</th>
-            <th style={{ ...th, textAlign: 'center', width: 44 }}>invert</th>
-            <th style={{ ...th, whiteSpace: 'nowrap' }}>mode</th>
-            <th style={th}>group</th>
+            <th style={{ ...th, textAlign: 'left', width: 100 }}>{tr('name')}</th>
+            <th style={numTh}>{tr('ch')}</th>
+            <th style={numTh}>{tr('min°')}</th>
+            <th style={numTh}>{tr('max°')}</th>
+            <th style={numTh}>{tr('default°')}</th>
+            <th style={numTh}>{tr('speed')}</th>
+            <th style={numTh}>{tr('min µs')}</th>
+            <th style={numTh}>{tr('max µs')}</th>
+            <th style={{ ...th, textAlign: 'center', width: 44 }}>{tr('invert')}</th>
+            <th style={{ ...th, whiteSpace: 'nowrap' }}>{tr('mode')}</th>
+            <th style={th}>{tr('group')}</th>
             <th style={{ ...th, width: 26 }}></th>
           </tr>
         </thead>
@@ -109,8 +110,8 @@ export function ServoTable({ joints, rgroups, sorted, patch, removeConfig, setSe
                   <select value={inGroup ? 'random' : 'manual'}
                     style={{ ...selStyle, width: '100%' }}
                     onChange={e => setMode(name, e.target.value as 'manual' | 'random')}>
-                    <option value="manual">manual</option>
-                    <option value="random" disabled={rgroups.length === 0}>random</option>
+                    <option value="manual">{tr('manual')}</option>
+                    <option value="random" disabled={rgroups.length === 0}>{tr('random')}</option>
                   </select>
                 </td>
                 <td style={td}>
@@ -127,7 +128,7 @@ export function ServoTable({ joints, rgroups, sorted, patch, removeConfig, setSe
                     style={{ fontSize: '.65rem', padding: '0 4px', lineHeight: '18px',
                              background: 'transparent', border: '1px solid var(--line)',
                              borderRadius: 3, color: 'var(--muted)', cursor: 'pointer' }}
-                    onClick={() => { if (confirm(`Delete "${name}"?`)) removeConfig({ servos: { joints: { [name]: null } } }); }}>×</button>
+                    onClick={() => { if (confirm(tr('Delete "{name}"?', { name }))) removeConfig({ servos: { joints: { [name]: null } } }); }}>×</button>
                 </td>
               </tr>
             );

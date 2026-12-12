@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback } from 'react';
-import { useBrain } from '../store/useBrain';
-import { brain } from '../ws/brain';
+import { useServer } from '../store/useServer';
+import { server } from '../ws/server';
 import { ControlBar, useControlLocked } from '../components/ControlBar';
 import { useDragOrder } from '../hooks/useDragOrder';
+import { tr } from '../i18n';
 
 interface ServoSpec {
   init_angle?: number;
@@ -53,17 +54,17 @@ function getAllServos(config: Record<string, unknown> | null): ServoEntry[] {
 }
 
 export function Arm() {
-  const esp32Config    = useBrain(s => s.esp32Config);
-  const brainStatus    = useBrain(s => s.status);
-  const esp32Connected = useBrain(s => s.esp32Connected);
-  const refreshConfig  = useBrain(s => s.refreshConfig);
-  const setServoEnabled = useBrain(s => s.setServoEnabled);
-  const visionConfig   = useBrain(s => s.visionConfig);
+  const esp32Config    = useServer(s => s.esp32Config);
+  const serverStatus    = useServer(s => s.status);
+  const esp32Connected = useServer(s => s.esp32Connected);
+  const refreshConfig  = useServer(s => s.refreshConfig);
+  const setServoEnabled = useServer(s => s.setServoEnabled);
+  const visionConfig   = useServer(s => s.visionConfig);
   const allServos = getAllServos(esp32Config);
 
-  const brainOk = brainStatus === 'connected';
+  const serverOk = serverStatus === 'connected';
   // esp32Connected===null は未確認（接続直後）→ 楽観的に操作可能とする
-  const connected = brainOk && esp32Connected !== false;
+  const connected = serverOk && esp32Connected !== false;
   // Another tab drives: watch only (ControlBar offers Take over)
   const controlLocked = useControlLocked();
   const canMove = connected && !controlLocked;
@@ -87,7 +88,7 @@ export function Arm() {
   };
 
   const sendCmd = useCallback((names: string[], degs: number[], sec: number) => {
-    brain.publish('/servo/command', {
+    server.publish('/servo/command', {
       joint_names: names,
       points: [{
         positions: degs.map(d => d * Math.PI / 180),
@@ -135,31 +136,31 @@ export function Arm() {
   return (
     <div className="arm-layout">
       <div className="arm-header">
-        <button onClick={refreshConfig}>Get Config</button>
-        <button onClick={handleHome} disabled={!hasManual || !canMove || visionServoActive}>Home</button>
+        <button onClick={refreshConfig}>{tr('Get Config')}</button>
+        <button onClick={handleHome} disabled={!hasManual || !canMove || visionServoActive}>{tr('Home')}</button>
       </div>
 
       <ControlBar />
 
       {!connected && (
         <div className="no-data" style={{ color: 'var(--muted)' }}>
-          {!brainOk
-            ? 'Brain not connected — controls disabled.'
-            : 'smabo-esp32 disconnected — controls disabled.'}
+          {!serverOk
+            ? tr('Not connected to smabo-app — controls disabled.')
+            : tr('smabo-esp32 disconnected — controls disabled.')}
         </div>
       )}
 
       {visionServoActive && (
         <div className="expr-hint" style={{ marginBottom: 8 }}>
-          🟢 <b>Vision is controlling servos</b> (/servo/command). Disable "Servo follow" in the Vision tab to control manually.
+          🟢 <b>{tr('Vision is controlling servos')}</b> {tr('(/servo/command). Disable "Servo follow" in the Vision tab to control manually.')}
         </div>
       )}
 
       {allServos.length === 0 ? (
         <div className="no-data">
           {esp32Config === null
-            ? 'Set the ESP32 host in the header and press "Get Config".'
-            : 'No servos configured.'}
+            ? tr('Set the ESP32 host in the header and press "Get Config".')
+            : tr('No servos configured.')}
         </div>
       ) : (
         <div className={`arm-servos${connected ? '' : ' arm-servos--disconnected'}`}>
@@ -188,14 +189,14 @@ export function Arm() {
                     }}
                     onClick={() => setServoEnabled(name, !enabled)}
                   >
-                    {enabled ? 'Enabled' : 'Free'}
+                    {enabled ? tr('Enabled') : tr('Free')}
                   </button>
                 </div>
 
                 {enabled ? (
                   inGroup !== null ? (
                     <div style={{ fontSize: '.72rem', color: 'var(--orange)', marginTop: 4 }}>
-                      random motion (group: {inGroup})
+                      {tr('random motion (group:')} {inGroup})
                     </div>
                   ) : (
                     <>
@@ -211,18 +212,18 @@ export function Arm() {
                           style={{ fontSize: '.68rem', padding: '1px 6px', flexShrink: 0 }}
                           disabled={!canMove || visionServoActive}
                           onClick={() => handleHomeOne(name, initAngle)}
-                        >Home</button>
+                        >{tr('Home')}</button>
                       </div>
                       <div style={{ fontSize: '.72rem', color: 'var(--dim)', marginTop: 6 }}>
-                        {min}° ~ {max}°　init: {initAngle}°
+                        {min}° ~ {max}{tr('° init:')} {initAngle}°
                       </div>
                     </>
                   )
                 ) : (
                   <div style={{ fontSize: '.72rem', color: 'var(--muted)', marginTop: 4 }}>
                     {spec.last_angle !== undefined
-                      ? `last: ${Number(spec.last_angle).toFixed(1)}°`
-                      : 'last: —'}
+                      ? tr('last: {angle}°', { angle: Number(spec.last_angle).toFixed(1) })
+                      : tr('last: —')}
                   </div>
                 )}
               </div>
