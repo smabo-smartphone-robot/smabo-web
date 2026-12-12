@@ -87,12 +87,11 @@ export function Config() {
   return (
     <div className="config-layout">
 
-      <Esp32CommCheck />
-
       {/* ── ESP32 (smabo-esp32): its REST API ───────── */}
       <Details id="esp32" defaultOpen>
         <summary>{tr('ESP32 (smabo-esp32)')}</summary>
         <div className="config-section">
+      <Esp32CommCheck />
       {!esp32Config ? <>
         <div className="expr-hint" style={{ marginBottom: 12 }}>
           {viaServer ? tr('Config not received (is the ESP32 connected to smabo-app?)') : tr('Config not received (set the ESP32 host in the header)')}

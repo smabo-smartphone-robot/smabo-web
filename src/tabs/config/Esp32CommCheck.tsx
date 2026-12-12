@@ -1,3 +1,4 @@
+import { Details } from '../../components/Details';
 import { selectViaServer, useServer } from '../../store/useServer';
 import { tr } from '../../i18n';
 
@@ -33,8 +34,9 @@ export function Esp32CommCheck() {
       : tr('No response');
 
   return (
-    <div className="card esp32-check">
-      <div className="card-title">{tr('ESP32 connection check')}</div>
+    <Details id="config.esp32_check" defaultOpen>
+      <summary>{tr('ESP32 connection check')}</summary>
+      <div className="config-section esp32-check">
 
       <div className="esp32-check-row">
         <span className={`live-dot ${restDot}`} />
@@ -66,6 +68,7 @@ export function Esp32CommCheck() {
         <div className="expr-hint" style={{ marginTop: 4 }}>
           {tr('Set the ESP32 host in the header to enable REST Ping. WS ping needs smabo-app connected.')}</div>
       )}
-    </div>
+      </div>
+    </Details>
   );
 }
