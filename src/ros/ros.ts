@@ -1,15 +1,13 @@
 // roslibjs connection to rosbridge_suite (smabo-ros) for the ROS-native
 // features: Nav2 (initialpose / navigate_to_pose / map / scan / plan) and
 // MoveIt2 (joint states / move_action). These only exist with smabo-ros.
-// The other panels use ws/server.ts, which works with either server; both
-// connect to the same endpoint (default :9090).
+// The other panels use ws/server.ts (the server in smabo-app).
 //
-// Web publishes with the '/web' source prefix (e.g. /web/initialpose) — the
-// smabo-ros relay nodes strip it to the canonical topic. Subscriptions
-// use canonical names directly. Actions are sent to canonical action servers.
+// Everything here uses the canonical ROS names: the topics it publishes
+// (ROS_PUBLISH, from smabo-protocol), its subscriptions and the action servers.
 import * as ROSLIB from 'roslib';
 import type { ConnStatus } from '../ws/types';
-import { SOURCE_PREFIX } from '../ws/protocol.gen';
+import { ROS_PUBLISH } from '../ws/protocol.gen';
 
 type StatusHandler = (s: ConnStatus) => void;
 
@@ -24,16 +22,12 @@ function keep(on: boolean): void {
   } catch { /* no storage: nothing to remember */ }
 }
 
-// Command topics advertised as soon as a connection is up. rosbridge makes a ROS
-// publisher on advertise, and smabo-ros's relay (topic_tools, which looks for
-// new publishers every 100 ms) loses a message sent right after that: a Start sent
-// the moment a fresh connection is ready never reached mode_manager. Advertised at
-// connect, the publisher is matched by the time a command goes out.
-export const COMMAND_TOPICS: [string, string][] = [
-  ['/mode/command', 'std_msgs/msg/String'],
-  ['/nav/command', 'std_msgs/String'],
-];
-/** how long after connecting a command is sure to pass the relay (see above) */
+// The topics are advertised as soon as a connection is up. rosbridge makes a ROS
+// publisher on advertise, and a message sent before the subscribers (mode_manager,
+// nav_manager) have discovered it is lost: a Start sent the moment a fresh
+// connection is ready never arrived. Advertised at connect, the publisher is
+// matched by the time a command goes out.
+/** how long after connecting a command is sure to arrive (see above) */
 export const SETTLE_MS = 1000;
 
 function wsUrl(host: string): string {
@@ -94,7 +88,7 @@ class RosClient {
         } catch { /* ignore */ }
       });
       this._topics.clear();
-      for (const [topic, type] of COMMAND_TOPICS) this._webTopic(topic, type).advertise();
+      for (const topic of Object.keys(ROS_PUBLISH)) this._topic(topic).advertise();
       this._connectedAt = Date.now();
       this._setStatus('connected');
     });
@@ -115,18 +109,17 @@ class RosClient {
     this._setStatus('disconnected');
   }
 
-  /** Publish once on a '/web'-prefixed topic (relay strips the prefix). */
-  publishWeb(topic: string, messageType: string, msg: Record<string, unknown>): void {
-    if (!this._ros) return;
-    this._webTopic(topic, messageType).publish(new ROSLIB.Message(msg));
+  /** Publish once on one of ROS_PUBLISH's topics. */
+  publish(topic: string, msg: Record<string, unknown>): void {
+    if (!this._ros || !(topic in ROS_PUBLISH)) return;
+    this._topic(topic).publish(new ROSLIB.Message(msg));
   }
 
-  /** one Topic per '/web' topic and connection: advertised once, then reused */
-  private _webTopic(topic: string, messageType: string): ROSLIB.Topic {
-    const name = `${SOURCE_PREFIX}${topic}`;
+  /** one Topic per topic and connection: advertised once, then reused */
+  private _topic(name: string): ROSLIB.Topic {
     let t = this._topics.get(name);
     if (!t) {
-      t = new ROSLIB.Topic({ ros: this._ros!, name, messageType });
+      t = new ROSLIB.Topic({ ros: this._ros!, name, messageType: ROS_PUBLISH[name] });
       this._topics.set(name, t);
     }
     return t;

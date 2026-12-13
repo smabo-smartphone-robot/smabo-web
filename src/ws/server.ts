@@ -9,8 +9,7 @@ const RECONNECT_DELAY_MS = 3000;
 
 // The server (smabo-app, or smabo_hub on a PC) serves ws://host/ with the
 // rosbridge handshake: advertise what we publish, subscribe to what we read,
-// then publish with the '/web' source prefix. A plain rosbridge takes the same
-// handshake, so the web needs no setting for which server is running. The tables are generated from
+// then publish with the '/web' source prefix. The tables are generated from
 // smabo-protocol (protocol.gen.ts).
 const ROSBRIDGE_PUBLISH = PUBLISH;
 const ROSBRIDGE_SUBSCRIBE = SUBSCRIBE;

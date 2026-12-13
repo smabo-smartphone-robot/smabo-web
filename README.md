@@ -111,11 +111,11 @@ Sensors / Drive / Servo / Config の各パネルはドラッグで並べ替え�
 
 サーバーにはペアリングやパスワードはありません。同じ Wi-Fi にいるブラウザなら、どれでもつなげます。
 
-ESP32 とスマホの設定は、サーバーの `/devices/esp32/…`・`/devices/app/…` を通ります（`src/ws/esp32.ts` の `setGateway`。`/server/info` の `relay: true` が目印）。`relay` のないサーバー（素の rosbridge）では、機器へ直接つなぎます。
+ESP32 とスマホの設定は、サーバーの `/devices/esp32/…`・`/devices/app/…` を通ります（`src/ws/esp32.ts` の `setGateway`）。
 
 ## 操作権（1 つのタブだけが動かす）
 
-サーバーにつないでいるとき、走行（Drive のジョイスティック）とアーム（Arm）を動かせるのは 1 つのタブだけです。最初に動かしたタブが操作権を取り、ほかのタブには「○○ is driving」と **Take over**（引き継ぐ）が出て、ジョイスティックとスライダーは止まります。STOP はどのタブからでも効きます。操作中のタブは **Release** で手放せます（閉じても手放します）。決まりはサーバー側（smabo-app の `packages/smabo_hub/lib/src/control.dart`）にあり、表示は `src/components/ControlBar.tsx`。操作権を持たないサーバー（素の rosbridge）では全タブが動かせます。
+サーバーにつないでいるとき、走行（Drive のジョイスティック）とアーム（Arm）を動かせるのは 1 つのタブだけです。最初に動かしたタブが操作権を取り、ほかのタブには「○○ is driving」と **Take over**（引き継ぐ）が出て、ジョイスティックとスライダーは止まります。STOP はどのタブからでも効きます。操作中のタブは **Release** で手放せます（閉じても手放します）。決まりはサーバー側（smabo-app の `packages/smabo_hub/lib/src/control.dart`）にあり、表示は `src/components/ControlBar.tsx`。
 
 ## ESP32 の Wi-Fi を Bluetooth で設定する
 

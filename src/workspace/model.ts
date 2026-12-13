@@ -165,16 +165,11 @@ function normalized(shares: unknown, n: number): number[] {
 export function parseWorkspace(raw: unknown): Workspace {
   if (!raw || typeof raw !== 'object') return DEFAULT_WORKSPACE;
   const r = raw as Record<string, unknown>;
-  // columns of tabs; an older save had one tab per column (`tabs`)
-  let cols: { tabs: TabId[]; heights: unknown }[] = [];
-  if (Array.isArray(r.columns)) {
-    cols = r.columns.map(c => {
-      const o = (c && typeof c === 'object' ? c : {}) as Record<string, unknown>;
-      return { tabs: Array.isArray(o.tabs) ? o.tabs.filter(isTabId) : [], heights: o.heights };
-    });
-  } else if (Array.isArray(r.tabs)) {
-    cols = r.tabs.filter(isTabId).map(t => ({ tabs: [t], heights: [1] }));
-  }
+  // columns of tabs
+  const cols = (Array.isArray(r.columns) ? r.columns : []).map(c => {
+    const o = (c && typeof c === 'object' ? c : {}) as Record<string, unknown>;
+    return { tabs: Array.isArray(o.tabs) ? (o.tabs as unknown[]).filter(isTabId) : [], heights: o.heights };
+  });
   // keep at most MAX_PANES panes; drop empty columns
   let left = MAX_PANES;
   const kept = cols.map(c => {

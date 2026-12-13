@@ -109,11 +109,11 @@ The Sensors, Drive, Servo and Config panels can be reordered by dragging (the or
 
 The server has no pairing or password: any browser on the same Wi-Fi can connect.
 
-The ESP32 and phone settings go through the server's `/devices/esp32/…` and `/devices/app/…` (`setGateway` in `src/ws/esp32.ts`; `relay: true` in `/server/info` says the server does this). With a server that has no `relay` (a plain rosbridge), the web talks to the devices directly.
+The ESP32 and phone settings go through the server's `/devices/esp32/…` and `/devices/app/…` (`setGateway` in `src/ws/esp32.ts`).
 
 ## Control (only one tab drives)
 
-While connected to the server, only one tab can drive (the Drive joystick) and move the arm (Arm). The first tab to move takes control; the other tabs show "○○ is driving" with **Take over**, and their joystick and sliders stop. STOP works from any tab. The driving tab can let go with **Release** (closing it also lets go). The rules live in the server (smabo-app's `packages/smabo_hub/lib/src/control.dart`); the display is `src/components/ControlBar.tsx`. With a server that has no control (a plain rosbridge), every tab can drive.
+While connected to the server, only one tab can drive (the Drive joystick) and move the arm (Arm). The first tab to move takes control; the other tabs show "○○ is driving" with **Take over**, and their joystick and sliders stop. STOP works from any tab. The driving tab can let go with **Release** (closing it also lets go). The rules live in the server (smabo-app's `packages/smabo_hub/lib/src/control.dart`); the display is `src/components/ControlBar.tsx`.
 
 ## Setting the ESP32's Wi-Fi over Bluetooth
 

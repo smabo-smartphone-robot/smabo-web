@@ -64,5 +64,5 @@ export function useRobotDescription(rosStatus: ConnStatus): string | null {
 export type ModeCommand = { op: 'start'; mode: 'nav' | 'plan'; map?: string } | { op: 'stop' };
 
 export function sendModeCommand(cmd: ModeCommand): void {
-  rosClient.publishWeb('/mode/command', 'std_msgs/msg/String', { data: JSON.stringify(cmd) });
+  rosClient.publish('/mode/command', { data: JSON.stringify(cmd) });
 }

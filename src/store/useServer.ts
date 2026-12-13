@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { server } from '../ws/server';
+import type { CommandResult } from '../ws/commands';
 import { esp32, phone } from '../ws/esp32';
 import * as webrtc from '../rtc/webrtc';
 import type { ConnStatus, VisionConfigMsg, Detection2DArrayMsg } from '../ws/types';
@@ -11,7 +12,6 @@ import { tr } from '../i18n';
 const ESP32_HOST_KEY = 'smabo-esp32-host';
 const PHONE_HOST_KEY = 'smabo-phone-host';
 const SERVER_HOST_KEY = 'smabo-server-host';
-const OLD_SERVER_HOST_KEY = 'smabo-brain-host'; // before protocol 2
 const ROS_HOST_KEY = 'smabo-ros-host';
 function storedRosHost(): string {
   try { return localStorage.getItem(ROS_HOST_KEY) || ''; } catch { return ''; }
@@ -19,7 +19,7 @@ function storedRosHost(): string {
 function storedServerHost(): string {
   const fallback = defaultServerHost(typeof location !== 'undefined' ? location : undefined);
   try {
-    return localStorage.getItem(SERVER_HOST_KEY) || localStorage.getItem(OLD_SERVER_HOST_KEY) || fallback;
+    return localStorage.getItem(SERVER_HOST_KEY) || fallback;
   } catch { return fallback; }
 }
 
@@ -58,6 +58,8 @@ export interface ServerStore {
 
   // App からの文字列（/speech/recognized など、新しいものが先頭）
   recognized: { text: string; t: number }[];
+  // results of /speech/say and /expression, by command id (the latest few)
+  commandResults: Record<string, CommandResult>;
 
   // Vision（画像処理）
   visionConfig: VisionConfigMsg | null;        // server が配信する現在設定スナップショット
@@ -78,9 +80,8 @@ export interface ServerStore {
 
   // Protocol check (/server/info and the server's hello notices): who speaks a
   // different protocol number than this smabo-web, keyed by 'server' / 'app' / 'esp32'.
-  serverInfo: { server: string; version: string; protocol: number; relay: boolean; control?: boolean; ext?: boolean; inApp?: boolean } | null;
-  // Who drives (smabo-app's control notice): null when the server does not
-  // do this (a plain rosbridge, older servers) and every tab drives as before.
+  serverInfo: { server: string; version: string; protocol: number; ext: boolean; inApp: boolean } | null;
+  // Who drives (the server's control notice, sent on connecting): null until it comes.
   control: { holder: string | null; you: boolean } | null;
   protocolWarnings: Record<string, string>;
 
@@ -160,6 +161,7 @@ export const useServer = create<ServerStore>((set, get) => {
     previewOn: false,
 
     recognized: [],
+    commandResults: {},
 
     visionConfig: null,
     detections: null,
@@ -373,7 +375,7 @@ export const useServer = create<ServerStore>((set, get) => {
 
 /** Settings go through the server (smabo-app relays /devices/...), so the
  *  ESP32's own address is not needed. */
-export const selectViaServer = (s: ServerStore): boolean => s.serverInfo?.relay === true;
+export const selectViaServer = (s: ServerStore): boolean => s.serverInfo !== null;
 
 /** The rosbridge the Navigation / Motion Plan tabs connect to. */
 export const selectRosHost = (s: ServerStore): string => rosHostOf(s.rosHost);
