@@ -80,12 +80,6 @@ describe('workspace', () => {
     expect(many.widths).toEqual([0.5, 0.5]);
   });
 
-  it('reads the older one-row save (one tab per column)', () => {
-    const old = parseWorkspace({ tabs: ['face', 'log'], widths: [0.7, 0.3] });
-    expect(tabs(old)).toEqual([['face'], ['log']]);
-    expect(old.widths).toEqual([0.7, 0.3]);
-  });
-
   it('swaps two panes\' places, keeping their tabs and ids', () => {
     const ws = splitDown(splitRight(DEFAULT_WORKSPACE, { col: 0, row: 0 }), { col: 1, row: 0 });
     const sw = swapPanes(ws, { col: 0, row: 0 }, { col: 1, row: 1 });

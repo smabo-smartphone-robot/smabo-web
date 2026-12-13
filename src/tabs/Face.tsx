@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { server } from '../ws/server';
+import { sendCommand, type CommandResult } from '../ws/commands';
 import { useServer } from '../store/useServer';
 import { GazePad } from '../components/GazePad';
 import { arr, rec } from './config/fields';
@@ -14,6 +15,11 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
   const [sayText, setSayText] = useState('');
   const [history, setHistory] = usePersistentState<string[]>('face.history', [], isStrings);
   const [exprName, setExprName] = usePersistentState('face.exprName', '');
+  // the last command sent from here, and its result when it has come back
+  const [sayId, setSayId] = useState('');
+  const [exprId, setExprId] = useState('');
+  const sayResult = useServer(s => s.commandResults[sayId]);
+  const exprResult = useServer(s => s.commandResults[exprId]);
 
   const recognized = useServer(s => s.recognized);
   const clearRecognized = useServer(s => s.clearRecognized);
@@ -34,15 +40,15 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
   // /look_at 送信のスロットリング（ドラッグ中の publish 過多を防ぐ）
   const lastLookAtRef = useRef(0);
 
-  // by name (the phone matches it ignoring case; an unknown name changes nothing)
+  // by name (the phone matches it ignoring case; an unknown name is rejected)
   const sendExpression = (name: string) => {
-    if (name.trim()) server.publish('/expression', { data: name.trim() });
+    if (name.trim()) setExprId(sendCommand('/expression', { name: name.trim() }));
   };
 
   const handleSay = () => {
     const text = sayText.trim();
     if (!text) return;
-    server.publish('/speech/say', { data: text });
+    setSayId(sendCommand('/speech/say', { text }));
     setHistory(prev => [text, ...prev].slice(0, 10));
     setSayText('');
   };
@@ -124,6 +130,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
           </datalist>
           <button onClick={() => sendExpression(exprName)}>{tr('Set')}</button>
         </div>
+        {exprId && <ResultLine result={exprResult} />}
         {exprNames.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
             {exprNames.map(n => (
@@ -146,6 +153,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
           />
           <button onClick={handleSay}>{tr('Say')}</button>
         </div>
+        {sayId && <ResultLine result={sayResult} />}
         {history.length > 0 && (
           <div className="say-history">
             {history.map((h, i) => (
@@ -159,4 +167,18 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
 
     </div>
   );
+}
+
+const STATUS: Record<string, () => string> = {
+  accepted: () => tr('Speaking…'),
+  succeeded: () => tr('Done'),
+  aborted: () => tr('Stopped'),
+  rejected: () => tr('Not done'),
+};
+
+/** The phone's answer to the last command (/speech/say/result, /expression/result). */
+function ResultLine({ result }: { result?: CommandResult }) {
+  const text = !result ? tr('Waiting for the phone…')
+    : `${STATUS[result.status]?.() ?? result.status}${result.reason ? ` (${result.reason})` : ''}`;
+  return <div className="expr-hint" style={{ marginTop: 6 }}>{text}</div>;
 }

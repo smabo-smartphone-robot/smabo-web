@@ -57,7 +57,7 @@ afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
 describe('/server/info', () => {
   it('stores the server info and warns only when the protocol differs', () => {
     publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, server: 'smabo-app', version: '0.2.0' })));
-    expect(store.state.serverInfo).toEqual({ server: 'smabo-app', version: '0.2.0', protocol: PROTOCOL_VERSION, relay: false, control: false, ext: false, inApp: false });
+    expect(store.state.serverInfo).toEqual({ server: 'smabo-app', version: '0.2.0', protocol: PROTOCOL_VERSION, ext: false, inApp: false });
     expect(store.state.protocolWarnings).toEqual({});
 
     publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION + 1, server: 'smabo-app', version: '9.0.0' })));
@@ -69,13 +69,11 @@ describe('/server/info', () => {
     expect(store.actions.addToast).toHaveBeenCalledTimes(1);
   });
 
-  it('a server that relays sends settings through its /devices relay', () => {
-    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, relay: true })));
+  it('settings go through the server\'s /devices relay', () => {
+    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION })));
     expect(esp32.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/esp32' });
     expect(phone.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/app' });
     expect(store.actions.refreshConfigQuietly).toHaveBeenCalled();
-    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, relay: false })));
-    expect(esp32.setGateway).toHaveBeenLastCalledWith(null);
   });
 
   it('ignores malformed info', () => {
@@ -218,33 +216,3 @@ describe('connection status', () => {
   });
 });
 
-describe('/hello (smabo-ros: no connection notices)', () => {
-  const rosInfo = () => publish('/server/info',
-    str(JSON.stringify({ protocol: PROTOCOL_VERSION, server: 'smabo-ros', version: '0.2.0' })));
-  const hello = (client: string, protocol = PROTOCOL_VERSION) =>
-    publish('/hello', str(JSON.stringify({ protocol, client, version: '1.0' })));
-
-  it('subscribes to /hello once smabo-ros says who it is, not for smabo-app', () => {
-    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, server: 'smabo-app' })));
-    expect(server.send).not.toHaveBeenCalled();
-    rosInfo();
-    rosInfo();
-    expect(server.send).toHaveBeenCalledTimes(1);
-    expect(server.send).toHaveBeenCalledWith({ op: 'subscribe', topic: '/hello', type: 'std_msgs/msg/String' });
-  });
-
-  it('an ESP32 hello marks it connected with a toast; the web\'s own hello is ignored', () => {
-    rosInfo();
-    hello('smabo-web');
-    expect(store.actions.addToast).not.toHaveBeenCalled();
-    hello('smabo-esp32');
-    expect(store.state.esp32Connected).toBe(true);
-    expect(store.actions.addToast).toHaveBeenCalledWith('smabo-esp32 connected', 'ok');
-  });
-
-  it('an ESP32 on another protocol warns', () => {
-    rosInfo();
-    hello('smabo-esp32', PROTOCOL_VERSION + 1);
-    expect(store.actions.addToast).toHaveBeenCalledWith(expect.stringContaining('speaks protocol'), 'err');
-  });
-});

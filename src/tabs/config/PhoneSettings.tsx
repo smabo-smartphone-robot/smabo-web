@@ -51,16 +51,11 @@ export function PhoneSettings() {
       {options.map(o => <option key={o} value={o}>{o}</option>)}
     </select>);
 
-  // what is sent outside the phone; shown only when the phone knows the
-  // setting (older smabo-app / smabo-sim do not)
-  const outside = (items: [string, unknown, (v: boolean) => Record<string, unknown>, string?][]) => {
-    const known = items.filter(([, v]) => typeof v === 'boolean');
-    if (!known.length) return null;
-    return <>
-      <div className="phone-sub">{tr('Send outside')}</div>
-      {known.map(([label, v, p, why]) => sw(label, v, p, why, !!why))}
-    </>;
-  };
+  // what is sent outside the phone
+  const outside = (items: [string, unknown, (v: boolean) => Record<string, unknown>, string?][]) => <>
+    <div className="phone-sub">{tr('Send outside')}</div>
+    {items.map(([label, v, p, why]) => sw(label, v, p, why, !!why))}
+  </>;
 
   return (
     <Details id="phone" defaultOpen>

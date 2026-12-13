@@ -1,6 +1,7 @@
 // What the web does with messages and connection changes from the server.
 // Registered once by the useServer store; updates the store via set / get.
 import type { StoreApi } from 'zustand';
+import { parseResult } from '../ws/commands';
 import { server } from '../ws/server';
 import { esp32, phone } from '../ws/esp32';
 import * as webrtc from '../rtc/webrtc';
@@ -18,6 +19,7 @@ type Get = StoreApi<ServerStore>['getState'];
 
 const TRAIL_MAX = 2000;
 const RECOGNIZED_MAX = 50;
+const COMMAND_RESULTS_MAX = 20;
 
 // High-frequency topics with large payloads are excluded from the log, which
 // would otherwise re-render the Log panel on every frame.
@@ -35,11 +37,7 @@ export const pendingPing: {
   current: { token: string; sentAt: number; timer: ReturnType<typeof setTimeout> } | null;
 } = { current: null };
 
-// /hello client names → the notice sources the toasts use (a plain rosbridge server)
-const HELLO_SOURCE: Record<string, 'esp32' | 'app'> = { 'smabo-esp32': 'esp32', 'smabo-app': 'app' };
-
 export function registerServerHandlers(set: Set, get: Get): void {
-  let helloSubscribed = false;
   let msgCount = 0;
   let esp32DisconnectTimer: ReturnType<typeof setTimeout> | null = null;
   let appDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
@@ -91,6 +89,19 @@ export function registerServerHandlers(set: Set, get: Get): void {
           clearTimeout(p.timer);
           pendingPing.current = null;
           set({ esp32WsPing: { ok: true, latencyMs: Math.round(performance.now() - p.sentAt), at: Date.now() } });
+        }
+        break;
+      }
+      case '/speech/say/result':
+      case '/expression/result': {
+        const r = parseResult((raw as StringMsg)?.data);
+        if (r) {
+          set(s => {
+            const all = { ...s.commandResults, [r[0]]: r[1] };
+            const ids = Object.keys(all);
+            for (const id of ids.slice(0, Math.max(0, ids.length - COMMAND_RESULTS_MAX))) delete all[id];
+            return { commandResults: all };
+          });
         }
         break;
       }
@@ -172,50 +183,24 @@ export function registerServerHandlers(set: Set, get: Get): void {
             server: String(info['server'] ?? 'server'),
             version: String(info['version'] ?? '?'),
             protocol: info['protocol'],
-            relay: info['relay'] === true,
-            control: info['control'] === true,
             ext: info['ext'] === true,      // a program outside the phone is connected
             inApp: info['in_app'] === true, // the hub runs inside smabo-app
           };
-          const switched = (get().serverInfo?.relay ?? false) !== serverInfo.relay || !get().serverInfo;
+          const first = !get().serverInfo;
           set({ serverInfo });
-          // smabo-app relays the devices' settings (/devices/...); with a plain
-          // rosbridge the web talks to the devices directly.
+          // the server relays the devices' settings (/devices/...)
           const base = `http://${server.host}/devices`;
-          esp32.setGateway(serverInfo.relay ? { base: `${base}/esp32` } : null);
-          phone.setGateway(serverInfo.relay ? { base: `${base}/app` } : null);
-          if (switched && serverInfo.relay) {
+          esp32.setGateway({ base: `${base}/esp32` });
+          phone.setGateway({ base: `${base}/app` });
+          if (first) {
             get().refreshConfigQuietly();
             if (get().phoneHost) get().refreshPhoneConfig();
-          }
-          // smabo-ros's own rosbridge as the server (an older setup) sends no
-          // connection notices: learn of the ESP32 / app
-          // from the /hello each of them publishes when it connects
-          if (serverInfo.server === 'smabo-ros' && !helloSubscribed) {
-            helloSubscribed = true;
-            server.send({ op: 'subscribe', topic: '/hello', type: 'std_msgs/msg/String' });
           }
           setProtocolWarning('server', serverInfo.protocol === PROTOCOL_VERSION ? null
             : `${serverInfo.server} ${serverInfo.version} speaks protocol ${serverInfo.protocol}; `
               + `this smabo-web ${WEB_VERSION} speaks ${PROTOCOL_VERSION}. Update the older one.`);
         } catch {
           // ignore malformed info
-        }
-        break;
-      }
-      case '/hello': {
-        // smabo-ros's rosbridge as the server only (see /server/info): a client said hello on connecting
-        try {
-          const h = JSON.parse((raw as StringMsg).data) as Record<string, unknown>;
-          const source = HELLO_SOURCE[String(h['client'])];
-          if (!source) break;
-          onNotice({
-            source, event: 'hello', ok: h['protocol'] === PROTOCOL_VERSION,
-            client: h['client'], version: h['version'], protocol: h['protocol'], expected: PROTOCOL_VERSION,
-          });
-          onNotice({ source, event: 'connected' });
-        } catch {
-          // ignore malformed hello
         }
         break;
       }
@@ -305,7 +290,6 @@ export function registerServerHandlers(set: Set, get: Get): void {
   // ── connection status ────────────────────────────────────────
   let wasConnected = false;
   server.onStatus((s: ConnStatus) => {
-    helloSubscribed = false;   // a new connection subscribes again once /server/info says who it is
     set({ status: s });
     if (s === 'connected') {
       wasConnected = true;

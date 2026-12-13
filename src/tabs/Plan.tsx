@@ -412,7 +412,7 @@ export function Plan() {
   // Send the planned trajectory to the servos as-is (same message servo_trajectory_bridge emits).
   const executeDirect = () => {
     if (!traj) return;
-    rosClient.publishWeb('/servo/command', 'trajectory_msgs/JointTrajectory', {
+    rosClient.publish('/servo/command', {
       joint_names: traj.joint_names,
       points: traj.points.map(p => ({ positions: p.positions, velocities: [], time_from_start: p.time_from_start })),
     });
@@ -428,7 +428,7 @@ export function Plan() {
 
   // Fallback: skip MoveIt, drive the group's servos directly (same path as the Servo tab).
   const sendDirect = () => {
-    rosClient.publishWeb('/servo/command', 'trajectory_msgs/JointTrajectory', {
+    rosClient.publish('/servo/command', {
       joint_names: groupJoints,
       points: [{ positions: groupJoints.map(j => goal[j] ?? 0), velocities: [], time_from_start: { sec: 1, nanosec: 0 } }],
     });

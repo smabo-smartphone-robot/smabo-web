@@ -35,7 +35,7 @@ export function useNavManager(rosStatus: ConnStatus, active: boolean): NavManage
 }
 
 const sendNav = (cmd: Record<string, unknown>) =>
-  rosClient.publishWeb('/nav/command', 'std_msgs/String', { data: JSON.stringify(cmd) });
+  rosClient.publish('/nav/command', { data: JSON.stringify(cmd) });
 
 /** the value of "a new map by SLAM" in mode_manager's start command */
 export const NEW_MAP = '';

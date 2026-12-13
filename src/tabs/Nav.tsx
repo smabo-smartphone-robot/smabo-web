@@ -112,7 +112,7 @@ export function Nav() {
   const navigating = canSend && nm?.mode === 'navigation';
 
   const sendInitialPose = (x: number, y: number, yaw: number, frame = 'map') => {
-    rosClient.publishWeb('/initialpose', 'geometry_msgs/PoseWithCovarianceStamped', {
+    rosClient.publish('/initialpose', {
       header: { frame_id: frame },
       pose: { pose: poseMsg(x, y, yaw), covariance: INITPOSE_COV },
     });

@@ -70,12 +70,12 @@ describe('rosClient connect / disconnect', () => {
     expect(rosClient.status).toBe('connecting');
   });
 
-  it('advertises the command topics as soon as the connection is up', () => {
+  it('advertises its topics, under their own names, as soon as the connection is up', () => {
     advertised.length = 0;
     rosClient.open('host:9090');
     expect(advertised).toEqual([]);
     made[0].emit('connection');
-    expect(advertised).toEqual(['/web/mode/command', '/web/nav/command']);
+    expect(advertised).toEqual(['/initialpose', '/nav/command', '/mode/command', '/servo/command']);
   });
 
   it('open while connected or connecting does nothing', () => {
