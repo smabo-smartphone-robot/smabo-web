@@ -74,9 +74,11 @@ describe('workspace', () => {
     expect(new Set(ids(back)).size).toBe(ids(back).length);
     expect(parseWorkspace(null)).toBe(DEFAULT_WORKSPACE);
     expect(parseWorkspace({ columns: [{ tabs: ['nope'] }] })).toBe(DEFAULT_WORKSPACE);
-    const many = parseWorkspace({ columns: [{ tabs: ['face', 'log', 'nav'] }, { tabs: ['plan', 'config'] }], widths: [1] });
+    const many = parseWorkspace({ columns: [{ tabs: ['face', 'log', 'drive'] }, { tabs: ['servo', 'config'] }], widths: [1] });
     expect(paneCount(many)).toBe(MAX_PANES);
-    expect(tabs(many)).toEqual([['face', 'log', 'nav'], ['plan']]);
+    expect(tabs(many)).toEqual([['face', 'log', 'drive'], ['servo']]);
+    // a layout saved when smabo-web still had the Navigation / Motion Plan tabs
+    expect(tabs(parseWorkspace({ columns: [{ tabs: ['nav', 'face'] }, { tabs: ['plan'] }] }))).toEqual([['face']]);
     expect(many.widths).toEqual([0.5, 0.5]);
   });
 

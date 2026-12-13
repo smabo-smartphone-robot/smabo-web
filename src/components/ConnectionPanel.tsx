@@ -1,11 +1,7 @@
 // Connection status for the setup guides (smabo-web / smabo-app / smabo-esp32):
 // the same checks as the guides' common start-up page, in one place.
-import { useEffect, useState } from 'react';
-import { selectRosHost, useServer } from '../store/useServer';
-import { DEFAULT_ROS_HOST } from '../store/serverHost';
-import { rosClient } from '../ros/ros';
-import type { ConnStatus } from '../ws/types';
-import { RosHostInput } from './RosHostInput';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useServer } from '../store/useServer';
 import { Esp32CommCheck } from '../tabs/config/Esp32CommCheck';
 import { ImprovWifiSetup } from '../tabs/config/ImprovWifiSetup';
 import { tr } from '../i18n';
@@ -22,29 +18,45 @@ function Row({ ok, label, detail }: { ok: boolean | null; label: string; detail:
   );
 }
 
-/** smabo-web ↔ an outside device (smabo-ros's rosbridge on a PC): the connection
- *  the Navigation / Motion Plan tabs use, checked here for any outside device. */
-function ExtDeviceCheck() {
-  const host = useServer(selectRosHost);
-  const [st, setSt] = useState<ConnStatus>(rosClient.status);
-  useEffect(() => rosClient.onStatus(setSt), []);
-  const ok = st === 'connected';
+/** One framed group per device: smabo-app, the ESP32, the outside programs. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="conn-group">
+      <div className="conn-group-title">{title}</div>
+      {children}
+    </section>
+  );
+}
+
+/** The outside programs connected to smabo-app (the hub's list): who, from
+ *  where, and since when. */
+function ExtList() {
+  const hubOk = useServer(s => s.status === 'connected');
+  const exts = useServer(s => s.serverInfo?.exts);
+  // "N min ago" moves on without new info from the hub
+  const [now, setNow] = useState(() => Date.now() / 1000);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now() / 1000), 30_000);
+    return () => clearInterval(t);
+  }, []);
   return (
     <div className="card">
-      <div className="card-title">{tr('smabo-web ↔ outside device')}</div>
-      <Row
-        ok={ok ? true : st === 'error' ? false : null}
-        label={ok ? tr('Connected to the outside device') : st === 'connecting' ? tr('Connecting…') : tr('Not connected')}
-        detail={ok ? host
-          : st === 'error' ? tr('{host} did not answer. Is smabo-ros running? Type the PC\'s address if the name does not work', { host })
-          : tr('Press Connect (empty address: {host})', { host: DEFAULT_ROS_HOST })}
-      />
-      <div className="conn-row" style={{ gap: 8 }}>
-        <RosHostInput />
-        {ok || st === 'connecting'
-          ? <button className="btn" onClick={() => rosClient.disconnect()}>{tr('Disconnect')}</button>
-          : <button className="btn" onClick={() => rosClient.open(host)}>{tr('Connect')}</button>}
-      </div>
+      {!hubOk || !exts ? (
+        <Row ok={null} label={tr('Not known yet')} detail={tr('Shown once smabo-web is connected to smabo-app')} />
+      ) : exts.length === 0 ? (
+        <Row ok={null} label={tr('None connected')} detail={tr('No outside program is connected to smabo-app')} />
+      ) : exts.map((e, i) => {
+        const min = e.since ? Math.max(0, Math.floor((now - e.since) / 60)) : null;
+        return (
+          <div className="conn-row" key={`${e.addr}-${e.since}-${i}`}>
+            <span className="live-dot live" />
+            <span className="conn-label">{e.client ? `${e.client}${e.version ? ` ${e.version}` : ''}` : tr('(no name yet)')}</span>
+            <span className="conn-detail">
+              {e.addr}{min !== null && ` · ${tr('connected {n} min ago', { n: min })}`}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -69,43 +81,55 @@ export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'ext'], nex
 
   return (
     <div className="conn-panel">
-      {inApp && (parts.includes('server') || parts.includes('app')) && (
-        <div className="card">
-          <div className="card-title">{tr('smabo-web ↔ smabo-app')}</div>
-          <Row
-            ok={hubOk}
-            label={tr('Connected to smabo-app')}
-            detail={`${host} · ${msgRate} msg/s · ${appParts.length ? tr('receiving {parts}', { parts: appParts.join(', ') }) : tr('no sensors on (IMU / GPS / camera)')}${ext ? ` · ${tr('External program connected')}` : ''}`}
-          />
-        </div>
+      {(parts.includes('server') || parts.includes('app')) && (
+        <Group title="smabo-app">
+          {inApp && (parts.includes('server') || parts.includes('app')) && (
+            <div className="card">
+              <div className="card-title">{tr('smabo-web ↔ smabo-app')}</div>
+              <Row
+                ok={hubOk}
+                label={tr('Connected to smabo-app')}
+                detail={`${host} · ${msgRate} msg/s · ${appParts.length ? tr('receiving {parts}', { parts: appParts.join(', ') }) : tr('no sensors on (IMU / GPS / camera)')}${ext ? ` · ${tr('External program connected')}` : ''}`}
+              />
+            </div>
+          )}
+          {!inApp && parts.includes('server') && (
+            <div className="card">
+              <div className="card-title">{tr('smabo-web ↔ smabo-app')}</div>
+              <Row
+                ok={hubOk ? true : status === 'error' ? false : null}
+                label={hubOk ? tr('Connected to smabo-app') : status === 'connecting' ? tr('Connecting…') : tr('Not connected')}
+                detail={hubOk
+                  ? `${host} · ${msgRate} msg/s${ext ? ` · ${tr('External program connected')}` : ''}`
+                  : tr("Enter the phone's address (smabo-app: Settings → Connections) in the header and press Connect")}
+              />
+            </div>
+          )}
+          {!inApp && parts.includes('app') && (
+            <div className="card">
+              <div className="card-title">{tr('Phone ↔ smabo_hub')}</div>
+              <Row
+                ok={hubOk ? appOk : null}
+                label={appOk ? tr('App connected') : tr('Waiting for the app')}
+                detail={appOk
+                  ? (appParts.length ? tr('receiving {parts}', { parts: appParts.join(', ') }) : tr('no sensors on (IMU / GPS / camera)'))
+                  : tr('Start smabo-sim\'s phone with this smabo_hub\'s address')}
+              />
+            </div>
+          )}
+        </Group>
       )}
-      {!inApp && parts.includes('server') && (
-        <div className="card">
-          <div className="card-title">{tr('smabo-web ↔ smabo-app')}</div>
-          <Row
-            ok={hubOk ? true : status === 'error' ? false : null}
-            label={hubOk ? tr('Connected to smabo-app') : status === 'connecting' ? tr('Connecting…') : tr('Not connected')}
-            detail={hubOk
-              ? `${host} · ${msgRate} msg/s${ext ? ` · ${tr('External program connected')}` : ''}`
-              : tr("Enter the phone's address (smabo-app: Settings → Connections) in the header and press Connect")}
-          />
-        </div>
+      {parts.includes('esp32') && (
+        <Group title="smabo-esp32">
+          <Esp32CommCheck />
+          <ImprovWifiSetup />
+        </Group>
       )}
-      {!inApp && parts.includes('app') && (
-        <div className="card">
-          <div className="card-title">{tr('Phone ↔ smabo_hub')}</div>
-          <Row
-            ok={hubOk ? appOk : null}
-            label={appOk ? tr('App connected') : tr('Waiting for the app')}
-            detail={appOk
-              ? (appParts.length ? tr('receiving {parts}', { parts: appParts.join(', ') }) : tr('no sensors on (IMU / GPS / camera)'))
-              : tr('Start smabo-sim\'s phone with this smabo_hub\'s address')}
-          />
-        </div>
+      {parts.includes('ext') && (
+        <Group title={tr('Outside programs')}>
+          <ExtList />
+        </Group>
       )}
-      {parts.includes('esp32') && <Esp32CommCheck />}
-      {parts.includes('esp32') && <ImprovWifiSetup />}
-      {parts.includes('ext') && <ExtDeviceCheck />}
       {next && (
         <div className="card conn-next">
           <div className="card-title">{tr('Next')}</div>

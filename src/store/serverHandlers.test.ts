@@ -57,7 +57,7 @@ afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
 describe('/server/info', () => {
   it('stores the server info and warns only when the protocol differs', () => {
     publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, server: 'smabo-app', version: '0.2.0' })));
-    expect(store.state.serverInfo).toEqual({ server: 'smabo-app', version: '0.2.0', protocol: PROTOCOL_VERSION, ext: false, inApp: false });
+    expect(store.state.serverInfo).toEqual({ server: 'smabo-app', version: '0.2.0', protocol: PROTOCOL_VERSION, ext: false, inApp: false, exts: [] });
     expect(store.state.protocolWarnings).toEqual({});
 
     publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION + 1, server: 'smabo-app', version: '9.0.0' })));

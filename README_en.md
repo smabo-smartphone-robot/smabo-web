@@ -17,14 +17,13 @@ flowchart LR
   web["🖥️ smabo-web<br/>this repository"]
   app["📱 smabo-app<br/>server :9090"]
   esp["🔌 smabo-esp32<br/>REST :80"]
-  ros["🤖 smabo-ros（PC）<br/>rosbridge :9090"]
+  ext["🧩 outside programs<br/>(smabo-ros, for one)"]
   web <-->|"WebSocket (drive, servos, face, sensors, vision)"| app
   web -->|"settings /devices/esp32/… (through the server)"| app
   app -->|"REST /config /mode"| esp
   esp <-->|WebSocket| app
   app -.->|"camera (WebRTC)"| web
-  ros <-->|"WebSocket（ext）"| app
-  web <-->|"Navigation / Motion Plan tabs"| ros
+  ext <-->|"WebSocket (ext)"| app
   classDef here fill:#fde7c8,stroke:#d9822b,stroke-width:3px,color:#222
   class web here
 ```
@@ -74,10 +73,11 @@ Enter where to connect in the header. On the page smabo-app serves, the phone's 
 
 Every topic it sends gets the `/web` prefix automatically (the server strips it and re-broadcasts).
 
-The Navigation and Motion Plan tabs make a separate roslib connection (`ws://<host>`) to rosbridge_suite on a PC (smabo-ros's Docker, for one).
-Where is set by the "Outside device address" field on those tabs; empty means `smabo-ros.local:9090` (the name smabo-ros publishes over mDNS), and a missing port means `:9090`.
-"smabo-web ↔ outside device" in the connection check (the header's connection button) also tests the connection
-(it connects automatically when you press "Start SLAM", "Start Navigation" or "Start Motion Plan").
+smabo-web is the screen for setting up and operating the smabo body (smabo-app and smabo-esp32), and connects only to smabo-app's server.
+Whether outside programs (smabo-ros on a PC, for one) are connected to smabo-app shows under "Outside programs" in the
+connection check (the header's connection button): the server's list (address, name, version, when it connected).
+Outside programs' own screens are not smabo-web's business: smabo-ros serves its control screen (navigation and motion planning)
+itself, opened in a browser at `http://<smabo-ros PC's address>:9091/` (see smabo-ros's README).
 
 ## Screen
 
@@ -98,8 +98,6 @@ The screen works like browser tabs with split panes (`src/workspace/`).
 | Drive | Sends `/cmd_vel` from a virtual joystick. With a speed limit slider, odometry display and Trail Map |
 | Servo | Sends `/servo/command` from servo sliders built from `joints` in the ESP32 config. The Home button returns all servos to init_angle |
 | Vision | Image processing settings (`/vision/config`: detection method, color, ArUco, speech, behaviors), detection results, camera preview |
-| Navigation | rosbridge connection, starting and stopping the mode (Start Navigation), the mapping flow (Start SLAM → name it and Save → pick a saved map and Use it for AMCL navigation; `/nav/command`, `/nav/state`), dragging in the 3D view to send `/initialpose` (2D Pose Estimate) and `navigate_to_pose` goals (Nav2 Goal), RViz-like display (map, costmaps, path, `/scan`, particles, robot; toggle them in Displays; 3D/2D switch) |
-| Motion Plan | Like MoveIt's MotionPlanning panel. rosbridge connection, starting and stopping the mode (Start Motion Plan), choosing the planning group (`arm` / `gripper`), the goal pose (joint sliders, poses registered in the SRDF, IK by dragging the tip in 3D), planning parameters, Plan (`/plan_kinematic_path`) → animated trajectory → Execute (`/execute_trajectory`), sending `/servo/command` directly. The robot is drawn with three.js from the URDF and meshes fetched over rosbridge |
 | Config | Shows and edits the ESP32 config. Modes, Servo, Drive (DC), Encoder, Lidar and Advanced (pins/Wi-Fi) in a GUI. Advanced stages changes and POSTs them at once. Checks the REST / WebSocket connections |
 | Log | Lists and filters messages received from the server; send JSON by hand |
 

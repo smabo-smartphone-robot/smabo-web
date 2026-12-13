@@ -1143,208 +1143,6 @@ details[open] > summary::before {
   text-align: center;
 }
 
-/* ===== Nav / Motion Plan tabs (rosbridge 3D) ===== */
-.nav-layout {
-  display: flex;
-  gap: 12px;
-  height: 100%;
-  min-height: 0;
-}
-
-.nav-controls {
-  width: 320px;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow: auto;
-}
-
-.nav-viewer {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-/* Motion Plan's controls */
-.nav-controls--wide { width: 380px; }
-
-/* a narrow pane: the controls go above the view, at the pane's full width
-   (side by side, the fixed-width controls pushed the SLAM / Navigation
-   sub-tabs out of sight and squeezed the view to nothing) */
-@container (max-width: 640px) {
-  .nav-layout { flex-direction: column; height: auto; }
-  .nav-controls { width: auto; overflow: visible; }
-  .nav-viewer { min-height: 360px; }
-}
-
-.viewer3d {
-  flex: 1;
-  min-height: 320px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--bg2);
-  overflow: hidden;
-}
-
-.nav-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.nav-field {
-  display: flex;
-  flex-direction: column;
-  font-size: .7rem;
-  color: var(--dim);
-  gap: 2px;
-}
-
-.nav-status {
-  font-size: .75rem;
-  color: var(--cyan);
-}
-
-.nav-hint {
-  font-size: .7rem;
-  color: var(--dim);
-  line-height: 1.4;
-}
-
-.nav-step {
-  font-size: .72rem;
-  font-weight: 600;
-  margin-top: 2px;
-}
-
-.nav-row input.invalid {
-  border-color: var(--accent);
-}
-
-/* the view plus the pointer's coordinates on top of it */
-.nav-viewer-box {
-  flex: 1;
-  display: flex;
-  position: relative;
-  min-height: 320px;
-}
-.nav-hover {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--bg3) 85%, transparent);
-  border: 1px solid var(--border);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: .7rem;
-  font-variant-numeric: tabular-nums;
-  white-space: pre;
-  pointer-events: none;
-}
-
-.nav-viewer-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.nav-tools {
-  display: flex;
-  gap: 6px;
-}
-
-.nav-tools button.active {
-  border-color: var(--cyan);
-  color: var(--cyan);
-}
-
-/* SLAM / Navigation sub-tabs inside the Navigation tab */
-.nav-subtabs {
-  display: flex;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  overflow: hidden;
-}
-.nav-subtabs button {
-  flex: 1;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--dim);
-  padding: 6px 0;
-  font-weight: 600;
-}
-.nav-subtabs button + button { border-left: 1px solid var(--border); }
-.nav-subtabs button.active {
-  background: var(--bg3);
-  color: var(--cyan);
-  box-shadow: inset 0 -2px 0 var(--cyan);
-}
-
-/* "stop the other one?" before switching between SLAM and Navigation */
-.nav-confirm {
-  flex-basis: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid var(--orange);
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--orange) 10%, transparent);
-  font-size: .75rem;
-  line-height: 1.4;
-}
-
-/* layer switches, folded into the view's top-right corner */
-.nav-display {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  max-width: calc(100% - 16px);
-  padding: 4px 8px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--bg3) 88%, transparent);
-  border: 1px solid var(--border);
-  font-size: .72rem;
-}
-.nav-display summary {
-  cursor: pointer;
-  font-weight: 600;
-  user-select: none;
-}
-.nav-display .nav-layers { margin-top: 4px; }
-
-.nav-layers {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px 8px;
-  font-size: .72rem;
-}
-
-.nav-layers label {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-/* Motion Plan tab: activity log */
-.plan-log {
-  font-size: .7rem;
-  line-height: 1.5;
-  max-height: 140px;
-  overflow: auto;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 4px 6px;
-  background: var(--bg2);
-}
-
 .split-divider {
   border-radius: 3px;
   transition: background .12s;
@@ -1421,7 +1219,24 @@ details[open] > summary::before {
 .conn-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
+}
+
+/* one frame per device: smabo-app, the ESP32, the outside programs */
+.conn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-md);
+  padding: 10px 10px 12px;
+}
+
+.conn-group-title {
+  font-size: .82rem;
+  font-weight: 700;
+  color: var(--text);
+  padding: 0 4px;
 }
 
 .conn-row {
@@ -1527,29 +1342,6 @@ details[open] > summary::before {
 .dlg-top { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 14px; border-bottom: 1px solid var(--border); }
 .dlg-title { font-weight: 600; }
 .dlg-body { overflow: auto; padding: 12px; }
-
-/* smabo-ros mode (Navigation / Motion Plan tabs) */
-.mode-bar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  background: var(--bg3);
-}
-.mode-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.mode-text {
-  flex: 1;
-  min-width: 140px;
-  font-size: .8rem;
-}
 
 /* "!" hint badge: the hint shows while hovered or focused */
 .hint-icon {

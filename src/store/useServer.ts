@@ -6,16 +6,13 @@ import * as webrtc from '../rtc/webrtc';
 import type { ConnStatus, VisionConfigMsg, Detection2DArrayMsg } from '../ws/types';
 import { deepMerge, type GpsState, type ImuState, type OdomState, type ScanState, type WheelState } from './convert';
 import { pendingPing, registerServerHandlers } from './serverHandlers';
-import { defaultServerHost, rosHostOf } from './serverHost';
+import { defaultServerHost } from './serverHost';
+import type { ExtInfo } from './exts';
 import { tr } from '../i18n';
 
 const ESP32_HOST_KEY = 'smabo-esp32-host';
 const PHONE_HOST_KEY = 'smabo-phone-host';
 const SERVER_HOST_KEY = 'smabo-server-host';
-const ROS_HOST_KEY = 'smabo-ros-host';
-function storedRosHost(): string {
-  try { return localStorage.getItem(ROS_HOST_KEY) || ''; } catch { return ''; }
-}
 function storedServerHost(): string {
   const fallback = defaultServerHost(typeof location !== 'undefined' ? location : undefined);
   try {
@@ -39,8 +36,6 @@ interface Toast {
 export interface ServerStore {
   status: ConnStatus;
   host: string;
-  /** smabo-ros's rosbridge for the Navigation / Motion Plan tabs ('' = the server host). */
-  rosHost: string;
   esp32Host: string;
   msgRate: number;
 
@@ -80,7 +75,8 @@ export interface ServerStore {
 
   // Protocol check (/server/info and the server's hello notices): who speaks a
   // different protocol number than this smabo-web, keyed by 'server' / 'app' / 'esp32'.
-  serverInfo: { server: string; version: string; protocol: number; ext: boolean; inApp: boolean } | null;
+  // exts: the outside programs connected to the server (its list in /server/info).
+  serverInfo: { server: string; version: string; protocol: number; ext: boolean; inApp: boolean; exts: ExtInfo[] } | null;
   // Who drives (the server's control notice, sent on connecting): null until it comes.
   control: { holder: string | null; you: boolean } | null;
   protocolWarnings: Record<string, string>;
@@ -97,7 +93,6 @@ export interface ServerStore {
 
   // Actions
   setHost(h: string): void;
-  setRosHost(h: string): void;
   connect(): void;
   autoConnect(): void;
   setEsp32Host(h: string): void;
@@ -146,7 +141,6 @@ export const useServer = create<ServerStore>((set, get) => {
   return {
     status: 'disconnected',
     host: storedServerHost(),
-    rosHost: storedRosHost(),
     esp32Host: initialEsp32Host,
     msgRate: 0,
 
@@ -185,11 +179,6 @@ export const useServer = create<ServerStore>((set, get) => {
     setHost: (h) => {
       try { localStorage.setItem(SERVER_HOST_KEY, h); } catch { /* no storage */ }
       set({ host: h });
-    },
-
-    setRosHost: (h) => {
-      try { localStorage.setItem(ROS_HOST_KEY, h); } catch { /* no storage */ }
-      set({ rosHost: h });
     },
 
     connect: () => {
@@ -376,6 +365,3 @@ export const useServer = create<ServerStore>((set, get) => {
 /** Settings go through the server (smabo-app relays /devices/...), so the
  *  ESP32's own address is not needed. */
 export const selectViaServer = (s: ServerStore): boolean => s.serverInfo !== null;
-
-/** The rosbridge the Navigation / Motion Plan tabs connect to. */
-export const selectRosHost = (s: ServerStore): string => rosHostOf(s.rosHost);

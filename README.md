@@ -19,14 +19,13 @@ flowchart LR
   web["🖥️ smabo-web<br/>このリポジトリ"]
   app["📱 smabo-app<br/>サーバー :9090"]
   esp["🔌 smabo-esp32<br/>REST :80"]
-  ros["🤖 smabo-ros（PC）<br/>rosbridge :9090"]
+  ext["🧩 外部端末<br/>（smabo-ros など）"]
   web <-->|"WebSocket（走行・サーボ・顔・センサー・画像処理）"| app
   web -->|"設定 /devices/esp32/…（サーバー経由）"| app
   app -->|"REST /config /mode"| esp
   esp <-->|WebSocket| app
   app -.->|"カメラ映像（WebRTC）"| web
-  ros <-->|"WebSocket（ext）"| app
-  web <-->|"Navigation / Motion Plan タブ"| ros
+  ext <-->|"WebSocket（ext）"| app
   classDef here fill:#fde7c8,stroke:#d9822b,stroke-width:3px,color:#222
   class web here
 ```
@@ -76,10 +75,11 @@ python -m http.server --directory dist
 
 送信トピックにはすべて `/web` prefix が自動付与されます（サーバーが剥がして再配信）。
 
-Navigation / Motion Plan タブは、PC の rosbridge_suite（smabo-ros の Docker など）に roslib（`ws://<host>`）で別に接続します。
-接続先はそのタブの「外部端末のアドレス」欄で、空のときは `smabo-ros.local:9090`（smabo-ros が mDNS で出す名前）、ポートを省くと `:9090` です。
-接続の確認（ヘッダーの「接続の確認」）の「smabo-web ↔ 外部端末」でも、つながるかを確かめられます
-（「Start SLAM」「Start Navigation」「Start Motion Plan」を押したときに自動で接続）。
+smabo-web は smabo 本体（smabo-app と smabo-esp32）の設定と操作の画面で、smabo-app のサーバーにだけつなぎます。
+smabo-app に外部端末（PC の smabo-ros など）がつながっているかは、接続の確認（ヘッダーの「接続の確認」）の
+「外部端末」で確かめられます。サーバーが知らせる一覧（アドレス・名前・バージョン・つながった時刻）を表示します。
+外部端末の画面は扱いません。smabo-ros の操作画面（ナビゲーション・動作計画）は、smabo-ros が自分で配り、
+ブラウザで `http://<smabo-ros の PC のアドレス>:9091/` を開いて使います（smabo-ros の README）。
 
 ## 画面
 
@@ -100,8 +100,6 @@ Navigation / Motion Plan タブは、PC の rosbridge_suite（smabo-ros の Dock
 | Drive | バーチャルジョイスティックで `/cmd_vel` を送信。速度上限スライダー・オドメトリ表示・Trail Map 付き |
 | Servo | ESP32 config の `joints` から生成したサーボスライダーで `/servo/command` 送信。Home ボタンで init_angle へ一括復帰 |
 | Vision | 画像処理設定（`/vision/config`：検出方法・色・ArUco・発話・behaviors）、検出結果の表示、カメラ映像のプレビュー |
-| Navigation | rosbridge 接続、モードの開始・停止（Start Navigation）、地図作成の流れ（Start SLAM → 名前を付けて Save → 保存地図を選んで Use で AMCL ナビ。`/nav/command`・`/nav/state`）、3D 表示上のドラッグで `/initialpose`（2D Pose Estimate）と `navigate_to_pose` のゴール（Nav2 Goal）を送信、RViz 相当の表示（地図・コストマップ・経路・`/scan`・パーティクル・ロボット。Displays で表示を切り替え、3D/2D 切り替え） |
-| Motion Plan | MoveIt の MotionPlanning パネル相当。rosbridge 接続、モードの開始・停止（Start Motion Plan）、計画グループ（`arm` / `gripper`）の選択、目標姿勢（関節スライダー・SRDF の登録姿勢・3D で先端をドラッグして IK）、計画パラメータ、Plan（`/plan_kinematic_path`）→ 軌道のアニメーション表示 → Execute（`/execute_trajectory`）、`/servo/command` への直接送信。ロボットは URDF・メッシュを rosbridge 経由で取得して three.js で描画 |
 | Config | ESP32 config の表示・編集。Modes・Servo・Drive(DC)・Encoder・Lidar・Advanced（ピン/WiFi）を GUI で操作。Advanced はステージ制で一括 POST。REST / WebSocket の接続確認 |
 | Log | サーバーから受信したメッセージの一覧・フィルタ・手動 JSON 送信 |
 

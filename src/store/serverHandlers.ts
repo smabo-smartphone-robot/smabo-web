@@ -11,6 +11,7 @@ import type {
 } from '../ws/types';
 import { addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, scanFromMsg } from './convert';
 import type { ServerStore } from './useServer';
+import { parseExts } from './exts';
 import { PROTOCOL_VERSION, WEB_VERSION } from '../version';
 import { tr } from '../i18n';
 
@@ -185,6 +186,7 @@ export function registerServerHandlers(set: Set, get: Get): void {
             protocol: info['protocol'],
             ext: info['ext'] === true,      // a program outside the phone is connected
             inApp: info['in_app'] === true, // the hub runs inside smabo-app
+            exts: parseExts(info['exts']),   // who those outside programs are
           };
           const first = !get().serverInfo;
           set({ serverInfo });
