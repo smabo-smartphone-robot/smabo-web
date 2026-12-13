@@ -8,15 +8,3 @@ export function defaultServerHost(loc: { protocol: string; host: string; port: s
   if (loc && (loc.protocol === 'http:' || loc.protocol === 'https:') && loc.port === HUB_PORT) return loc.host;
   return DEFAULT_SERVER_HOST;
 }
-
-/** smabo-ros publishes this name for its PC (mDNS; on Docker Desktop the PC's
- *  tools/announce_mdns.sh does). */
-export const DEFAULT_ROS_HOST = 'smabo-ros.local:9090';
-
-/** Where smabo-web connects to an outside device's rosbridge (smabo-ros on the
- *  PC; the Navigation / Motion Plan tabs use it): the address typed in, else
- *  smabo-ros.local. An address without a port gets :9090. */
-export function rosHostOf(rosHost: string): string {
-  const h = rosHost.trim() || DEFAULT_ROS_HOST;
-  return /^wss?:\/\//.test(h) || /:\d+$/.test(h) ? h : `${h}:${HUB_PORT}`;
-}

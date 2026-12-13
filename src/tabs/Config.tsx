@@ -230,7 +230,7 @@ export function Config() {
             </summary>
             <div className="config-section">
               <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 4 }}>
-                {tr('LD06 → /scan (Nav2). UART pin changes hot-reload (no reboot).')}
+                {tr('LD06 → /scan. UART pin changes hot-reload (no reboot).')}
               </div>
               <div style={fg2}>
                 <span style={lbl}>{tr('uart')}</span>

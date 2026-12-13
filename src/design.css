@@ -499,18 +499,6 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
 .behavior-settings { margin: 0 0 14px; padding-left: 14px; }
 .card > .expr-hint { margin-bottom: 12px; }
 
-/* Navigation / Motion Plan: sections separated, headings close to their controls */
-.nav-controls { gap: 10px; }
-.nav-controls .card-title { margin-bottom: 0; }
-.nav-controls > .card-title:not(:first-child),
-.nav-controls > div > .card-title:not(:first-child) {
-  margin-top: 10px;
-  padding-top: 16px;
-  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-}
-.nav-step { margin-top: 6px; }
-.nav-field { gap: 4px; }
-
 /* Sensors / Drive rows */
 .imu-section-label { margin: 14px 0 8px; }
 .sensor-header + .imu-section-label { margin-top: 2px; }

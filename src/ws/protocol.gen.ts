@@ -40,11 +40,3 @@ export const SUBSCRIBE: Record<string, string> = {
   '/expression/result': 'std_msgs/msg/String',
   '/server/info':       'std_msgs/msg/String',
 };
-
-/** Topics the Nav / Plan tabs publish on smabo-ros's rosbridge, under these names. */
-export const ROS_PUBLISH: Record<string, string> = {
-  '/initialpose':   'geometry_msgs/msg/PoseWithCovarianceStamped',
-  '/nav/command':   'std_msgs/msg/String',
-  '/mode/command':  'std_msgs/msg/String',
-  '/servo/command': 'trajectory_msgs/msg/JointTrajectory',
-};
