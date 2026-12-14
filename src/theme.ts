@@ -6,7 +6,7 @@
 //   light / dark → forced
 // The choice is remembered in localStorage.
 //
-// Canvas and three.js can't read CSS variables, so `useThemeColors()` resolves
+// Canvas (Joystick, TrailMap) can't read CSS variables, so `useThemeColors()` resolves
 // the tokens to concrete strings and re-renders when the theme changes.
 import { useMemo } from 'react';
 import { create } from 'zustand';

@@ -308,7 +308,6 @@ export const ja: Record<string, string> = {
   'Compute odometry from the wheel speeds received on /wheel_vel.': '/wheel_velから受け取った車輪速度を元にオドメトリを計算する',
   'Odometry': 'オドメトリ',
   'Send outside': '送信するデータ',
-  'Nothing': '送らない',
   'Outside programs': '外部端末',
   'Not known yet': 'まだ分かりません',
   'Shown once smabo-web is connected to smabo-app': 'smabo-web が smabo-app につながると表示されます',

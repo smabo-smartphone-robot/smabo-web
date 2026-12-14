@@ -1,7 +1,7 @@
 // 設定の REST クライアント。
-// サーバー（smabo-app。/server/info の relay: true）には、サーバーの /devices/esp32/…・
+// サーバー（smabo-app）につないでいるときは、サーバーの /devices/esp32/…・
 // /devices/app/… に送り、サーバーが機器へ転送する（setGateway）。
-// relay のないサーバー（素の rosbridge）では、機器の HTTP API を直接叩く。
+// サーバーにつなぐ前（/server/info が届く前）は、機器の HTTP API を直接叩く。
 //   ESP32（port 80）:
 //     GET  /config          → 全 config
 //     POST /config {patch}  → config パッチ適用（ピン変更時は ESP32 再起動）

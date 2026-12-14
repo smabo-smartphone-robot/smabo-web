@@ -18,7 +18,7 @@ body { font-size: 14px; line-height: 1.45; font-feature-settings: "ss01", "cv11"
 
 /* numbers, topics and raw messages read better monospaced, with even digits */
 .telem-val, .val, .imu-val, .servo-val, .gps-val, .esp32-check-val, .msg-rate,
-.log-list, .log-topic, .log-msg-json, .log-send-form textarea, .config-full-json,
+.log-list, .log-topic, .log-msg-json, .config-full-json,
 .joystick-hints span, .speed-row .val, code, pre,
 input[type="number"] {
   font-family: var(--font-mono);
@@ -166,14 +166,6 @@ input[type="range"], input[type="checkbox"] { box-shadow: none; accent-color: va
 
 header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, transparent); }
 
-/* the theme switch */
-.theme-toggle {
-  background: transparent;
-  border-color: transparent;
-  color: var(--dim);
-}
-.theme-toggle:hover { background: var(--bg3); color: var(--text); border-color: var(--border); }
-
 /* ---------- workspace: panes ---------- */
 
 .split-divider { background: transparent; border-radius: 0; }
@@ -197,25 +189,6 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
   box-shadow: var(--shadow-pane);
 }
 
-.pane-head {
-  min-height: 36px;
-  padding: 4px 6px 4px 12px;
-  background: transparent;
-  border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
-  gap: 4px;
-}
-
-.pane-title {
-  font-size: .8rem;
-  font-weight: 600;
-  letter-spacing: -.005em;
-  text-transform: none;
-  color: var(--text);
-}
-
-.pane-grip { color: var(--dim); opacity: .5; transition: opacity .18s; }
-.pane-head:hover .pane-grip { opacity: 1; }
-
 .pane-btn,
 .pane-btn:hover {
   width: 26px;
@@ -232,7 +205,6 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
 .pane-btn:hover { background: var(--bg3); color: var(--text); }
 
 .pane-body { padding: 12px; }
-
 
 /* ---------- cards inside panes: inset, no double borders ---------- */
 .card,
@@ -474,7 +446,6 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
   padding: 0;
 }
 
-
 /* protocol mismatch (server / app / ESP32 speak another protocol number) */
 .protocol-warn {
   font-size: .72rem; font-weight: 600; color: var(--accent);
@@ -486,7 +457,7 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
    One vertical rhythm for settings: 12px between fields, 6px between a label
    and its control when they stack, 18px above a new section heading. */
 .card-title { margin-bottom: 12px; }
-.expr-hint, .nav-hint { line-height: 1.5; }
+.expr-hint { line-height: 1.5; }
 
 /* settings fields (Vision, Config …) */
 .config-field { row-gap: 6px; column-gap: 12px; min-height: 30px; }
@@ -520,4 +491,4 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
 .phone-note { margin: 2px 0 0 !important; line-height: 1.45; }
 .phone-sub { font-size: .75rem; font-weight: 600; color: var(--ink); margin: 14px 0 8px; }
 .phone-seg { display: inline-flex; gap: 14px; }
-.phone-seg label, .phone-radio { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: .8rem; cursor: pointer; }
+.phone-seg label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: .8rem; cursor: pointer; }
