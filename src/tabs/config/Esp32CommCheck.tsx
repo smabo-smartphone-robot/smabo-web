@@ -4,7 +4,7 @@ import { tr } from '../../i18n';
 
 // ── ESP32 connectivity check ─────────────────────────────────
 // Verifies two paths:
-//   1. REST (web → smabo-app → ESP32; with a server that does not relay,
+//   1. REST (web → smabo-app → ESP32; before a server is connected,
 //      web → ESP32 direct): GET /config ping
 //   2. WS (ESP32 → hub → web): /ping → /pong through the hub
 export function Esp32CommCheck() {
