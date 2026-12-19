@@ -111,7 +111,7 @@ Sensors / Drive / Servo / Config の各パネルはドラッグで並べ替え�
 
 ESP32 とスマホの設定は、サーバーの `/devices/esp32/…`・`/devices/app/…` を通ります（`src/ws/esp32.ts` の `setGateway`）。
 
-LLM の設定（種類・API キー・LLM に許可すること・音声認識・会話）も「設定」タブにあります。
+LLM の設定（種類・API キー・会話）も「設定」タブにあります。LLM と MCP サーバーを使うアプリに許可することは、その上の「LLM・MCP に許可すること」で選びます（サーバーの `/tools/config`）。音声認識をする場所は、スマホの設定の「音声」で選びます（サーバーの `/speech/config`）。
 
 ![「設定」タブの LLM の設定](docs/images/config_llm_ja.webp)
 

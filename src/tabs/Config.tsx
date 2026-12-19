@@ -5,6 +5,7 @@ import { Esp32CommCheck } from './config/Esp32CommCheck';
 import { ImprovWifiSetup } from './config/ImprovWifiSetup';
 import { PhoneSettings } from './config/PhoneSettings';
 import { LlmSettings } from './config/LlmSettings';
+import { ToolPermissions } from './config/ToolPermissions';
 import { arr, b, n, rec, s, SectionHeader } from './config/fields';
 import { DraftNum, DraftStr, EspSaveBar, UnsavedMark, useEspDraft } from './config/EspDraft';
 import { driveErrors, lidarErrors, servoErrors, type Obj } from './config/espForm';
@@ -375,6 +376,9 @@ export function Config() {
 
       {/* ── Phone (smabo-app): its own REST API ─────── */}
       <PhoneSettings />
+
+      {/* ── What the LLM and the MCP server's apps may do ── */}
+      <ToolPermissions />
 
       {/* ── LLM: the hub's conversation host and MCP server ── */}
       <LlmSettings />

@@ -109,7 +109,7 @@ The server has no pairing or password: any browser on the same Wi-Fi can connect
 
 The ESP32 and phone settings go through the server's `/devices/esp32/…` and `/devices/app/…` (`setGateway` in `src/ws/esp32.ts`).
 
-The LLM's settings (kind, API key, what it may do, speech recognition, conversation) are in the Config tab too.
+The LLM's settings (kind, API key, conversation) are in the Config tab too. What the LLM and the apps that use the MCP server may do is chosen just above them, under "What the LLM and MCP may do" (the server's `/tools/config`). Where speech is recognized is chosen in the phone's settings, under "Voice" (the server's `/speech/config`).
 
 ![The LLM settings in the Config tab](docs/images/config_llm_en.webp)
 

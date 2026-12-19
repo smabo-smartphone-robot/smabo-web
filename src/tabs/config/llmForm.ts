@@ -1,12 +1,13 @@
-// The LLM settings as they are typed, before "Save": what is missing or wrong
+// The LLM and speech recognition settings as they are typed, before "Save": what is missing or wrong
 // in each section, and the patch to send (checked again by the hub).
 import type { LlmConfig, LlmPatch } from '../../ws/llm';
+import type { SpeechConfig, SpeechPatch } from '../../ws/speech';
 
 export interface LlmForm {
   kind: LlmConfig['kind']; url: string; model: string; api_key: string;
 }
-export interface SttForm {
-  stt: LlmConfig['stt']; stt_url: string; stt_model: string; stt_api_key: string;
+export interface SpeechForm {
+  source: SpeechConfig['source']; url: string; model: string; api_key: string;
 }
 export interface TalkForm {
   language: LlmConfig['language']; system_prompt: string; thinking_expression: string;
@@ -17,8 +18,8 @@ export interface TalkForm {
 export type Errors = Record<string, string>;
 
 export const llmForm = (c: LlmConfig): LlmForm => ({ kind: c.kind, url: c.url, model: c.model, api_key: '' });
-export const sttForm = (c: LlmConfig): SttForm =>
-  ({ stt: c.stt, stt_url: c.stt_url, stt_model: c.stt_model, stt_api_key: '' });
+export const speechForm = (c: SpeechConfig): SpeechForm =>
+  ({ source: c.source, url: c.url, model: c.model, api_key: '' });
 export const talkForm = (c: LlmConfig): TalkForm => ({
   language: c.language, system_prompt: c.system_prompt, thinking_expression: c.thinking_expression,
   max_steps: String(c.max_steps), timeout_s: String(c.timeout_s),
@@ -35,8 +36,8 @@ const llmUrl = (f: { kind: LlmConfig['kind']; url: string }) =>
 /** The saved key is dropped when the address moves to another server (the hub never sends it there). */
 export const llmKeyDropped = (f: LlmForm, c: LlmConfig) =>
   c.api_key_set && !f.api_key.trim() && origin(llmUrl(f)) !== origin(llmUrl(c));
-export const sttKeyDropped = (f: SttForm, c: LlmConfig) =>
-  c.stt_api_key_set && f.stt === 'api' && !f.stt_api_key.trim() && origin(f.stt_url.trim()) !== origin(c.stt_url);
+export const speechKeyDropped = (f: SpeechForm, c: SpeechConfig) =>
+  c.api_key_set && f.source === 'api' && !f.api_key.trim() && origin(f.url.trim()) !== origin(c.url);
 
 const urlError = (url: string): string | null => {
   if (!/^https?:\/\//.test(url)) return NOT_URL;
@@ -53,11 +54,11 @@ export function llmErrors(f: LlmForm, c: LlmConfig): Errors {
   return e;
 }
 
-export function sttErrors(f: SttForm): Errors {
-  if (f.stt !== 'api') return {};
-  const url = f.stt_url.trim();
+export function speechErrors(f: SpeechForm): Errors {
+  if (f.source !== 'api') return {};
+  const url = f.url.trim();
   const u = url ? urlError(url) : REQUIRED;
-  return u ? { stt_url: u } : {};
+  return u ? { url: u } : {};
 }
 
 export const TALK_RANGES = {
@@ -80,9 +81,9 @@ export const llmPatch = (f: LlmForm): LlmPatch => ({
   kind: f.kind, url: f.url.trim(), model: f.model.trim(),
   ...(f.api_key.trim() ? { api_key: f.api_key.trim() } : {}),
 });
-export const sttPatch = (f: SttForm): LlmPatch => (f.stt !== 'api' ? { stt: f.stt } : {
-  stt: f.stt, stt_url: f.stt_url.trim(), stt_model: f.stt_model.trim(),
-  ...(f.stt_api_key.trim() ? { stt_api_key: f.stt_api_key.trim() } : {}),
+export const speechPatch = (f: SpeechForm): SpeechPatch => (f.source !== 'api' ? { source: f.source } : {
+  source: f.source, url: f.url.trim(), model: f.model.trim(),
+  ...(f.api_key.trim() ? { api_key: f.api_key.trim() } : {}),
 });
 export const talkPatch = (f: TalkForm): LlmPatch => ({
   language: f.language, system_prompt: f.system_prompt, thinking_expression: f.thinking_expression.trim(),
