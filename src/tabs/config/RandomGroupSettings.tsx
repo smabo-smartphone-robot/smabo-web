@@ -1,12 +1,14 @@
 import React from 'react';
-import { arr, n, s, InlineNum, SectionHeader } from './fields';
+import { arr, s, SectionHeader } from './fields';
+import { DraftNum } from './EspDraft';
 import { tr } from '../../i18n';
 
 // ── RandomGroupSettings ──────────────────────────────────────
 
-export function RandomGroupSettings({ rgroups, patch }: {
+export function RandomGroupSettings({ rgroups, patch, errorAt }: {
   rgroups: Record<string, unknown>[];
   patch: (v: Record<string, unknown>) => void;
+  errorAt: (path: string) => string | undefined;
 }) {
   if (rgroups.length === 0) return null;
 
@@ -56,8 +58,11 @@ export function RandomGroupSettings({ rgroups, patch }: {
           <tbody>
             {rgroups.map(g => {
               const gn  = s(g['name']);
-              const iv  = arr<number>(g['interval']);
+              const iv  = arr<unknown>(g['interval']);
               const jts = arr<string>(g['joints']);
+              const num = (f: string, value: unknown, def: number, to: (v: number | string) => Record<string, unknown>) => (
+                <DraftNum value={value} def={def} w="100%" label={`${gn} ${f}`}
+                  err={errorAt(`servos.random_groups.${gn}.${f}`)} onChange={v => updGroup(gn, to(v))} />);
               return (
                 <tr key={gn}>
                   <td style={{ ...td, paddingLeft: 0, fontSize: '.76rem', color: 'var(--orange)',
@@ -65,13 +70,13 @@ export function RandomGroupSettings({ rgroups, patch }: {
                   <td style={{ ...td, fontSize: '.68rem', color: 'var(--muted)', whiteSpace: 'nowrap' }}>
                     {jts.length > 0 ? jts.join(', ') : '—'}
                   </td>
-                  <td style={td}><InlineNum value={n(iv[0], 1)}                  w="100%" onChange={v => updGroup(gn, { interval: [v, n(iv[1], 3)] })} /></td>
-                  <td style={td}><InlineNum value={n(iv[1], 3)}                  w="100%" onChange={v => updGroup(gn, { interval: [n(iv[0], 1), v] })} /></td>
-                  <td style={td}><InlineNum value={n(g['saccade_prob'],   0.18)} w="100%" onChange={v => updGroup(gn, { saccade_prob: v })} /></td>
-                  <td style={td}><InlineNum value={n(g['drift'],          0.07)} w="100%" onChange={v => updGroup(gn, { drift: v })} /></td>
-                  <td style={td}><InlineNum value={n(g['center_pull'],    0.12)} w="100%" onChange={v => updGroup(gn, { center_pull: v })} /></td>
-                  <td style={td}><InlineNum value={n(g['drift_speed'],    0.40)} w="100%" onChange={v => updGroup(gn, { drift_speed: v })} /></td>
-                  <td style={td}><InlineNum value={n(g['long_pause_prob'],0.22)} w="100%" onChange={v => updGroup(gn, { long_pause_prob: v })} /></td>
+                  <td style={td}>{num('interval min', iv[0], 1, v => ({ interval: [v, iv[1] ?? 3] }))}</td>
+                  <td style={td}>{num('interval max', iv[1], 3, v => ({ interval: [iv[0] ?? 1, v] }))}</td>
+                  <td style={td}>{num('saccade_prob', g['saccade_prob'], 0.18, v => ({ saccade_prob: v }))}</td>
+                  <td style={td}>{num('drift', g['drift'], 0.07, v => ({ drift: v }))}</td>
+                  <td style={td}>{num('center_pull', g['center_pull'], 0.12, v => ({ center_pull: v }))}</td>
+                  <td style={td}>{num('drift_speed', g['drift_speed'], 0.40, v => ({ drift_speed: v }))}</td>
+                  <td style={td}>{num('long_pause_prob', g['long_pause_prob'], 0.22, v => ({ long_pause_prob: v }))}</td>
                   <td style={{ ...td, paddingLeft: 4 }}>
                     <button
                       style={{ fontSize: '.65rem', padding: '0 4px', lineHeight: '18px',

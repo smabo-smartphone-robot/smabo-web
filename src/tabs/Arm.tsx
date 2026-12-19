@@ -1,18 +1,10 @@
 import { useState, useRef, useCallback } from 'react';
-import { selectViaServer, useServer } from '../store/useServer';
+import { selectViaServer, useJoints, useServer } from '../store/useServer';
+import { fromShown, toShown, unit, type Joint } from '../store/joints';
 import { server } from '../ws/server';
 import { ControlBar, useControlLocked } from '../components/ControlBar';
 import { useDragOrder } from '../hooks/useDragOrder';
 import { tr } from '../i18n';
-
-interface ServoSpec {
-  init_angle?: number;
-  min_angle?: number;
-  max_angle?: number;
-  enabled?: boolean;
-  last_angle?: number;
-  [key: string]: unknown;
-}
 
 function rec(v: unknown): Record<string, unknown> {
   return (v && typeof v === 'object' && !Array.isArray(v)) ? v as Record<string, unknown> : {};
@@ -20,18 +12,20 @@ function rec(v: unknown): Record<string, unknown> {
 
 interface ServoEntry {
   name: string;
-  spec: ServoSpec;
+  joint: Joint;
+  /** Moved by the ESP32's random motion, in this group. */
   inGroup: string | null;
+  /** One of the ESP32's servos: its settings turn it on and off. */
+  onEsp32: boolean;
 }
 
 function saveAngles(next: Record<string, number>): void {
   try { localStorage.setItem('smabo-arm-angles', JSON.stringify(next)); } catch { /* ignore */ }
 }
 
-function getAllServos(config: Record<string, unknown> | null): ServoEntry[] {
-  if (!config) return [];
-  const svCfg = rec(config['servos']);
-  const joints = rec(svCfg['joints']);
+function getAllServos(joints: Joint[], esp32Config: Record<string, unknown> | null): ServoEntry[] {
+  const svCfg = rec(rec(esp32Config)['servos']);
+  const servos = rec(svCfg['joints']);
   const groupMap = new Map<string, string>();
   const rg = svCfg['random_groups'];
   if (Array.isArray(rg)) {
@@ -46,10 +40,11 @@ function getAllServos(config: Record<string, unknown> | null): ServoEntry[] {
       }
     }
   }
-  return Object.entries(joints).map(([name, v]) => ({
-    name,
-    spec: v as ServoSpec,
-    inGroup: groupMap.get(name) ?? null,
+  return joints.map(joint => ({
+    name: joint.name,
+    joint,
+    inGroup: groupMap.get(joint.name) ?? null,
+    onEsp32: joint.name in servos,
   }));
 }
 
@@ -60,7 +55,8 @@ export function Arm() {
   const esp32Connected = useServer(s => s.esp32Connected);
   const setServoEnabled = useServer(s => s.setServoEnabled);
   const visionConfig   = useServer(s => s.visionConfig);
-  const allServos = getAllServos(esp32Config);
+  const joints         = useJoints();
+  const allServos = getAllServos(joints ?? [], esp32Config);
 
   const serverOk = serverStatus === 'connected';
   // esp32Connected===null は未確認（接続直後）→ 楽観的に操作可能とする
@@ -81,24 +77,23 @@ export function Arm() {
   });
   const debounceRefs = useRef<Record<string, ReturnType<typeof setTimeout>>>();
 
-  const getAngle = (name: string, spec: ServoSpec): number => {
-    if (angles[name] !== undefined) return angles[name];
-    const la = spec.last_angle;
-    return typeof la === 'number' ? la : (spec.init_angle ?? 0);
-  };
+  // Angles on this screen are in degrees (a joint that slides: mm)
+  const homeOf = (j: Joint): number => toShown(j, j.home ?? 0);
+  const getAngle = (j: Joint): number => angles[j.name] ?? toShown(j, j.last ?? j.home ?? 0);
 
-  const sendCmd = useCallback((names: string[], degs: number[], sec: number) => {
+  const sendCmd = useCallback((moved: Joint[], shown: number[], sec: number) => {
     server.publish('/servo/command', {
-      joint_names: names,
+      joint_names: moved.map(j => j.name),
       points: [{
-        positions: degs.map(d => d * Math.PI / 180),
+        positions: moved.map((j, i) => fromShown(j, shown[i])),
         velocities: [],
         time_from_start: { sec, nanosec: 0 },
       }],
     });
   }, []);
 
-  const handleChange = (name: string, val: number) => {
+  const handleChange = (joint: Joint, val: number) => {
+    const { name } = joint;
     setAngles(prev => {
       const next = { ...prev, [name]: val };
       saveAngles(next);
@@ -106,32 +101,31 @@ export function Arm() {
     });
     const refs = (debounceRefs.current ??= {});
     clearTimeout(refs[name]);
-    refs[name] = setTimeout(() => sendCmd([name], [val], 0), 30);
+    refs[name] = setTimeout(() => sendCmd([joint], [val], 0), 30);
   };
 
   const handleHome = () => {
-    const manual = allServos.filter(s => s.spec.enabled !== false && s.inGroup === null);
-    const names = manual.map(s => s.name);
-    const degs  = manual.map(s => s.spec.init_angle ?? 0);
-    const next  = Object.fromEntries(names.map((n, i) => [n, degs[i]]));
+    const manual = allServos.filter(s => s.joint.enabled && s.inGroup === null).map(s => s.joint);
+    const homes = manual.map(homeOf);
+    const next  = Object.fromEntries(manual.map((j, i) => [j.name, homes[i]]));
     setAngles(next);
     saveAngles(next);
-    if (names.length > 0) sendCmd(names, degs, 1);
+    if (manual.length > 0) sendCmd(manual, homes, 1);
   };
 
-  const handleHomeOne = useCallback((name: string, initAngle: number) => {
+  const handleHomeOne = useCallback((joint: Joint, initAngle: number) => {
     setAngles(prev => {
-      const next = { ...prev, [name]: initAngle };
+      const next = { ...prev, [joint.name]: initAngle };
       saveAngles(next);
       return next;
     });
-    sendCmd([name], [initAngle], 0);
+    sendCmd([joint], [initAngle], 0);
   }, [sendCmd]);
 
   const names = allServos.map(s => s.name);
   const sorted = sort(names).map(n => allServos.find(s => s.name === n)!);
 
-  const hasManual = allServos.some(s => s.spec.enabled !== false && s.inGroup === null);
+  const hasManual = allServos.some(s => s.joint.enabled && s.inGroup === null);
 
   return (
     <div className="arm-layout">
@@ -157,24 +151,25 @@ export function Arm() {
 
       {allServos.length === 0 ? (
         <div className="no-data">
-          {esp32Config === null
+          {joints === null
             ? (viaServer ? tr('Config not received (is the ESP32 connected to smabo-app?)') : tr('Config not received (set the ESP32 host in the header)'))
             : tr('No servos configured.')}
         </div>
       ) : (
         <div className={`arm-servos${connected ? '' : ' arm-servos--disconnected'}`}>
-          {sorted.map(({ name, spec, inGroup }) => {
-            const enabled = spec.enabled !== false;
-            const min = spec.min_angle ?? -90;
-            const max = spec.max_angle ?? 90;
-            const initAngle = spec.init_angle ?? 0;
-            const val = getAngle(name, spec);
+          {sorted.map(({ name, joint, inGroup, onEsp32 }) => {
+            const { enabled } = joint;
+            const min = toShown(joint, joint.min);
+            const max = toShown(joint, joint.max);
+            const initAngle = homeOf(joint);
+            const val = getAngle(joint);
+            const u = unit(joint);
             return (
               <div key={name} className={`servo-card${enabled ? '' : ' servo-card--free'}`} {...dropProps(name, names)}>
                 <div className="servo-name">
                   <span className="drag-handle" {...handleProps(name)}>⠿</span>
                   <span style={{ flex: 1 }}>{name}</span>
-                  <button
+                  {onEsp32 && <button
                     style={{
                       fontSize: '.72rem',
                       padding: '2px 8px',
@@ -189,7 +184,7 @@ export function Arm() {
                     onClick={() => setServoEnabled(name, !enabled)}
                   >
                     {enabled ? tr('Enabled') : tr('Free')}
-                  </button>
+                  </button>}
                 </div>
 
                 {enabled ? (
@@ -204,24 +199,24 @@ export function Arm() {
                           type="range"
                           min={min} max={max} step={1} value={val}
                           disabled={!canMove || visionServoActive}
-                          onChange={e => handleChange(name, Number(e.target.value))}
+                          onChange={e => handleChange(joint, Number(e.target.value))}
                         />
-                        <span className="servo-val">{val.toFixed(0)}°</span>
+                        <span className="servo-val">{val.toFixed(0)}{u}</span>
                         <button
                           style={{ fontSize: '.68rem', padding: '1px 6px', flexShrink: 0 }}
                           disabled={!canMove || visionServoActive}
-                          onClick={() => handleHomeOne(name, initAngle)}
+                          onClick={() => handleHomeOne(joint, initAngle)}
                         >{tr('Home')}</button>
                       </div>
                       <div style={{ fontSize: '.72rem', color: 'var(--dim)', marginTop: 6 }}>
-                        {min}° ~ {max}{tr('° init:')} {initAngle}°
+                        {min}{u} ~ {max}{tr('° init:').replace('°', u)} {initAngle}{u}
                       </div>
                     </>
                   )
                 ) : (
                   <div style={{ fontSize: '.72rem', color: 'var(--muted)', marginTop: 4 }}>
-                    {spec.last_angle !== undefined
-                      ? tr('last: {angle}°', { angle: Number(spec.last_angle).toFixed(1) })
+                    {joint.last !== undefined
+                      ? tr('last: {angle}°', { angle: toShown(joint, joint.last).toFixed(1) }).replace('°', unit(joint))
                       : tr('last: —')}
                   </div>
                 )}

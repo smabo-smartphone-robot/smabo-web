@@ -7,11 +7,13 @@ import { esp32, phone } from '../ws/esp32';
 import * as webrtc from '../rtc/webrtc';
 import type {
   ConnStatus, Detection2DArrayMsg, GpsMsg, ImuMsg, OdomMsg, RosbridgeMsg, StringMsg, VisionConfigMsg,
-  LaserScanMsg, WheelVelMsg,
+  LaserScanMsg, RangeMsg, WheelVelMsg,
 } from '../ws/types';
-import { addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, scanFromMsg } from './convert';
+import { addRange, addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, parseWheelRadius, scanFromMsg } from './convert';
+import { parseJoints } from './joints';
 import type { ServerStore } from './useServer';
 import { parseExts } from './exts';
+import { parseLlmReply } from '../ws/llm';
 import { PROTOCOL_VERSION, WEB_VERSION } from '../version';
 import { tr } from '../i18n';
 
@@ -20,6 +22,7 @@ type Get = StoreApi<ServerStore>['getState'];
 
 const TRAIL_MAX = 2000;
 const RECOGNIZED_MAX = 50;
+const LLM_REPLIES_MAX = 30;
 const COMMAND_RESULTS_MAX = 20;
 
 // High-frequency topics with large payloads are excluded from the log, which
@@ -72,9 +75,9 @@ export function registerServerHandlers(set: Set, get: Get): void {
         break;
       }
       case '/wheel_vel': {
-        // the ESP32's wheel speeds; revolutions use the wheel radius from its config
+        // revolutions use the wheel radius the server tells (/base); an older server: the ESP32's settings
         const dc = (get().esp32Config?.['dc'] ?? {}) as Record<string, unknown>;
-        const radius = typeof dc['wheel_radius'] === 'number' ? dc['wheel_radius'] : 0.03;
+        const radius = get().wheelRadius ?? (typeof dc['wheel_radius'] === 'number' ? dc['wheel_radius'] : 0.03);
         set(s => ({ wheel: addWheelVel(s.wheel, raw as WheelVelMsg, radius) }));
         break;
       }
@@ -83,6 +86,9 @@ export function registerServerHandlers(set: Set, get: Get): void {
         set(s => ({ scan: scanFromMsg(raw as LaserScanMsg, (s.scan?.count ?? 0) + 1) }));
         break;
       }
+      case '/range':
+        set(s => ({ ranges: addRange(s.ranges, raw as RangeMsg) }));
+        break;
       case '/pong': {
         // ESP32 の ping エコー。token が一致したら往復時間(RTT)を確定する。
         const p = pendingPing.current;
@@ -111,6 +117,11 @@ export function registerServerHandlers(set: Set, get: Get): void {
         if (typeof text === 'string' && text) {
           set(s => ({ recognized: [{ text, t: Date.now() }, ...s.recognized].slice(0, RECOGNIZED_MAX) }));
         }
+        break;
+      }
+      case '/llm/reply': {
+        const r = parseLlmReply((raw as StringMsg)?.data);
+        if (r) set(s => ({ llmReplies: [{ ...r, t: Date.now() }, ...s.llmReplies].slice(0, LLM_REPLIES_MAX) }));
         break;
       }
       case '/imu/data':
@@ -154,6 +165,14 @@ export function registerServerHandlers(set: Set, get: Get): void {
         // ESP32 の設定が変わった（別の画面・smabo-sim のモデル切替など）→ REST で読み直す
         get().refreshConfigQuietly();
         break;
+      case '/base':
+        set({ wheelRadius: parseWheelRadius((raw as StringMsg)?.data) });
+        break;
+      case '/joints': {
+        const joints = parseJoints((raw as StringMsg)?.data);
+        if (joints) set({ joints });
+        break;
+      }
       case '/phone/config_url': {
         // スマホ（smabo-app / smabo-sim）が知らせる設定 REST API の場所
         const url = (raw as StringMsg)?.data;
@@ -303,7 +322,7 @@ export function registerServerHandlers(set: Set, get: Get): void {
       wasConnected = false;
       // Server が切れたら ESP32 状態も不明に戻す。再接続時のスナップショットで確定する。
       cancelEsp32Disconnect();
-      set({ previewOn: false, webrtcStream: null, esp32Connected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {} });
+      set({ previewOn: false, webrtcStream: null, esp32Connected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {}, joints: null, wheelRadius: null });
     } else if (s === 'error') {
       if (wasConnected) get().addToast(tr('Connection error'), 'err');
     }

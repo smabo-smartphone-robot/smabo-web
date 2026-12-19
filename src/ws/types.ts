@@ -28,6 +28,13 @@ export interface LaserScanMsg {
   ranges: number[];
 }
 
+/** One distance sensor; header.frame_id is its name. */
+export interface RangeMsg {
+  header?: { frame_id?: string };
+  max_range?: number;
+  range: number;
+}
+
 export interface ImuMsg {
   orientation: Quat;
   angular_velocity: Vec3;

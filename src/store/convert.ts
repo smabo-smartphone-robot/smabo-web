@@ -1,5 +1,5 @@
 // Pure helpers: ROS message → the shapes the store keeps, and config merging.
-import type { GpsMsg, ImuMsg, LaserScanMsg, OdomMsg, Quat, WheelVelMsg } from '../ws/types';
+import type { GpsMsg, ImuMsg, LaserScanMsg, RangeMsg, OdomMsg, Quat, WheelVelMsg } from '../ws/types';
 
 /** Quaternion → roll / pitch / yaw in degrees. */
 export function toEuler(q: Quat) {
@@ -27,10 +27,18 @@ export function deepMerge(
 }
 
 export interface OdomState { vx: number; wz: number; x: number; y: number; th: number }
+/** The wheels' radius (m) in /base (std_msgs/String, JSON), or null: no wheels to count. */
+export function parseWheelRadius(data: unknown): number | null {
+  try {
+    const r = (JSON.parse(String(data)) as { wheels?: { radius?: unknown } } | null)?.wheels?.radius;
+    return typeof r === 'number' && r > 0 ? r : null;
+  } catch { return null; }
+}
+
 /** Each wheel's speed (m/s) and the revolutions counted since the last reset (signed). */
 export interface WheelState { left: number; right: number; revLeft: number; revRight: number }
 
-/** Add one /wheel_vel to the running wheel state; `radius` is dc.wheel_radius (m). */
+/** Add one /wheel_vel to the running wheel state; `radius` is the wheels' (m). */
 export function addWheelVel(prev: WheelState | null, m: WheelVelMsg, radius: number): WheelState {
   const left = Number(m.left) || 0, right = Number(m.right) || 0, dt = Number(m.dt) || 0;
   const turn = radius > 0 ? 2 * Math.PI * radius : 0;
@@ -99,4 +107,15 @@ export function scanFromMsg(msg: LaserScanMsg, count = 0): ScanState {
     if (r > rangeMax) rangeMax = r;
   });
   return { points, frameId: msg.header?.frame_id ?? 'laser', rangeMax, count };
+}
+
+/** What the distance sensors read (m; null: nothing in reach), by name. */
+export type Ranges = Record<string, number | null>;
+
+/** `ranges` with one /range message in it; a malformed one changes nothing. */
+export function addRange(ranges: Ranges, msg: RangeMsg): Ranges {
+  const name = msg?.header?.frame_id;
+  if (!name || typeof msg.range !== 'number' || !Number.isFinite(msg.range)) return ranges;
+  const nothing = typeof msg.max_range === 'number' && msg.max_range > 0 && msg.range >= msg.max_range;
+  return { ...ranges, [name]: nothing ? null : msg.range };
 }

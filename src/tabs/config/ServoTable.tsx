@@ -1,15 +1,19 @@
 import React from 'react';
-import { arr, b, n, rec, s, InlineNum } from './fields';
+import { arr, b, rec, s } from './fields';
+import { DraftNum } from './EspDraft';
 import { tr } from '../../i18n';
 
 // ── ServoTable ────────────────────────────────────────────────
 // Inline-editable table: one row per servo, all fields always visible.
+// Edits go to the section's draft (its Save button sends them); only turning a
+// servo on or off, its order, and adding or deleting one take effect at once.
 
-export function ServoTable({ joints, rgroups, sorted, patch, removeConfig, setServoEnabled, handleProps, dropProps }: {
+export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConfig, setServoEnabled, handleProps, dropProps }: {
   joints: Record<string, unknown>;
   rgroups: Record<string, unknown>[];
   sorted: string[];
   patch: (v: Record<string, unknown>) => void;
+  errorAt: (path: string) => string | undefined;
   removeConfig: (v: Record<string, unknown>) => void;
   setServoEnabled: (name: string, enabled: boolean) => void;
   handleProps: (name: string) => Record<string, unknown>;
@@ -83,6 +87,9 @@ export function ServoTable({ joints, rgroups, sorted, patch, removeConfig, setSe
             const enabled = j['enabled'] !== false;
             const inGroup = rgroups.find(g => arr<string>(g['joints']).includes(name));
             const jp = (f: string, v: unknown) => patch({ servos: { joints: { [name]: { [f]: v } } } });
+            const num = (f: string, def: number, isInt?: boolean) => (
+              <DraftNum value={j[f]} def={def} isInt={isInt} w="100%" label={`${name} ${f}`}
+                err={errorAt(`servos.joints.${name}.${f}`)} onChange={v => jp(f, v)} />);
             return (
               <tr key={name} {...dropProps(name, allNames)}>
                 <td style={{ ...td, padding: '2px 6px 2px 0', cursor: 'grab', color: 'var(--muted)' }}
@@ -95,13 +102,13 @@ export function ServoTable({ joints, rgroups, sorted, patch, removeConfig, setSe
                              maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {name}
                 </td>
-                <td style={td}><InlineNum value={n(j['channel'])}        isInt w="100%" onChange={v => jp('channel',    v)} /></td>
-                <td style={td}><InlineNum value={n(j['min_angle'],  -90)}       w="100%" onChange={v => jp('min_angle',  v)} /></td>
-                <td style={td}><InlineNum value={n(j['max_angle'],   90)}       w="100%" onChange={v => jp('max_angle',  v)} /></td>
-                <td style={td}><InlineNum value={n(j['init_angle'])}            w="100%" onChange={v => jp('init_angle', v)} /></td>
-                <td style={td}><InlineNum value={n(j['max_speed'],   90)}       w="100%" onChange={v => jp('max_speed',  v)} /></td>
-                <td style={td}><InlineNum value={n(j['min_us'],     500)} isInt w="100%" onChange={v => jp('min_us',     v)} /></td>
-                <td style={td}><InlineNum value={n(j['max_us'],    2500)} isInt w="100%" onChange={v => jp('max_us',     v)} /></td>
+                <td style={td}>{num('channel', 0, true)}</td>
+                <td style={td}>{num('min_angle', -90)}</td>
+                <td style={td}>{num('max_angle', 90)}</td>
+                <td style={td}>{num('init_angle', 0)}</td>
+                <td style={td}>{num('max_speed', 90)}</td>
+                <td style={td}>{num('min_us', 500, true)}</td>
+                <td style={td}>{num('max_us', 2500, true)}</td>
                 <td style={{ ...td, textAlign: 'center' }}>
                   <input type="checkbox" checked={b(j['invert'])}
                     onChange={e => jp('invert', e.target.checked)} />

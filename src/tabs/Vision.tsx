@@ -1,5 +1,5 @@
 import { useRef, useEffect } from 'react';
-import { useServer } from '../store/useServer';
+import { useJoints, useServer } from '../store/useServer';
 import { tr } from '../i18n';
 
 const MODES = ['off', 'aruco', 'color', 'face', 'qr'] as const;
@@ -32,12 +32,8 @@ export function Vision() {
   const webrtcStream = useServer(s => s.webrtcStream);
   const previewOn    = useServer(s => s.previewOn);
   const setPreview   = useServer(s => s.setPreview);
-  const esp32Config  = useServer(s => s.esp32Config);
 
-  const jointNames: string[] = Object.keys(
-    (esp32Config as Record<string, unknown> & { servos?: { joints?: Record<string, unknown> } })
-      ?.servos?.joints ?? {}
-  );
+  const jointNames: string[] = (useJoints() ?? []).map(j => j.name);
 
   const videoRef = useRef<HTMLVideoElement>(null);
 

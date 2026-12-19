@@ -21,7 +21,7 @@ function ImuBar({ value, max }: { value: number; max: number }) {
   );
 }
 
-const SENSOR_KEYS = ['imu', 'gps', 'camera', 'scan'] as const;
+const SENSOR_KEYS = ['imu', 'gps', 'camera', 'scan', 'range'] as const;
 type SK = (typeof SENSOR_KEYS)[number];
 
 export type SensorSection = SK;
@@ -31,6 +31,7 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
   const imu          = useServer(s => s.imu);
   const gps          = useServer(s => s.gps);
   const scan         = useServer(s => s.scan);
+  const ranges       = useServer(s => s.ranges);
   const status       = useServer(s => s.status);
   const webrtcStream = useServer(s => s.webrtcStream);
   const previewOn    = useServer(s => s.previewOn);
@@ -43,7 +44,8 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
   }, [webrtcStream]);
 
   const fmt = (v: number, d = 2) => v.toFixed(d);
-  const sorted = (sort(SENSOR_KEYS) as SK[]).filter(k => !sections || sections.includes(k));
+  const sorted = (sort(SENSOR_KEYS) as SK[]).filter(k => !sections || sections.includes(k))
+    .filter(k => k !== 'range' || Object.keys(ranges).length > 0);   // only on a robot that has such sensors
 
   function renderCard(k: SK) {
     const drop = dropProps(k, SENSOR_KEYS);
@@ -155,6 +157,22 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
         ) : (
           <div className="no-data">{tr('No data')}</div>
         )}
+      </div>
+    );
+
+    if (k === 'range') return (
+      <div key="range" className="sensor-card" {...drop}>
+        <div className="sensor-header">
+          <span className="drag-handle" {...hdl}>⠿</span>
+          <span className="sensor-title">{tr('Distance sensors /range')}</span>
+          <div className="live-dot live" />
+        </div>
+        {Object.entries(ranges).map(([name, r]) => (
+          <div key={name} className="gps-row">
+            <span className="gps-label">{name}</span>
+            <span className="gps-val">{r === null ? tr('Nothing in reach') : `${r.toFixed(2)} m`}</span>
+          </div>
+        ))}
       </div>
     );
 

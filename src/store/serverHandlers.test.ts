@@ -35,7 +35,7 @@ function makeStore() {
     refreshPhoneConfig: vi.fn(),
   };
   const state: Record<string, unknown> = {
-    trail: [], recognized: [], protocolWarnings: {}, esp32Connected: null,
+    trail: [], recognized: [], llmReplies: [], protocolWarnings: {}, esp32Connected: null,
     esp32Host: '', phoneHost: '', ...actions,
   };
   const get = () => state as never;
@@ -53,6 +53,17 @@ const str = (data: string) => ({ data });
 let store: ReturnType<typeof makeStore>;
 beforeEach(() => { vi.useFakeTimers(); store = makeStore(); });
 afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
+
+describe('/joints', () => {
+  it('keeps the joints until the server is gone', () => {
+    publish('/joints', str(JSON.stringify({ on: true, joints: [{ name: 'neck', type: 'revolute', min: -1, max: 1, enabled: true }] })));
+    expect((store.state.joints as { name: string }[]).map(j => j.name)).toEqual(['neck']);
+    publish('/joints', str('{'));
+    expect(store.state.joints).toHaveLength(1);
+    hooks.status!('disconnected');
+    expect(store.state.joints).toBeNull();
+  });
+});
 
 describe('/server/info', () => {
   it('stores the server info and warns only when the protocol differs', () => {
@@ -192,6 +203,15 @@ describe('topics', () => {
     expect(store.state.trail).toEqual([{ x: 1, y: 2 }, { x: 1, y: 2 }]);
   });
 
+  it('/wheel_vel counts with the wheel radius of /base before that of the ESP32 settings', () => {
+    store.state.esp32Config = { dc: { wheel_radius: 1 } };
+    publish('/base', str(JSON.stringify({ on: true, measured: true, wheels: { radius: 0.5 / Math.PI } })));   // 1 m per revolution
+    publish('/wheel_vel', { left: 1, right: -2, dt: 0.5 });
+    expect(store.state.wheel).toEqual({ left: 1, right: -2, revLeft: 0.5, revRight: -1 });
+    publish('/base', str('{'));
+    expect(store.state.wheelRadius).toBeNull();
+  });
+
   it('/wheel_vel counts the revolutions of each wheel with the ESP32 wheel radius', () => {
     store.state.esp32Config = { dc: { wheel_radius: 0.5 / Math.PI } };   // 1 m per revolution
     publish('/wheel_vel', { left: 1, right: -2, dt: 0.5 });
@@ -216,3 +236,13 @@ describe('connection status', () => {
   });
 });
 
+
+describe('/llm/reply', () => {
+  it('keeps the conversation host\'s answers, newest first', () => {
+    publish('/llm/reply', str(JSON.stringify({ input: 'a', via: 'speech', text: 'A', ok: true })));
+    publish('/llm/reply', str(JSON.stringify({ input: 'b', via: 'text', text: 'B', ok: true })));
+    publish('/llm/reply', str('broken'));
+    const replies = store.state.llmReplies as { input: string; text: string }[];
+    expect(replies.map(r => [r.input, r.text])).toEqual([['b', 'B'], ['a', 'A']]);
+  });
+});
