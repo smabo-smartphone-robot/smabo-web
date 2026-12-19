@@ -2,6 +2,11 @@
 
 *[English](./README_en.md) / 日本語*
 
+<p align="center">
+  <img src="docs/images/overview_ja.webp" alt="顔・走行・センサーのタブを並べた画面" width="880"><br>
+  <b>ブラウザで、smabo を走らせ、表情を変え、センサーを見る</b>
+</p>
+
 > **smabo（スマボ）** は、手のひらサイズのスマホロボット（スマートフォンロボット）です。手持ちのスマホが顔とセンサーになり、工具なしでブロックのように組み立てられます。
 > このリポジトリは smabo の操作・可視化用 web アプリ（React）です。使い方は [製作ガイド](https://smabo-smartphone-robot.github.io/guides/smabo-web/)、ほかのリポジトリは [smabo-smartphone-robot](https://github.com/smabo-smartphone-robot) を見てください。
 >
@@ -10,9 +15,24 @@
 smabo ロボットの操作・可視化用 web フロントエンド。
 
 スマホのアプリ **smabo-app** の中で動くサーバーに WebSocket クライアントとして接続し、
-走行・サーボ操作・センサ可視化・画像処理の設定・ナビゲーション・動作計画を行います。
+走行・サーボ操作・センサ可視化・画像処理の設定を行います。
 ESP32 とスマホの設定変更は、サーバーを通して各機器の REST へ送ります。
-smabo-web は smabo-app に同梱されていて、スマホ（`http://smabo-app.local:9090/`）から開けます。
+
+**smabo-web は smabo-app に同梱されていて、スマホから配信されます。** 使うだけなら、このリポジトリのダウンロードも、
+PC でのサーバーの起動も要りません（[開き方](#開き方)）。手元で起動するのは、smabo-web を変更するときなどのオプションです
+（[手元で起動する](#手元で起動するオプション)）。
+
+## 動いている様子
+
+| **走行** | **サーボ** |
+|---|---|
+| ![走行](docs/images/drive.gif)<br/>ジョイスティックで走らせる | ![サーボ](docs/images/servo.gif)<br/>スライダーでアームを動かす |
+| **顔** | **LLM** |
+| ![顔](docs/images/face.gif)<br/>表情を選ぶ、文章を話させる | ![LLM](docs/images/llm_ja.gif)<br/>文字で頼むと、ロボットが動いて答える |
+
+右側は [smabo-sim](https://github.com/smabo-smartphone-robot/smabo-sim) です。LLM の返事は、撮影用に決めておいたものです。
+
+## 全体の中での位置
 
 ```mermaid
 flowchart LR
@@ -32,50 +52,17 @@ flowchart LR
 
 **スタック:** React 18 / TypeScript / Vite 6
 
-## 動いている様子
+## 開き方
 
-![顔・走行・センサーのタブを並べた画面](docs/images/overview_ja.webp)
+1. スマホで smabo-app を起動します
+2. 同じ Wi-Fi につないだ PC やスマホのブラウザで `http://smabo-app.local:9090/` を開きます
 
-| **走行** | **サーボ** |
-|---|---|
-| ![走行](docs/images/drive.gif)<br/>ジョイスティックで走らせる | ![サーボ](docs/images/servo.gif)<br/>スライダーでアームを動かす |
-| **顔** | **LLM** |
-| ![顔](docs/images/face.gif)<br/>表情を選ぶ、文章を話させる | ![LLM](docs/images/llm_ja.gif)<br/>文字で頼むと、ロボットが動いて答える |
-
-右側は [smabo-sim](https://github.com/smabo-smartphone-robot/smabo-sim) です。LLM の返事は、撮影用に決めておいたものです。
-
-## セットアップ
-
-```bash
-npm install
-```
-
-## 起動
-
-| コマンド | 用途 |
-|----------|------|
-| `npm run dev` | 開発サーバ（ホットリロード付き、デフォルト http://localhost:5173） |
-| `npm run build` | 本番ビルド → `dist/` |
-| `npm run preview` | ビルド結果をローカルで確認 |
-
-### デプロイ
-
-`npm run build` で生成された `dist/` を任意の静的ホスティングに置くだけです。
-
-> **HTTP で配信してください。** smabo-web はサーバー（`ws://`）に直接つなぎます。HTTPS のページからは、
-> ブラウザがこの接続を止めるため動きません（GitHub Pages などの HTTPS ホスティングも同じです）。
-> ふだんは smabo-app が配る画面（`http://<スマホ>:9090/`）を使ってください。
-
-```bash
-# 手元で確認する場合
-npm run preview
-# または
-python -m http.server --directory dist
-```
+名前で開けないときは、スマホの IP アドレスで `http://<スマホ>:9090/` を開いてください。
+配信されるのは、smabo-app に同梱された版の smabo-web です（版は smabo-app の `web.lock` にあります）。
 
 ## 接続
 
-ヘッダーに接続先を入力します。smabo-app が配った画面では、スマホのアドレスが最初から入っています。
+スマホから開いた画面では、スマホのアドレスが最初から入っています。手元で起動した画面では、ヘッダーに接続先を入力します。
 
 | 入力欄 | 接続先 | プロトコル |
 |--------|--------|------------|
@@ -134,7 +121,29 @@ LLM の設定（種類・API キー・LLM に許可すること・音声認識�
 
 ## ESP32 の Wi-Fi を Bluetooth で設定する
 
-ESP32 が Wi-Fi につながらないとき、設定パネル（ESP32 の設定が読めないとき）とヘッダーの「Connection」の「ESP32 Wi-Fi setup over Bluetooth」から、SSID とパスワードを Bluetooth で送れます（Improv Wi-Fi、`src/ble/improv.ts`）。Web Bluetooth は Chrome / Edge で、ページを `https://` か `http://localhost` で開いたときだけ使えます。LAN のアドレス（`http://192.168.x.x:5173`）で開いた画面ではボタンが押せないので、ESP32 の近くの PC で `localhost` を開いてください。
+ESP32 が Wi-Fi につながらないとき、設定パネル（ESP32 の設定が読めないとき）とヘッダーの「Connection」の「ESP32 Wi-Fi setup over Bluetooth」から、SSID とパスワードを Bluetooth で送れます（Improv Wi-Fi、`src/ble/improv.ts`）。Web Bluetooth は Chrome / Edge で、ページを `https://` か `http://localhost` で開いたときだけ使えます。LAN のアドレス（`http://192.168.x.x:5173`）で開いた画面ではボタンが押せないので、ESP32 の近くの PC で[手元で起動](#手元で起動するオプション)して、`localhost` を開いてください。スマホから開いた画面（`http://smabo-app.local:9090/`）も同じです。
+
+## 手元で起動する（オプション）
+
+ふだんは要りません。smabo-web を変更するときや、ESP32 の Wi-Fi を Bluetooth で設定するときに使います。
+
+```bash
+npm install
+npm run dev
+```
+
+| コマンド | 用途 |
+|----------|------|
+| `npm run dev` | 開発サーバ（ホットリロード付き、デフォルト http://localhost:5173） |
+| `npm run build` | 本番ビルド → `dist/` |
+| `npm run preview` | ビルド結果をローカルで確認 |
+
+配信するのは画面だけです。ロボットとのやり取りには、この場合も smabo-app のサーバー（または PC で動かした smabo_hub）が要ります。
+
+`npm run build` で生成された `dist/` は、任意の静的ホスティングにも置けます。
+
+> **HTTP で配信してください。** smabo-web はサーバー（`ws://`）に直接つなぎます。HTTPS のページからは、
+> ブラウザがこの接続を止めるため動きません（GitHub Pages などの HTTPS ホスティングも同じです）。
 
 ## テスト
 

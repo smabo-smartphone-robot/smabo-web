@@ -2,15 +2,35 @@
 
 *English / [日本語](./README.md)*
 
+<p align="center">
+  <img src="docs/images/overview_en.webp" alt="The Face, Drive and Sensors tabs side by side" width="880"><br>
+  <b>Drive smabo, change its face and watch its sensors from a browser</b>
+</p>
+
 > **smabo** is a palm-sized smartphone robot: your phone becomes its face and sensors, and it snaps together like blocks without tools.
 > This repository is the browser app for control and visualization (React). How to use it: [build guide](https://smabo-smartphone-robot.github.io/en/guides/smabo-web/). Other repositories: [smabo-smartphone-robot](https://github.com/smabo-smartphone-robot).
 
 The web front end for driving and visualizing the smabo robot.
 
 It connects as a WebSocket client to the server that runs inside the phone app **smabo-app**,
-and handles driving, servo control, sensor views, image processing settings, navigation and motion planning.
+and handles driving, servo control, sensor views and image processing settings.
 Settings for the ESP32 and the phone are sent through the server to each device's REST API.
-smabo-web is bundled in smabo-app and opens from the phone (`http://smabo-app.local:9090/`).
+
+**smabo-web is bundled in smabo-app and served from the phone.** To use it, you need neither this repository nor a
+server on a PC ([Opening it](#opening-it)). Running it yourself is optional, for changing smabo-web for example
+([Running it yourself](#running-it-yourself-optional)).
+
+## What it looks like
+
+| **Drive** | **Servo** |
+|---|---|
+| ![Drive](docs/images/drive.gif)<br/>Drive with the joystick | ![Servo](docs/images/servo.gif)<br/>Move the arm with sliders |
+| **Face** | **LLM** |
+| ![Face](docs/images/face.gif)<br/>Pick an expression, make it speak | ![LLM](docs/images/llm_en.gif)<br/>Ask in text; the robot moves and answers |
+
+On the right is [smabo-sim](https://github.com/smabo-smartphone-robot/smabo-sim). The screens in the first three are in Japanese. The LLM's answers were prepared for the recording.
+
+## Where it fits
 
 ```mermaid
 flowchart LR
@@ -30,50 +50,17 @@ flowchart LR
 
 **Stack:** React 18 / TypeScript / Vite 6
 
-## What it looks like
+## Opening it
 
-![The Face, Drive and Sensors tabs side by side](docs/images/overview_en.webp)
+1. Start smabo-app on the phone
+2. In a browser on a PC or phone on the same Wi-Fi, open `http://smabo-app.local:9090/`
 
-| **Drive** | **Servo** |
-|---|---|
-| ![Drive](docs/images/drive.gif)<br/>Drive with the joystick | ![Servo](docs/images/servo.gif)<br/>Move the arm with sliders |
-| **Face** | **LLM** |
-| ![Face](docs/images/face.gif)<br/>Pick an expression, make it speak | ![LLM](docs/images/llm_en.gif)<br/>Ask in text; the robot moves and answers |
-
-On the right is [smabo-sim](https://github.com/smabo-smartphone-robot/smabo-sim). The screens in the first three are in Japanese. The LLM's answers were prepared for the recording.
-
-## Setup
-
-```bash
-npm install
-```
-
-## Running
-
-| Command | Purpose |
-|---------|---------|
-| `npm run dev` | Development server with hot reload (default http://localhost:5173) |
-| `npm run build` | Production build → `dist/` |
-| `npm run preview` | Check the build locally |
-
-### Deploying
-
-Put the `dist/` folder made by `npm run build` on any static host.
-
-> **Serve it over HTTP.** smabo-web connects directly to the server (`ws://`). On an HTTPS page the browser
-> blocks this connection, so it does not work (this includes HTTPS hosts such as GitHub Pages).
-> Normally, use the page smabo-app serves (`http://<phone>:9090/`).
-
-```bash
-# to check it locally
-npm run preview
-# or
-python -m http.server --directory dist
-```
+If the name does not open, use the phone's IP address: `http://<phone>:9090/`.
+What you get is the version of smabo-web bundled in smabo-app (named in smabo-app's `web.lock`).
 
 ## Connecting
 
-Enter where to connect in the header. On the page smabo-app serves, the phone's address is already filled in.
+On the page opened from the phone, the phone's address is already filled in. On a page you run yourself, enter where to connect in the header.
 
 | Field | Connects to | Protocol |
 |-------|-------------|----------|
@@ -132,7 +119,29 @@ While connected to the server, only one tab can drive (the Drive joystick) and m
 
 ## Setting the ESP32's Wi-Fi over Bluetooth
 
-When the ESP32 cannot join Wi-Fi, you can send the SSID and password over Bluetooth (Improv Wi-Fi, `src/ble/improv.ts`) from the settings panel (when the ESP32's settings cannot be read) or from "ESP32 Wi-Fi setup over Bluetooth" under "Connection" in the header. Web Bluetooth works only in Chrome / Edge, and only when the page is opened over `https://` or `http://localhost`. On a page opened by LAN address (`http://192.168.x.x:5173`) the button is disabled, so open `localhost` on a PC near the ESP32.
+When the ESP32 cannot join Wi-Fi, you can send the SSID and password over Bluetooth (Improv Wi-Fi, `src/ble/improv.ts`) from the settings panel (when the ESP32's settings cannot be read) or from "ESP32 Wi-Fi setup over Bluetooth" under "Connection" in the header. Web Bluetooth works only in Chrome / Edge, and only when the page is opened over `https://` or `http://localhost`. On a page opened by LAN address (`http://192.168.x.x:5173`) the button is disabled, so [run it yourself](#running-it-yourself-optional) on a PC near the ESP32 and open `localhost`. The same goes for the page opened from the phone (`http://smabo-app.local:9090/`).
+
+## Running it yourself (optional)
+
+Not needed for normal use. It is for changing smabo-web, or for setting the ESP32's Wi-Fi over Bluetooth.
+
+```bash
+npm install
+npm run dev
+```
+
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Development server with hot reload (default http://localhost:5173) |
+| `npm run build` | Production build → `dist/` |
+| `npm run preview` | Check the build locally |
+
+This serves only the screen. To talk to the robot you still need smabo-app's server (or smabo_hub run on a PC).
+
+The `dist/` folder made by `npm run build` can also go on any static host.
+
+> **Serve it over HTTP.** smabo-web connects directly to the server (`ws://`). On an HTTPS page the browser
+> blocks this connection, so it does not work (this includes HTTPS hosts such as GitHub Pages).
 
 ## Tests
 
