@@ -254,6 +254,11 @@ export function registerServerHandlers(set: Set, get: Get): void {
           + 'Update the older one.');
       return;
     }
+    if (source === 'speech') {
+      const why = String(n['message'] ?? '');
+      get().addToast(`${tr('Speech could not be recognized')}: ${tr(why)}`, 'err');
+      return;
+    }
     const connected = n['event'] === 'connected';
     if (!connected) setProtocolWarning(source, null);
     if (source === 'ext') {

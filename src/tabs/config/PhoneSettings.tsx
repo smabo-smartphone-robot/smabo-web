@@ -4,6 +4,7 @@
 // every change, so this stays current whoever changes a setting.
 import React from 'react';
 import { useServer } from '../../store/useServer';
+import { SpeechRecognition } from './SpeechRecognition';
 import { ExpressionEditor } from './ExpressionEditor';
 import { arr, b, n, rec, s, InlineNum, InlineStr, SectionHeader } from './fields';
 import { Details } from '../../components/Details';
@@ -118,11 +119,13 @@ export function PhoneSettings() {
             {row(tr('Wake word'), <InlineStr label={tr('Wake word')} value={s(voice['wake_word'])} w={140}
               onChange={v => v.trim() && patch({ voice: { wake_word: v } })} />)}
             {select(tr('Recognition locale'), s(voice['stt_locale']), STT_LOCALES, v => ({ voice: { stt_locale: v } }))}
+            <SpeechRecognition />
             {typeof voice['send_text'] === 'boolean' && <>
               <div className="phone-sub">{tr('Send outside')}</div>
               {sw(tr('Text recognised by smabo-app (/speech/recognized)'), voice['send_text'],
                 v => ({ voice: { send_text: v } }), tr('Sends the result of speech recognition by smabo-app.'))}
-              {sw(tr('Audio (/speech/audio)'), voice['send_audio'], v => ({ voice: { send_audio: v } }))}
+              {sw(tr('Audio (/speech/audio)'), voice['send_audio'], v => ({ voice: { send_audio: v } }),
+                tr('While the phone recognizes speech, an iPhone or an Android 12 or older cannot send the audio.'))}
             </>}
             <div className="phone-sub">{tr('Received text')}</div>
             {sw(tr('Read aloud received text (TTS)'), speech['tts'], v => ({ speech: { tts: v } }),

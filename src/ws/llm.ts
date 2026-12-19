@@ -20,20 +20,10 @@ export interface LlmConfig {
   system_prompt: string;
   thinking_expression: string;
   language: 'ja' | 'en';
-  // where speech becomes text for the conversation host
-  stt: 'phone' | 'api' | 'extension';
-  stt_url: string;
-  stt_model: string;
-  stt_api_key_set: boolean;
-  stt_api_key_hint: string;
-  // what the LLM may do (absent on an older hub)
-  allow_motion?: boolean;
-  allow_camera?: boolean;
-  allow_location?: boolean;
 }
 
-/** Settings to change; the keys are write-only. */
-export type LlmPatch = Partial<LlmConfig> & { api_key?: string; stt_api_key?: string };
+/** Settings to change; the key is write-only. */
+export type LlmPatch = Partial<LlmConfig> & { api_key?: string };
 
 /** One exchange with the conversation host (/llm/reply, POST /llm/chat). */
 export interface LlmReply { input: string; via: 'speech' | 'text'; text: string; ok: boolean; error?: string }
@@ -63,18 +53,19 @@ export function mcpUrl(host: string): string {
   return `${hubBase(host)}/mcp`;
 }
 
-async function call<T>(host: string, path: string, body?: unknown): Promise<T> {
-  const r = await fetch(`${hubBase(host)}${path}`, body === undefined && path === '/llm/config'
+/** A request to one of the hub's settings APIs: GET without a body, else POST. */
+export async function callHub<T>(host: string, path: string, body?: unknown): Promise<T> {
+  const r = await fetch(`${hubBase(host)}${path}`, body === undefined
     ? {}
-    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+    : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})) as T & { message?: string; error?: string };
   if (!r.ok) throw new Error(j.message || j.error || `${path} ${r.status}`);
   return j;
 }
 
-export const getLlmConfig = (host: string) => call<LlmConfig>(host, '/llm/config');
+export const getLlmConfig = (host: string) => callHub<LlmConfig>(host, '/llm/config');
 export const patchLlmConfig = (host: string, patch: LlmPatch) =>
-  call<LlmConfig>(host, '/llm/config', patch);
-export const testLlm = (host: string) => call<LlmTest>(host, '/llm/test', {});
+  callHub<LlmConfig>(host, '/llm/config', patch);
+export const testLlm = (host: string) => callHub<LlmTest>(host, '/llm/test', {});
 export const chatLlm = (host: string, text: string, speak: boolean) =>
-  call<LlmReply>(host, '/llm/chat', { text, speak });
+  callHub<LlmReply>(host, '/llm/chat', { text, speak });
