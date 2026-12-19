@@ -6,6 +6,7 @@ import { Sensors } from '../tabs/Sensors';
 import { Drive } from '../tabs/Drive';
 import { Arm } from '../tabs/Arm';
 import { Vision } from '../tabs/Vision';
+import { Llm } from '../tabs/Llm';
 import { Config } from '../tabs/Config';
 import { Log } from '../tabs/Log';
 import { TAB_IDS, type TabId } from './model';
@@ -22,6 +23,7 @@ export const TABS: TabDef[] = [
   { id: 'drive',   label: 'Drive',       component: Drive },
   { id: 'servo',   label: 'Servo',       component: Arm },
   { id: 'vision',  label: 'Vision',      component: Vision },
+  { id: 'llm',     label: 'LLM',         component: Llm },
   { id: 'config',  label: 'Config',      component: Config },
   { id: 'log',     label: 'Log',         component: Log },
 ];

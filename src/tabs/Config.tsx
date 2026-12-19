@@ -4,7 +4,10 @@ import { useDragOrder } from '../hooks/useDragOrder';
 import { Esp32CommCheck } from './config/Esp32CommCheck';
 import { ImprovWifiSetup } from './config/ImprovWifiSetup';
 import { PhoneSettings } from './config/PhoneSettings';
-import { arr, b, n, rec, s, InlineNum, InlineStr, SectionHeader } from './config/fields';
+import { LlmSettings } from './config/LlmSettings';
+import { arr, b, n, rec, s, SectionHeader } from './config/fields';
+import { DraftNum, DraftStr, EspSaveBar, UnsavedMark, useEspDraft } from './config/EspDraft';
+import { driveErrors, lidarErrors, servoErrors, type Obj } from './config/espForm';
 import { RandomGroupSettings } from './config/RandomGroupSettings';
 import { ServoTable } from './config/ServoTable';
 import { driveModes, driveView } from './config/driveModes';
@@ -12,6 +15,8 @@ import { Details } from '../components/Details';
 import { HintIcon } from '../components/HintIcon';
 import { tr } from '../i18n';
 
+
+const NO_CONFIG: Obj = {};
 
 // ── main ─────────────────────────────────────────────────────
 
@@ -33,17 +38,22 @@ export function Config() {
 
   // before the ESP32's settings arrive its section stays (folded content:
   // why nothing is shown, and Wi-Fi setup over Bluetooth), like the phone's
-  const cfg = esp32Config ?? {};
+  const cfg = esp32Config ?? NO_CONFIG;
+
+  // the servo, drive and LiDAR values take effect with their Save button
+  const servoD = useEspDraft(cfg, servoErrors);
+  const driveD = useEspDraft(cfg, driveErrors);
+  const lidarD = useEspDraft(cfg, lidarErrors);
 
   // Parsed config sections
   const modes      = rec(cfg['modes']);
-  const svCfg      = rec(cfg['servos']);
+  const svCfg      = rec(servoD.cfg['servos']);
   const joints     = rec(svCfg['joints']);
   const jointOrder = arr<string>(svCfg['joint_order']);
   const rgroups    = arr<Record<string, unknown>>(svCfg['random_groups']);
-  const dc         = rec(cfg['dc']);
+  const dc         = rec(driveD.cfg['dc']);
   const dcPins     = rec(dc['pins']);
-  const enc        = rec(cfg['encoder']);
+  const enc        = rec(driveD.cfg['encoder']);
   const encLeft    = rec(enc['left']);
   const encRight   = rec(enc['right']);
   const encCov     = rec(enc['covariance']);
@@ -51,7 +61,7 @@ export function Config() {
   const pca        = rec(cfg['pca9685']);
   const wifi       = rec(cfg['wifi']);
   const serverCfg   = rec(cfg['server']);
-  const lidar      = rec(cfg['lidar']);
+  const lidar      = rec(lidarD.cfg['lidar']);
 
   const patch = (p: Record<string, unknown>) => patchConfig(p);
   const sendMode = (m: Record<string, unknown>) => setMode(m);
@@ -108,6 +118,7 @@ export function Config() {
           <Details id="config.servos">
             <summary>
               <span style={{ flex: 1 }}>{tr('servos')}</span>
+              <UnsavedMark d={servoD} />
               <input type="checkbox" checked={b(modes['servos'])}
                 onClick={e => e.stopPropagation()}
                 onChange={e => sendMode({ ...modes, servos: e.target.checked })} />
@@ -116,8 +127,9 @@ export function Config() {
               <SectionHeader>{tr('General settings')}</SectionHeader>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '.72rem', marginBottom: 6 }}>
                 <span style={lbl}>{tr('joint_states_rate')}</span>
-                <InlineNum value={n(svCfg['joint_states_rate'], 10)} isInt w={50}
-                  onChange={v => patch({ servos: { joint_states_rate: v } })} />
+                <DraftNum value={svCfg['joint_states_rate']} def={10} isInt w={50} label="joint_states_rate"
+                  err={servoD.errorAt('servos.joint_states_rate')}
+                  onChange={v => servoD.edit({ servos: { joint_states_rate: v } })} />
                 <span style={{ color: 'var(--dim)' }}>{tr('Hz')}</span>
               </div>
               <SectionHeader>{tr('Servo settings')}</SectionHeader>
@@ -131,7 +143,8 @@ export function Config() {
                   }
                   return sortServos(names);
                 })()}
-                patch={patch}
+                patch={servoD.edit}
+                errorAt={servoD.errorAt}
                 removeConfig={removeConfig}
                 setServoEnabled={setServoEnabled}
                 handleProps={servoHandle}
@@ -142,7 +155,8 @@ export function Config() {
                 if (!name) return;
                 patch({ servos: { joints: { [name]: { channel: 0, min_angle: -90, max_angle: 90, init_angle: 0, max_speed: 90, min_us: 500, max_us: 2500, enabled: false } } } });
               }}>{tr('+ Add servo')}</button>
-              <RandomGroupSettings rgroups={rgroups} patch={patch} />
+              <RandomGroupSettings rgroups={rgroups} patch={servoD.edit} errorAt={servoD.errorAt} />
+              <EspSaveBar d={servoD} />
             </div>
           </Details>
 
@@ -151,6 +165,7 @@ export function Config() {
           <Details id="config.dc_drive">
             <summary>
               <span style={{ flex: 1 }}>{tr('dc_drive')}</span>
+              <UnsavedMark d={driveD} />
               <input type="checkbox" checked={drive.dc}
                 onClick={e => e.stopPropagation()}
                 onChange={e => sendMode(driveModes(modes, e.target.checked, drive.encoder))} />
@@ -158,30 +173,30 @@ export function Config() {
             <div className="config-section">
               <div style={fg2}>
                 <span style={lbl}>{tr('max_linear (m/s)')}</span>
-                <InlineNum value={n(dc['max_linear'], 0.3)} w={60} onChange={v => patch({ dc: { max_linear: v } })} />
+                <DraftNum value={dc['max_linear']} def={0.3} w={60} label="max_linear" err={driveD.errorAt('dc.max_linear')} onChange={v => driveD.edit({ dc: { max_linear: v } })} />
                 <span style={lbl}>{tr('max_angular (rad/s)')}</span>
-                <InlineNum value={n(dc['max_angular'], 1.5)} w={60} onChange={v => patch({ dc: { max_angular: v } })} />
+                <DraftNum value={dc['max_angular']} def={1.5} w={60} label="max_angular" err={driveD.errorAt('dc.max_angular')} onChange={v => driveD.edit({ dc: { max_angular: v } })} />
                 <span style={lbl}>{tr('wheel_radius (m)')}</span>
-                <InlineNum value={n(dc['wheel_radius'], 0.03)} w={60} onChange={v => patch({ dc: { wheel_radius: v } })} />
+                <DraftNum value={dc['wheel_radius']} def={0.03} w={60} label="wheel_radius" err={driveD.errorAt('dc.wheel_radius')} onChange={v => driveD.edit({ dc: { wheel_radius: v } })} />
                 <span style={lbl}>{tr('wheel_separation (m)')}</span>
-                <InlineNum value={n(dc['wheel_separation'], 0.13)} w={60} onChange={v => patch({ dc: { wheel_separation: v } })} />
+                <DraftNum value={dc['wheel_separation']} def={0.13} w={60} label="wheel_separation" err={driveD.errorAt('dc.wheel_separation')} onChange={v => driveD.edit({ dc: { wheel_separation: v } })} />
                 <span style={lbl}>{tr('pwm_freq (Hz)')}</span>
-                <InlineNum value={n(dc['pwm_freq'], 1000)} isInt w={60} onChange={v => patch({ dc: { pwm_freq: v } })} />
+                <DraftNum value={dc['pwm_freq']} def={1000} isInt w={60} label="pwm_freq" err={driveD.errorAt('dc.pwm_freq')} onChange={v => driveD.edit({ dc: { pwm_freq: v } })} />
                 <span style={lbl}>{tr('cmd_timeout (s)')}</span>
-                <InlineNum value={n(dc['cmd_timeout'], 0.5)} w={60} onChange={v => patch({ dc: { cmd_timeout: v } })} />
+                <DraftNum value={dc['cmd_timeout']} def={0.5} w={60} label="cmd_timeout" err={driveD.errorAt('dc.cmd_timeout')} onChange={v => driveD.edit({ dc: { cmd_timeout: v } })} />
                 <span style={lbl} title={tr('0 以外の指令の duty をこの値まで引き上げる（静止摩擦対策、0 = 無効）')}>{tr('min_duty (0-1)')}</span>
-                <InlineNum value={n(dc['min_duty'], 0)} w={60} onChange={v => patch({ dc: { min_duty: v } })} />
+                <DraftNum value={dc['min_duty']} def={0} w={60} label="min_duty" err={driveD.errorAt('dc.min_duty')} onChange={v => driveD.edit({ dc: { min_duty: v } })} />
                 <span style={lbl}>
                   {tr('trim')}{' '}
                   <HintIcon label={tr('trim の説明')}>
                     {tr('直進したときの左右差の補正。まっすぐ走らせて右に寄るなら正、左に寄るなら負（0.01 = 1 %）。 正にすると左の車輪が遅く、右の車輪が速くなります。 目安は 0.13 × 横ずれ(m) ÷ 走った距離(m)²（例: 1 m 走って 5 cm 右に寄ったら 0.0065）。')}
                   </HintIcon>
                 </span>
-                <InlineNum value={n(dc['trim'], 0)} w={60} onChange={v => patch({ dc: { trim: v } })} />
+                <DraftNum value={dc['trim']} def={0} w={60} label="trim" err={driveD.errorAt('dc.trim')} onChange={v => driveD.edit({ dc: { trim: v } })} />
                 <span style={lbl}>{tr('invert_left')}</span>
-                <input type="checkbox" checked={b(dc['invert_left'])} onChange={e => patch({ dc: { invert_left: e.target.checked } })} />
+                <input type="checkbox" checked={b(dc['invert_left'])} onChange={e => driveD.edit({ dc: { invert_left: e.target.checked } })} />
                 <span style={lbl}>{tr('invert_right')}</span>
-                <input type="checkbox" checked={b(dc['invert_right'])} onChange={e => patch({ dc: { invert_right: e.target.checked } })} />
+                <input type="checkbox" checked={b(dc['invert_right'])} onChange={e => driveD.edit({ dc: { invert_right: e.target.checked } })} />
               </div>
               <label style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '4px 0 8px',
                 opacity: drive.dc ? 1 : 0.5 }}>
@@ -191,32 +206,33 @@ export function Config() {
               </label>
               <div style={fg2}>
                 <span style={lbl}>{tr('cpr (counts/rev)')}</span>
-                <InlineNum value={n(enc['cpr'], 1320)} isInt w={60} onChange={v => patch({ encoder: { cpr: v } })} />
+                <DraftNum value={enc['cpr']} def={1320} isInt w={60} label="cpr" err={driveD.errorAt('encoder.cpr')} onChange={v => driveD.edit({ encoder: { cpr: v } })} />
                 <span style={lbl}>{tr('publish_rate (Hz)')}</span>
-                <InlineNum value={n(enc['publish_rate'], 20)} w={60} onChange={v => patch({ encoder: { publish_rate: v } })} />
+                <DraftNum value={enc['publish_rate']} def={20} w={60} label="publish_rate" err={driveD.errorAt('encoder.publish_rate')} onChange={v => driveD.edit({ encoder: { publish_rate: v } })} />
                 <span style={lbl}>{tr('odom_frame')}</span>
-                <InlineStr value={s(enc['odom_frame'], 'odom')} w={110} onChange={v => patch({ encoder: { odom_frame: v } })} />
+                <DraftStr value={s(enc['odom_frame'], 'odom')} w={110} label="odom_frame" err={driveD.errorAt('encoder.odom_frame')} onChange={v => driveD.edit({ encoder: { odom_frame: v } })} />
                 <span style={lbl}>{tr('base_frame')}</span>
-                <InlineStr value={s(enc['base_frame'], 'base_footprint')} w={110} onChange={v => patch({ encoder: { base_frame: v } })} />
+                <DraftStr value={s(enc['base_frame'], 'base_footprint')} w={110} label="base_frame" err={driveD.errorAt('encoder.base_frame')} onChange={v => driveD.edit({ encoder: { base_frame: v } })} />
               </div>
               <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 4 }}>{tr('covariance (smabo-app uses it for /odom)')}</div>
               <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 2 }}>{tr('pose (x, y, θ)')}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, auto)', gap: 6, marginBottom: 12, width: 'fit-content' }}>
-                <InlineNum value={n(encCov['pose_xx'], 0.001)} w={64} onChange={v => patch({ encoder: { covariance: { pose_xx: v } } })} />
+                <DraftNum value={encCov['pose_xx']} def={0.001} w={64} label="pose_xx" err={driveD.errorAt('encoder.covariance.pose_xx')} onChange={v => driveD.edit({ encoder: { covariance: { pose_xx: v } } })} />
                 <span style={zero}>0</span><span style={zero}>0</span>
                 <span style={zero}>0</span>
-                <InlineNum value={n(encCov['pose_yy'], 0.001)} w={64} onChange={v => patch({ encoder: { covariance: { pose_yy: v } } })} />
+                <DraftNum value={encCov['pose_yy']} def={0.001} w={64} label="pose_yy" err={driveD.errorAt('encoder.covariance.pose_yy')} onChange={v => driveD.edit({ encoder: { covariance: { pose_yy: v } } })} />
                 <span style={zero}>0</span>
                 <span style={zero}>0</span><span style={zero}>0</span>
-                <InlineNum value={n(encCov['pose_aa'], 0.001)} w={64} onChange={v => patch({ encoder: { covariance: { pose_aa: v } } })} />
+                <DraftNum value={encCov['pose_aa']} def={0.001} w={64} label="pose_aa" err={driveD.errorAt('encoder.covariance.pose_aa')} onChange={v => driveD.edit({ encoder: { covariance: { pose_aa: v } } })} />
               </div>
               <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 2 }}>{tr('twist (v, ω)')}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: 6, marginBottom: 12, width: 'fit-content' }}>
-                <InlineNum value={n(encCov['twist_vv'], 0.001)} w={64} onChange={v => patch({ encoder: { covariance: { twist_vv: v } } })} />
+                <DraftNum value={encCov['twist_vv']} def={0.001} w={64} label="twist_vv" err={driveD.errorAt('encoder.covariance.twist_vv')} onChange={v => driveD.edit({ encoder: { covariance: { twist_vv: v } } })} />
                 <span style={zero}>0</span>
                 <span style={zero}>0</span>
-                <InlineNum value={n(encCov['twist_ww'], 0.001)} w={64} onChange={v => patch({ encoder: { covariance: { twist_ww: v } } })} />
+                <DraftNum value={encCov['twist_ww']} def={0.001} w={64} label="twist_ww" err={driveD.errorAt('encoder.covariance.twist_ww')} onChange={v => driveD.edit({ encoder: { covariance: { twist_ww: v } } })} />
               </div>
+              <EspSaveBar d={driveD} />
             </div>
           </Details>
 
@@ -224,6 +240,7 @@ export function Config() {
           <Details id="config.lidar">
             <summary>
               <span style={{ flex: 1 }}>{tr('lidar')}</span>
+              <UnsavedMark d={lidarD} />
               <input type="checkbox" checked={b(modes['lidar'])}
                 onClick={e => e.stopPropagation()}
                 onChange={e => sendMode({ ...modes, lidar: e.target.checked })} />
@@ -234,27 +251,28 @@ export function Config() {
               </div>
               <div style={fg2}>
                 <span style={lbl}>{tr('uart')}</span>
-                <InlineNum value={n(lidar['uart'], 1)} isInt w={48} onChange={v => patch({ lidar: { uart: v } })} />
+                <DraftNum value={lidar['uart']} def={1} isInt w={48} label="uart" err={lidarD.errorAt('lidar.uart')} onChange={v => lidarD.edit({ lidar: { uart: v } })} />
                 <span style={lbl}>{tr('rx pin')}</span>
-                <InlineNum value={n(lidar['rx'], 20)} isInt w={48} onChange={v => patch({ lidar: { rx: v } })} />
+                <DraftNum value={lidar['rx']} def={20} isInt w={48} label="rx" err={lidarD.errorAt('lidar.rx')} onChange={v => lidarD.edit({ lidar: { rx: v } })} />
                 <span style={lbl}>{tr('tx pin (−1=off)')}</span>
-                <InlineNum value={n(lidar['tx'], -1)} isInt w={48} onChange={v => patch({ lidar: { tx: v } })} />
+                <DraftNum value={lidar['tx']} def={-1} isInt w={48} label="tx" err={lidarD.errorAt('lidar.tx')} onChange={v => lidarD.edit({ lidar: { tx: v } })} />
                 <span style={lbl}>{tr('baud')}</span>
-                <InlineNum value={n(lidar['baud'], 230400)} isInt w={72} onChange={v => patch({ lidar: { baud: v } })} />
+                <DraftNum value={lidar['baud']} def={230400} isInt w={72} label="baud" err={lidarD.errorAt('lidar.baud')} onChange={v => lidarD.edit({ lidar: { baud: v } })} />
                 <span style={lbl}>{tr('frame_id')}</span>
-                <InlineStr value={s(lidar['frame_id'], 'laser')} w={90} onChange={v => patch({ lidar: { frame_id: v } })} />
+                <DraftStr value={s(lidar['frame_id'], 'laser')} w={90} label="frame_id" err={lidarD.errorAt('lidar.frame_id')} onChange={v => lidarD.edit({ lidar: { frame_id: v } })} />
                 <span style={lbl}>{tr('bins')}</span>
-                <InlineNum value={n(lidar['bins'], 360)} isInt w={56} onChange={v => patch({ lidar: { bins: v } })} />
+                <DraftNum value={lidar['bins']} def={360} isInt w={56} label="bins" err={lidarD.errorAt('lidar.bins')} onChange={v => lidarD.edit({ lidar: { bins: v } })} />
                 <span style={lbl}>{tr('range_min (m)')}</span>
-                <InlineNum value={n(lidar['range_min'], 0.05)} w={60} onChange={v => patch({ lidar: { range_min: v } })} />
+                <DraftNum value={lidar['range_min']} def={0.05} w={60} label="range_min" err={lidarD.errorAt('lidar.range_min')} onChange={v => lidarD.edit({ lidar: { range_min: v } })} />
                 <span style={lbl}>{tr('range_max (m)')}</span>
-                <InlineNum value={n(lidar['range_max'], 12.0)} w={60} onChange={v => patch({ lidar: { range_max: v } })} />
+                <DraftNum value={lidar['range_max']} def={12.0} w={60} label="range_max" err={lidarD.errorAt('lidar.range_max')} onChange={v => lidarD.edit({ lidar: { range_max: v } })} />
                 <span style={lbl}>{tr('angle_offset (deg)')}</span>
-                <InlineNum value={n(lidar['angle_offset'], 0)} w={60} onChange={v => patch({ lidar: { angle_offset: v } })} />
+                <DraftNum value={lidar['angle_offset']} def={0} w={60} label="angle_offset" err={lidarD.errorAt('lidar.angle_offset')} onChange={v => lidarD.edit({ lidar: { angle_offset: v } })} />
                 <span style={lbl}>{tr('clockwise')}</span>
                 <input type="checkbox" checked={b(lidar['clockwise'], true)}
-                  onChange={e => patch({ lidar: { clockwise: e.target.checked } })} />
+                  onChange={e => lidarD.edit({ lidar: { clockwise: e.target.checked } })} />
               </div>
+              <EspSaveBar d={lidarD} />
             </div>
           </Details>
 
@@ -357,6 +375,9 @@ export function Config() {
 
       {/* ── Phone (smabo-app): its own REST API ─────── */}
       <PhoneSettings />
+
+      {/* ── LLM: the hub's conversation host and MCP server ── */}
+      <LlmSettings />
     </div>
   );
 }

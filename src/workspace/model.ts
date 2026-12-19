@@ -5,7 +5,7 @@
 // keeps the state and saves it in localStorage.
 
 // Tab ids in tab-bar order (tabs.ts gives each its label and component).
-export const TAB_IDS = ['face', 'sensors', 'drive', 'servo', 'vision', 'config', 'log'] as const;
+export const TAB_IDS = ['face', 'sensors', 'drive', 'servo', 'vision', 'llm', 'config', 'log'] as const;
 export type TabId = typeof TAB_IDS[number];
 export const isTabId = (v: unknown): v is TabId => (TAB_IDS as readonly unknown[]).includes(v);
 

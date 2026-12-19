@@ -4,11 +4,13 @@ import type { CommandResult } from '../ws/commands';
 import { esp32, phone } from '../ws/esp32';
 import * as webrtc from '../rtc/webrtc';
 import type { ConnStatus, VisionConfigMsg, Detection2DArrayMsg } from '../ws/types';
-import { deepMerge, type GpsState, type ImuState, type OdomState, type ScanState, type WheelState } from './convert';
+import { deepMerge, type GpsState, type ImuState, type OdomState, type Ranges, ScanState, type WheelState } from './convert';
 import { pendingPing, registerServerHandlers } from './serverHandlers';
 import { defaultServerHost } from './serverHost';
 import type { ExtInfo } from './exts';
 import { tr } from '../i18n';
+import type { LlmReply } from '../ws/llm';
+import { jointsFromEsp32, type Joint } from './joints';
 
 const ESP32_HOST_KEY = 'smabo-esp32-host';
 const PHONE_HOST_KEY = 'smabo-phone-host';
@@ -48,11 +50,14 @@ export interface ServerStore {
   imu: ImuState | null;
   gps: GpsState | null;
   scan: ScanState | null;      // the latest lidar revolution (/scan)
+  ranges: Ranges;              // the distance sensors, by name (/range)
   webrtcStream: MediaStream | null;
   previewOn: boolean;          // server→web 映像中継を要求しているか
 
   // App からの文字列（/speech/recognized など、新しいものが先頭）
   recognized: { text: string; t: number }[];
+  // the LLM conversation host's answers (/llm/reply, newest first)
+  llmReplies: (LlmReply & { t: number })[];
   // results of /speech/say and /expression, by command id (the latest few)
   commandResults: Record<string, CommandResult>;
 
@@ -63,6 +68,10 @@ export interface ServerStore {
 
   // Config
   esp32Config: Record<string, unknown> | null;
+  /** The robot's joints from the server (/joints); null until they come (see useJoints). */
+  joints: Joint[] | null;
+  /** The wheels' radius (m) from what the server tells of the base (/base). */
+  wheelRadius: number | null;
   /** smabo-app's (or smabo-sim's phone) settings, from its REST /config or /phone/config. */
   phoneHost: string;
   phoneConfig: Record<string, unknown> | null;
@@ -105,6 +114,7 @@ export interface ServerStore {
   patchPhoneConfig(patch: Record<string, unknown>): void;
   pingEsp32Ws(): void;
   clearRecognized(): void;
+  clearLlmReplies(): void;
   clearTrail(): void;
   resetWheel(): void;
   setVisionConfig(patch: Record<string, unknown>): void;
@@ -114,6 +124,8 @@ export interface ServerStore {
   addSentLog(text: string): void;
   addToast(msg: string, type?: 'ok' | 'err'): void;
   patchConfig(patch: Record<string, unknown>): void;
+  /** For Save buttons: shown only once the ESP32 has taken it; throws when it did not. */
+  saveConfig: (patch: Record<string, unknown>) => Promise<void>;
   removeConfig(patch: Record<string, unknown>): void;
   setServoEnabled(name: string, enabled: boolean): void;
   setMode(modes: Record<string, unknown>): void;
@@ -151,10 +163,12 @@ export const useServer = create<ServerStore>((set, get) => {
     imu: null,
     gps: null,
     scan: null,
+    ranges: {},
     webrtcStream: null,
     previewOn: false,
 
     recognized: [],
+    llmReplies: [],
     commandResults: {},
 
     visionConfig: null,
@@ -162,6 +176,8 @@ export const useServer = create<ServerStore>((set, get) => {
     visionMarkers: null,
 
     esp32Config: null,
+    joints: null,
+    wheelRadius: null,
     phoneHost: initialPhoneHost,
     phoneConfig: null,
     esp32Connected: null,
@@ -278,6 +294,7 @@ export const useServer = create<ServerStore>((set, get) => {
     },
 
     clearRecognized: () => set({ recognized: [] }),
+    clearLlmReplies: () => set({ llmReplies: [] }),
 
     clearTrail: () => set({ trail: [] }),
     resetWheel: () => set({ wheel: null }),
@@ -335,6 +352,14 @@ export const useServer = create<ServerStore>((set, get) => {
         .catch(() => get().addToast(tr('Failed to send config'), 'err'));
     },
 
+    saveConfig: async (patch) => {
+      // 保存ボタン用: ESP32 が受け取ってから反映する（失敗は呼び出し側で扱う）
+      await esp32.setConfig(patch);
+      set(s => ({
+        esp32Config: s.esp32Config ? deepMerge(s.esp32Config, patch) : patch,
+      }));
+    },
+
     removeConfig: (patch) => {
       // 削除（null 値）は楽観反映せず、送信後に再取得して正とする
       esp32.setConfig(patch)
@@ -347,6 +372,7 @@ export const useServer = create<ServerStore>((set, get) => {
       // Optimistic update
       set(s => ({
         esp32Config: s.esp32Config ? deepMerge(s.esp32Config, patch) : patch,
+        joints: s.joints && s.joints.map(j => (j.name === name ? { ...j, enabled } : j)),
       }));
       // Send to ESP32, then refresh to get last_angle written by ESP32
       esp32.setConfig(patch)
@@ -365,3 +391,10 @@ export const useServer = create<ServerStore>((set, get) => {
 /** Settings go through the server (smabo-app relays /devices/...), so the
  *  ESP32's own address is not needed. */
 export const selectViaServer = (s: ServerStore): boolean => s.serverInfo !== null;
+
+/** The robot's joints: the server's list, or (an older server) the ESP32's settings. */
+export function useJoints(): Joint[] | null {
+  const joints = useServer(s => s.joints);
+  const esp32Config = useServer(s => s.esp32Config);
+  return joints ?? jointsFromEsp32(esp32Config);
+}

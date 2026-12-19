@@ -1,5 +1,5 @@
 # Node / npm (将来バンドラを導入した場合)
-node_modules/
+node_modules
 package-lock.json
 yarn.lock
 pnpm-lock.yaml

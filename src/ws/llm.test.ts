@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+import { hubBase, mcpUrl, parseLlmReply } from './llm';
+
+describe('the hub\'s LLM API address', () => {
+  it('comes from the WebSocket host', () => {
+    expect(hubBase('smabo-app.local:9090')).toBe('http://smabo-app.local:9090');
+    expect(hubBase(' ws://10.0.0.5:9090/ ')).toBe('http://10.0.0.5:9090');
+    expect(mcpUrl('localhost:9097')).toBe('http://localhost:9097/mcp');
+  });
+});
+
+describe('/llm/reply', () => {
+  it('is read from its JSON data', () => {
+    expect(parseLlmReply('{"input":"やあ","via":"text","text":"こんにちは","ok":true}'))
+      .toEqual({ input: 'やあ', via: 'text', text: 'こんにちは', ok: true });
+    expect(parseLlmReply('{"input":"x","via":"speech","text":"","ok":false,"error":"the LLM is off"}'))
+      .toEqual({ input: 'x', via: 'speech', text: '', ok: false, error: 'the LLM is off' });
+  });
+  it('is null when it is not one', () => {
+    expect(parseLlmReply('not json')).toBeNull();
+    expect(parseLlmReply('{"input":1}')).toBeNull();
+    expect(parseLlmReply(undefined)).toBeNull();
+  });
+});

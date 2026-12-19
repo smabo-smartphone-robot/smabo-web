@@ -32,6 +32,18 @@ flowchart LR
 
 **スタック:** React 18 / TypeScript / Vite 6
 
+## 動いている様子
+
+![顔・走行・センサーのタブを並べた画面](docs/images/overview_ja.webp)
+
+| **走行** | **サーボ** |
+|---|---|
+| ![走行](docs/images/drive.gif)<br/>ジョイスティックで走らせる | ![サーボ](docs/images/servo.gif)<br/>スライダーでアームを動かす |
+| **顔** | **LLM** |
+| ![顔](docs/images/face.gif)<br/>表情を選ぶ、文章を話させる | ![LLM](docs/images/llm_ja.gif)<br/>文字で頼むと、ロボットが動いて答える |
+
+右側は [smabo-sim](https://github.com/smabo-smartphone-robot/smabo-sim) です。LLM の返事は、撮影用に決めておいたものです。
+
 ## セットアップ
 
 ```bash
@@ -100,6 +112,7 @@ smabo-app に外部端末（PC の smabo-ros など）がつながっている�
 | Drive | バーチャルジョイスティックで `/cmd_vel` を送信。速度上限スライダー・オドメトリ表示・Trail Map 付き |
 | Servo | ESP32 config の `joints` から生成したサーボスライダーで `/servo/command` 送信。Home ボタンで init_angle へ一括復帰 |
 | Vision | 画像処理設定（`/vision/config`：検出方法・色・ArUco・発話・behaviors）、検出結果の表示、カメラ映像のプレビュー |
+| LLM | LLM のオン・オフ、文字での会話（`/llm/chat`）、会話の表示（`/llm/reply`） |
 | Config | ESP32 config の表示・編集。Modes・Servo・Drive(DC)・Encoder・Lidar・Advanced（ピン/WiFi）を GUI で操作。Advanced はステージ制で一括 POST。REST / WebSocket の接続確認 |
 | Log | サーバーから受信したメッセージの一覧・フィルタ・手動 JSON 送信 |
 
@@ -110,6 +123,10 @@ Sensors / Drive / Servo / Config の各パネルはドラッグで並べ替え�
 サーバーにはペアリングやパスワードはありません。同じ Wi-Fi にいるブラウザなら、どれでもつなげます。
 
 ESP32 とスマホの設定は、サーバーの `/devices/esp32/…`・`/devices/app/…` を通ります（`src/ws/esp32.ts` の `setGateway`）。
+
+LLM の設定（種類・API キー・LLM に許可すること・音声認識・会話）も「設定」タブにあります。
+
+![「設定」タブの LLM の設定](docs/images/config_llm_ja.webp)
 
 ## 操作権（1 つのタブだけが動かす）
 

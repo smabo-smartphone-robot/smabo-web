@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addWheelVel, deepMerge, gpsFromMsg, imuFromMsg, odomFromMsg, toEuler, scanFromMsg } from './convert';
+import { addRange, addWheelVel, deepMerge, gpsFromMsg, imuFromMsg, odomFromMsg, toEuler, scanFromMsg } from './convert';
 
 const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);
 
@@ -111,5 +111,14 @@ describe('scanFromMsg', () => {
     const s = scanFromMsg({ angle_min: 0, angle_increment: 0.1, ranges: [] });
     expect(s.points).toEqual([]);
     expect(s.rangeMax).toBe(0);
+  });
+});
+
+describe('addRange', () => {
+  it('keeps each sensor by name; max_range is nothing there, nonsense is dropped', () => {
+    let r = addRange({}, { header: { frame_id: 'front' }, max_range: 2, range: 0.4 });
+    r = addRange(r, { header: { frame_id: 'rear' }, max_range: 2, range: 2 });
+    expect(r).toEqual({ front: 0.4, rear: null });
+    expect(addRange(r, { range: 1 })).toBe(r);
   });
 });

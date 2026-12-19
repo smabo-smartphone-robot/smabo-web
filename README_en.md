@@ -30,6 +30,18 @@ flowchart LR
 
 **Stack:** React 18 / TypeScript / Vite 6
 
+## What it looks like
+
+![The Face, Drive and Sensors tabs side by side](docs/images/overview_en.webp)
+
+| **Drive** | **Servo** |
+|---|---|
+| ![Drive](docs/images/drive.gif)<br/>Drive with the joystick | ![Servo](docs/images/servo.gif)<br/>Move the arm with sliders |
+| **Face** | **LLM** |
+| ![Face](docs/images/face.gif)<br/>Pick an expression, make it speak | ![LLM](docs/images/llm_en.gif)<br/>Ask in text; the robot moves and answers |
+
+On the right is [smabo-sim](https://github.com/smabo-smartphone-robot/smabo-sim). The screens in the first three are in Japanese. The LLM's answers were prepared for the recording.
+
 ## Setup
 
 ```bash
@@ -98,6 +110,7 @@ The screen works like browser tabs with split panes (`src/workspace/`).
 | Drive | Sends `/cmd_vel` from a virtual joystick. With a speed limit slider, odometry display and Trail Map |
 | Servo | Sends `/servo/command` from servo sliders built from `joints` in the ESP32 config. The Home button returns all servos to init_angle |
 | Vision | Image processing settings (`/vision/config`: detection method, color, ArUco, speech, behaviors), detection results, camera preview |
+| LLM | Turns the LLM on and off, talks in text (`/llm/chat`) and shows the conversation (`/llm/reply`) |
 | Config | Shows and edits the ESP32 config. Modes, Servo, Drive (DC), Encoder, Lidar and Advanced (pins/Wi-Fi) in a GUI. Advanced stages changes and POSTs them at once. Checks the REST / WebSocket connections |
 | Log | Lists and filters messages received from the server; send JSON by hand |
 
@@ -108,6 +121,10 @@ The Sensors, Drive, Servo and Config panels can be reordered by dragging (the or
 The server has no pairing or password: any browser on the same Wi-Fi can connect.
 
 The ESP32 and phone settings go through the server's `/devices/esp32/…` and `/devices/app/…` (`setGateway` in `src/ws/esp32.ts`).
+
+The LLM's settings (kind, API key, what it may do, speech recognition, conversation) are in the Config tab too.
+
+![The LLM settings in the Config tab](docs/images/config_llm_en.webp)
 
 ## Control (only one tab drives)
 
