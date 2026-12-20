@@ -92,7 +92,7 @@ export interface ScanState {
   count: number;      // revolutions received, to show it is live
 }
 
-/** Valid returns of a LaserScan as x/y points; 0, NaN and out-of-range readings are dropped. */
+/** Valid returns of a LaserScan as x/y points; null (no return) and out-of-range readings are dropped. */
 export function scanFromMsg(msg: LaserScanMsg, count = 0): ScanState {
   const lo = msg.range_min ?? 0;
   const hi = msg.range_max ?? Infinity;
@@ -113,6 +113,7 @@ export type Ranges = Record<string, number | null>;
 /** `ranges` with one /range message in it; a malformed one changes nothing. */
 export function addRange(ranges: Ranges, msg: RangeMsg): Ranges {
   const name = msg?.header?.frame_id;
+  if (name && msg.range === null) return { ...ranges, [name]: null };
   if (!name || typeof msg.range !== 'number' || !Number.isFinite(msg.range)) return ranges;
   const nothing = typeof msg.max_range === 'number' && msg.max_range > 0 && msg.range >= msg.max_range;
   return { ...ranges, [name]: nothing ? null : msg.range };

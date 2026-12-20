@@ -128,7 +128,7 @@ ESP32 が Wi-Fi につながらないとき、設定パネル（ESP32 の設定�
 ふだんは要りません。smabo-web を変更するときや、ESP32 の Wi-Fi を Bluetooth で設定するときに使います。
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 

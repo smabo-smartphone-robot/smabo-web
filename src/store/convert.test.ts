@@ -115,10 +115,11 @@ describe('scanFromMsg', () => {
 });
 
 describe('addRange', () => {
-  it('keeps each sensor by name; max_range is nothing there, nonsense is dropped', () => {
+  it('keeps each sensor by name; null and max_range are nothing there, nonsense is dropped', () => {
     let r = addRange({}, { header: { frame_id: 'front' }, max_range: 2, range: 0.4 });
     r = addRange(r, { header: { frame_id: 'rear' }, max_range: 2, range: 2 });
     expect(r).toEqual({ front: 0.4, rear: null });
+    expect(addRange(r, { header: { frame_id: 'front' }, range: null })).toEqual({ front: null, rear: null });
     expect(addRange(r, { range: 1 })).toBe(r);
   });
 });
