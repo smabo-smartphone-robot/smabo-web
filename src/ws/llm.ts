@@ -3,7 +3,7 @@
 //   POST /llm/config {patch} → change some of them → the settings
 //   POST /llm/test           → {ok, text?, tool_call_ok?, error?}
 //   POST /llm/chat {text, speak?} → the conversation host's answer (LlmReply);
-//                              each answer also comes as /llm/reply on the WebSocket
+//                              each answer also comes as /llm/response on the WebSocket
 // The MCP server for LLM hosts outside is at /mcp on the same port.
 
 export interface LlmConfig {
@@ -25,20 +25,15 @@ export interface LlmConfig {
 /** Settings to change; the key is write-only. */
 export type LlmPatch = Partial<LlmConfig> & { api_key?: string };
 
-/** One exchange with the conversation host (/llm/reply, POST /llm/chat). */
-export interface LlmReply { input: string; via: 'speech' | 'text'; text: string; ok: boolean; error?: string }
+/** One exchange with the conversation host (/llm/response, POST /llm/chat). */
+export interface LlmReply { prompt: string; via: 'speech' | 'text'; text: string; ok: boolean; error?: string }
 
-/** A /llm/reply message's data, or null when it is not one. */
-export function parseLlmReply(data: unknown): LlmReply | null {
-  if (typeof data !== 'string') return null;
-  try {
-    const j = JSON.parse(data) as Partial<LlmReply>;
-    if (typeof j.input !== 'string' || typeof j.text !== 'string' || typeof j.ok !== 'boolean') return null;
-    return { input: j.input, via: j.via === 'speech' ? 'speech' : 'text', text: j.text, ok: j.ok,
-      ...(typeof j.error === 'string' ? { error: j.error } : {}) };
-  } catch {
-    return null;
-  }
+/** A /llm/response message, or null when it is not one. */
+export function parseLlmReply(msg: unknown): LlmReply | null {
+  const j = (msg ?? {}) as Partial<LlmReply>;
+  if (typeof j.prompt !== 'string' || typeof j.text !== 'string' || typeof j.ok !== 'boolean') return null;
+  return { prompt: j.prompt, via: j.via === 'speech' ? 'speech' : 'text', text: j.text, ok: j.ok,
+    ...(typeof j.error === 'string' && j.error ? { error: j.error } : {}) };
 }
 
 export interface LlmTest { ok: boolean; text?: string; tool_call_ok?: boolean; error?: string }

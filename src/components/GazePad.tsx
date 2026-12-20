@@ -15,7 +15,7 @@ const DOT_R = 14;
 
 /**
  * 2D 視線パッド。アプリの目が Follow モードのとき、ここをドラッグすると
- * `/look_at` を送って視線方向を操作できる。中央=正面、四隅=その方向を見る。
+ * `/robot_face/look_at` を送って視線方向を操作できる。中央=正面、四隅=その方向を見る。
  */
 export function GazePad({ onGaze, disabled = false }: GazePadProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);

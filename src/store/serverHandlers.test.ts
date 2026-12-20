@@ -54,11 +54,11 @@ let store: ReturnType<typeof makeStore>;
 beforeEach(() => { vi.useFakeTimers(); store = makeStore(); });
 afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
 
-describe('/joints', () => {
+describe('/joint_info', () => {
   it('keeps the joints until the server is gone', () => {
-    publish('/joints', str(JSON.stringify({ on: true, joints: [{ name: 'neck', type: 'revolute', min: -1, max: 1, enabled: true }] })));
+    publish('/joint_info', { enabled: true, joints: [{ name: 'neck', type: 'revolute', min: -1, max: 1, enabled: true }] });
     expect((store.state.joints as { name: string }[]).map(j => j.name)).toEqual(['neck']);
-    publish('/joints', str('{'));
+    publish('/joint_info', {});
     expect(store.state.joints).toHaveLength(1);
     hooks.status!('disconnected');
     expect(store.state.joints).toBeNull();
@@ -67,29 +67,29 @@ describe('/joints', () => {
 
 describe('/server/info', () => {
   it('stores the server info and warns only when the protocol differs', () => {
-    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION, server: 'smabo-app', version: '0.2.0' })));
+    publish('/server/info', { protocol: PROTOCOL_VERSION, server: 'smabo-app', version: '0.2.0' });
     expect(store.state.serverInfo).toEqual({ server: 'smabo-app', version: '0.2.0', protocol: PROTOCOL_VERSION, ext: false, inApp: false, exts: [] });
     expect(store.state.protocolWarnings).toEqual({});
 
-    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION + 1, server: 'smabo-app', version: '9.0.0' })));
+    publish('/server/info', { protocol: PROTOCOL_VERSION + 1, server: 'smabo-app', version: '9.0.0' });
     expect((store.state.protocolWarnings as Record<string, string>).server).toMatch(/protocol/);
     expect(store.actions.addToast).toHaveBeenCalledTimes(1);
 
     // the same warning again does not toast twice
-    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION + 1, server: 'smabo-app', version: '9.0.0' })));
+    publish('/server/info', { protocol: PROTOCOL_VERSION + 1, server: 'smabo-app', version: '9.0.0' });
     expect(store.actions.addToast).toHaveBeenCalledTimes(1);
   });
 
   it('settings go through the server\'s /devices relay', () => {
-    publish('/server/info', str(JSON.stringify({ protocol: PROTOCOL_VERSION })));
+    publish('/server/info', { protocol: PROTOCOL_VERSION });
     expect(esp32.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/esp32' });
     expect(phone.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/app' });
     expect(store.actions.refreshConfigQuietly).toHaveBeenCalled();
   });
 
   it('ignores malformed info', () => {
-    publish('/server/info', str('not json'));
-    publish('/server/info', str(JSON.stringify({ protocol: 'one' })));
+    publish('/server/info', undefined);
+    publish('/server/info', { protocol: 'one' });
     expect(store.state.serverInfo).toBeUndefined();
   });
 });
@@ -203,25 +203,26 @@ describe('topics', () => {
     expect(store.state.trail).toEqual([{ x: 1, y: 2 }, { x: 1, y: 2 }]);
   });
 
-  it('/wheel_vel counts with the wheel radius of /base before that of the ESP32 settings', () => {
+  it('/wheel_vels counts with the wheel radius of /mobile_robot_info before that of the ESP32 settings', () => {
     store.state.esp32Config = { dc: { wheel_radius: 1 } };
-    publish('/base', str(JSON.stringify({ on: true, measured: true, wheels: { radius: 0.5 / Math.PI } })));   // 1 m per revolution
-    publish('/wheel_vel', { left: 1, right: -2, dt: 0.5 });
+    publish('/mobile_robot_info', { enabled: true, measured: true, wheel_radius: 0.5 / Math.PI });   // 1 m per revolution
+    publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });
     expect(store.state.wheel).toEqual({ left: 1, right: -2, revLeft: 0.5, revRight: -1 });
-    publish('/base', str('{'));
+    publish('/mobile_robot_info', {});
     expect(store.state.wheelRadius).toBeNull();
   });
 
-  it('/wheel_vel counts the revolutions of each wheel with the ESP32 wheel radius', () => {
+  it('/wheel_vels counts the revolutions of each wheel with the ESP32 wheel radius', () => {
     store.state.esp32Config = { dc: { wheel_radius: 0.5 / Math.PI } };   // 1 m per revolution
-    publish('/wheel_vel', { left: 1, right: -2, dt: 0.5 });
-    publish('/wheel_vel', { left: 1, right: -2, dt: 0.5 });
+    publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });
+    publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });
     expect(store.state.wheel).toEqual({ left: 1, right: -2, revLeft: 1, revRight: -2 });
   });
 
-  it('/webrtc/web_offer hands the SDP to WebRTC', () => {
-    publish('/webrtc/web_offer', str('v=0'));
-    expect(webrtc.handleServerOffer).toHaveBeenCalledWith('v=0');
+  it('/webrtc/preview/offer hands the SDP to WebRTC', () => {
+    const offer = { type: 'offer', sdp: 'v=0', peer: 'web-1' };
+    publish('/webrtc/preview/offer', offer);
+    expect(webrtc.handleServerOffer).toHaveBeenCalledWith(offer);
   });
 });
 
@@ -237,12 +238,12 @@ describe('connection status', () => {
 });
 
 
-describe('/llm/reply', () => {
+describe('/llm/response', () => {
   it('keeps the conversation host\'s answers, newest first', () => {
-    publish('/llm/reply', str(JSON.stringify({ input: 'a', via: 'speech', text: 'A', ok: true })));
-    publish('/llm/reply', str(JSON.stringify({ input: 'b', via: 'text', text: 'B', ok: true })));
-    publish('/llm/reply', str('broken'));
-    const replies = store.state.llmReplies as { input: string; text: string }[];
-    expect(replies.map(r => [r.input, r.text])).toEqual([['b', 'B'], ['a', 'A']]);
+    publish('/llm/response', { prompt: 'a', via: 'speech', text: 'A', ok: true });
+    publish('/llm/response', { prompt: 'b', via: 'text', text: 'B', ok: true });
+    publish('/llm/response', {});
+    const replies = store.state.llmReplies as { prompt: string; text: string }[];
+    expect(replies.map(r => [r.prompt, r.text])).toEqual([['b', 'B'], ['a', 'A']]);
   });
 });

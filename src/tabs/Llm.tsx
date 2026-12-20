@@ -20,7 +20,7 @@ export function Llm() {
   const [failed, setFailed] = useState('');
   const on = connected && !!cfg?.enabled;
 
-  // the answer also comes as /llm/reply (the list below), so only errors are kept here
+  // the answer also comes as /llm/response (the list below), so only errors are kept here
   const send = () => {
     if (!on || sending || !text.trim()) return;
     setSending(true);
@@ -71,7 +71,7 @@ export function Llm() {
           {replies.map((r, i) => (
             <div key={`${r.t}-${i}`} style={{ fontSize: '.8rem', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
               <div style={note}>{new Date(r.t).toLocaleTimeString('en-GB', { hour12: false })}
-                {' · '}{r.via === 'speech' ? tr('by voice') : tr('in text')}: {r.input}</div>
+                {' · '}{r.via === 'speech' ? tr('by voice') : tr('in text')}: {r.prompt}</div>
               <div style={{ color: r.ok ? undefined : 'var(--orange)', overflowWrap: 'anywhere' }}>
                 {r.text || (r.ok ? '' : `${tr('Failed')}: ${r.error ?? ''}`)}
                 {r.text && !r.ok && r.error ? ` (${r.error})` : ''}</div>

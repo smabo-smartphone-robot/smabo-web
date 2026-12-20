@@ -218,7 +218,7 @@ export function Vision() {
         </div>
 
         <div className="config-field">
-          <label>{tr('Gaze (/look_at)')}</label>
+          <label>{tr('Gaze (/robot_face/look_at)')}</label>
           <input
             type="checkbox"
             checked={cfg.behaviors.look_at}
@@ -240,7 +240,7 @@ export function Vision() {
         )}
 
         <div className="config-field">
-          <label>{tr('Servo follow (/servo/command)')}</label>
+          <label>{tr('Servo follow (/joint_trajectory)')}</label>
           <input
             type="checkbox"
             checked={cfg.behaviors.servo}

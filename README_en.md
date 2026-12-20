@@ -92,12 +92,12 @@ The screen works like browser tabs with split panes (`src/workspace/`).
 
 | Tab | What it does |
 |-----|--------------|
-| Face | Sends the expression name (`/expression`), gaze (`/look_at`) and speech (`/speech/say`). Shows speech recognition results (`/speech/recognized`) |
+| Face | Sends the expression name (`/robot_face/expression`), gaze (`/robot_face/look_at`) and speech (`/speech/say`). Shows speech recognition results (`/speech_to_text`) |
 | Sensors | Shows the IMU and GPS, and previews the camera (WebRTC) |
 | Drive | Sends `/cmd_vel` from a virtual joystick. With a speed limit slider, odometry display and Trail Map |
-| Servo | Sends `/servo/command` from servo sliders built from `joints` in the ESP32 config. The Home button returns all servos to init_angle |
+| Servo | Sends `/joint_trajectory` from servo sliders built from `joints` in the ESP32 config. The Home button returns all servos to init_angle |
 | Vision | Image processing settings (`/vision/config`: detection method, color, ArUco, speech, behaviors), detection results, camera preview |
-| LLM | Turns the LLM on and off, talks in text (`/llm/chat`) and shows the conversation (`/llm/reply`) |
+| LLM | Turns the LLM on and off, talks in text (`/llm/chat`) and shows the conversation (`/llm/response`) |
 | Config | Shows and edits the ESP32 config. Modes, Servo, Drive (DC), Encoder, Lidar and Advanced (pins/Wi-Fi) in a GUI. Advanced stages changes and POSTs them at once. Checks the REST / WebSocket connections |
 | Log | Lists and filters messages received from the server; send JSON by hand |
 
@@ -153,5 +153,5 @@ npm test
 
 ## Versions and compatibility
 
-Combine smabo repositories with the same minor number (`0.2.x`, etc.). The table is in
+Combine smabo repositories with the same minor number (`0.2.x`, etc.). The rule for the protocol number is in
 [smabo-protocol's README](https://github.com/smabo-smartphone-robot/smabo-protocol/blob/main/README_en.md#versions-and-compatibility).

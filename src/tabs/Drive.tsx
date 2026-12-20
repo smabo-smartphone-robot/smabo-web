@@ -93,7 +93,7 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
 
           <div className="card">
             <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>{tr('Wheels /wheel_vel')}</span>
+              <span>{tr('Wheels /wheel_vels')}</span>
               <button onClick={resetWheel} style={{ fontSize: '.7rem', padding: '2px 8px' }}>{tr('Reset')}</button>
             </div>
             <div className="telem-row">

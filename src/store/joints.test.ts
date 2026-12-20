@@ -11,21 +11,21 @@ const config = {
 };
 
 describe('joints', () => {
-  it('reads /joints and leaves out what has no name or range', () => {
-    const data = JSON.stringify({ on: true, joints: [
-      { name: 'j1', type: 'revolute', min: -1, max: 2, home: 0.5, enabled: true, reads_position: true },
-      { name: 'lift', type: 'prismatic', min: 0, max: 0.2, enabled: false },
+  it('reads /joint_info and leaves out what has no name or range', () => {
+    const data = { enabled: true, joints: [
+      { name: 'j1', type: 'revolute', min: -1, max: 2, has_home: true, home: 0.5, has_last: false, last: 0, enabled: true, reads_position: true },
+      { name: 'lift', type: 'prismatic', min: 0, max: 0.2, has_home: false, home: 0, enabled: false },
       { name: 'broken' },
-    ] });
+    ] };
     expect(parseJoints(data)).toEqual([
       { name: 'j1', type: 'revolute', min: -1, max: 2, home: 0.5, last: undefined, enabled: true },
       { name: 'lift', type: 'prismatic', min: 0, max: 0.2, home: undefined, last: undefined, enabled: false },
     ]);
-    expect(parseJoints('{')).toBeNull();
-    expect(parseJoints('{"a": 1}')).toBeNull();
+    expect(parseJoints(undefined)).toBeNull();
+    expect(parseJoints({ a: 1 })).toBeNull();
   });
 
-  it('makes the same list from the ESP32\'s settings (an older server)', () => {
+  it('makes the same list from the ESP32\'s settings', () => {
     const [neck, hand] = jointsFromEsp32(config)!;
     expect([neck.min, neck.max, neck.home!, neck.last!].map(v => toShown(neck, v))).toEqual([-45, 90, 0, 12.5]);
     expect(neck.enabled).toBe(false);

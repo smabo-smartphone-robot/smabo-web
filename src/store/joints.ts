@@ -1,6 +1,6 @@
-// The robot's joints (/joints): what the Arm and Vision tabs move. Made by the
+// The robot's joints (/joint_info): what the Arm and Vision tabs move. Made by the
 // server from the ESP32's settings, or sent by the device that drives the joints.
-// Units as in /servo/command: rad (a prismatic joint: m).
+// Units as in /joint_trajectory: rad (a prismatic joint: m).
 
 export interface Joint {
   name: string;
@@ -16,22 +16,22 @@ const rec = (v: unknown): Record<string, unknown> =>
   (v && typeof v === 'object' && !Array.isArray(v)) ? v as Record<string, unknown> : {};
 const num = (v: unknown): number | undefined => (typeof v === 'number' ? v : undefined);
 
-/** /joints (std_msgs/String, JSON); null when it is not a list of joints. */
-export function parseJoints(data: unknown): Joint[] | null {
-  let list: unknown;
-  try { list = rec(JSON.parse(String(data)))['joints']; } catch { return null; }
+/** /joint_info; null when it is not a list of joints. */
+export function parseJoints(msg: unknown): Joint[] | null {
+  const list = rec(msg)['joints'];
   if (!Array.isArray(list)) return null;
   return list.map(rec).flatMap(j => {
     const min = num(j['min']), max = num(j['max']);
     if (typeof j['name'] !== 'string' || min === undefined || max === undefined) return [];
     return [{
       name: j['name'], type: j['type'] === 'prismatic' ? 'prismatic' : 'revolute', min, max,
-      home: num(j['home']), last: num(j['last']), enabled: j['enabled'] !== false,
+      home: j['has_home'] === true ? num(j['home']) : undefined,
+      last: j['has_last'] === true ? num(j['last']) : undefined, enabled: j['enabled'] !== false,
     } as Joint];
   });
 }
 
-/** The same from the ESP32's settings, for a server too old to send /joints. */
+/** The same from the ESP32's settings, for a server too old to send /joint_info. */
 export function jointsFromEsp32(config: Record<string, unknown> | null): Joint[] | null {
   if (!config) return null;
   const rad = (v: unknown) => (typeof v === 'number' ? v * Math.PI / 180 : undefined);

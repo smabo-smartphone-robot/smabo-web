@@ -25,7 +25,7 @@
   /* one accent; the rest are status colours only */
   --primary: #f0843c;                /* signal orange */
   --primary-ink: #1a0d04;            /* text on primary */
-  --cyan: var(--primary);            /* legacy name: values / active / focus */
+  --cyan: var(--primary);            /* values / active / focus */
   --accent: #e5484d;                 /* danger: stop, errors */
   --orange: #d9ad4a;                 /* warning / secondary series */
   --green: #5bb974;
@@ -1052,7 +1052,7 @@ details[open] > summary::before {
   word-break: break-word;
 }
 
-/* ===== Gaze pad (web → app, /look_at) ===== */
+/* ===== Gaze pad (web → app, /robot_face/look_at) ===== */
 .gaze-pad {
   display: flex;
   flex-direction: column;

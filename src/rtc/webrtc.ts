@@ -6,16 +6,18 @@
  * a pure viewer here: it never sources frames.
  *
  * Signaling (via the server WebSocket):
- *   web → /webrtc/preview {on}   : ask the phone to start / stop sending
- *   app → /webrtc/web_offer      : the phone offers its track (handleServerOffer)
- *   web → /webrtc/web_answer     : our answer
- *   web → /webrtc/web_ice        : our ICE candidates
+ *   web → /webrtc/preview {enabled} : ask the phone to start / stop sending
+ *   app → /webrtc/preview/offer         : the phone offers its track (handleServerOffer)
+ *   web → /webrtc/preview/answer        : our answer
+ *   web → /webrtc/preview/ice_candidate : our ICE candidates
  *   (the phone's ICE candidates are bundled in the offer SDP: it waits for gathering)
  *
- * A web_offer may reach every open smabo-web, so each tab sends a random `peer`
+ * An offer may reach every open smabo-web, so each tab sends a random `peer`
  * id with preview / answer / ICE, and only takes an offer addressed to it (the
  * phone stamps `peer`) and only while its preview is on.
  */
+
+import type { SessionDescriptionMsg } from '../ws/types';
 
 type PublishFn = (topic: string, msg: Record<string, unknown>) => void;
 type StreamCb  = (stream: MediaStream | null) => void;
@@ -37,7 +39,7 @@ export function init(publish: PublishFn, onStream: StreamCb) {
 /** Turn the server→web video relay on or off. */
 export function setPreview(on: boolean) {
   _wanted = on;
-  _publish?.('/webrtc/preview', { data: JSON.stringify({ on, peer: PEER }) });
+  _publish?.('/webrtc/preview', { enabled: on, peer: PEER });
   _clearOfferTimer();
   if (on) {
     _offerTimer = setTimeout(() => {
@@ -51,9 +53,8 @@ export function setPreview(on: boolean) {
 }
 
 /** Server offered the relayed camera track → answer it. */
-export async function handleServerOffer(dataJson: string) {
-  const data = JSON.parse(dataJson) as RTCSessionDescriptionInit & { peer?: string };
-  if (!_wanted || (data.peer !== undefined && data.peer !== PEER)) return;  // not ours
+export async function handleServerOffer(data: SessionDescriptionMsg) {
+  if (!_wanted || data.peer !== PEER) return;  // not ours
   _clearOfferTimer();
   _close();
 
@@ -65,13 +66,11 @@ export async function handleServerOffer(dataJson: string) {
 
   _pc.onicecandidate = (ev) => {
     if (ev.candidate && _publish) {
-      _publish('/webrtc/web_ice', {
-        data: JSON.stringify({
-          candidate: ev.candidate.candidate,
-          sdpMid: ev.candidate.sdpMid,
-          sdpMLineIndex: ev.candidate.sdpMLineIndex,
-          peer: PEER,
-        }),
+      _publish('/webrtc/preview/ice_candidate', {
+        candidate: ev.candidate.candidate,
+        sdp_mid: ev.candidate.sdpMid ?? '',
+        sdp_mline_index: ev.candidate.sdpMLineIndex ?? 0,
+        peer: PEER,
       });
     }
   };
@@ -94,9 +93,7 @@ export async function handleServerOffer(dataJson: string) {
   await pc.setLocalDescription(answer);
   if (pc !== _pc) return;
 
-  _publish?.('/webrtc/web_answer', {
-    data: JSON.stringify({ sdp: answer.sdp, type: answer.type, peer: PEER }),
-  });
+  _publish?.('/webrtc/preview/answer', { type: answer.type, sdp: answer.sdp, peer: PEER });
 }
 
 /** Called on server disconnect: drop the peer (store resets previewOn). */

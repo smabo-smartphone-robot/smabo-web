@@ -82,7 +82,7 @@ export function Arm() {
   const getAngle = (j: Joint): number => angles[j.name] ?? toShown(j, j.last ?? j.home ?? 0);
 
   const sendCmd = useCallback((moved: Joint[], shown: number[], sec: number) => {
-    server.publish('/servo/command', {
+    server.publish('/joint_trajectory', {
       joint_names: moved.map(j => j.name),
       points: [{
         positions: moved.map((j, i) => fromShown(j, shown[i])),
@@ -145,7 +145,7 @@ export function Arm() {
 
       {visionServoActive && (
         <div className="expr-hint" style={{ marginBottom: 8 }}>
-          🟢 <b>{tr('Vision is controlling servos')}</b> {tr('(/servo/command). Disable "Servo follow" in the Vision tab to control manually.')}
+          🟢 <b>{tr('Vision is controlling servos')}</b> {tr('(/joint_trajectory). Disable "Servo follow" in the Vision tab to control manually.')}
         </div>
       )}
 

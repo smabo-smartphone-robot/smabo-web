@@ -10,7 +10,7 @@ export function useControlLocked(): boolean {
 
 /**
  * Who drives the robot (the server lets one tab at a time send /cmd_vel and
- * /servo/command). Shows "<name> is driving" with Take over in the other
+ * /joint_trajectory). Shows "<name> is driving" with Take over in the other
  * tabs, and Release in the tab that drives. Nothing when the server does not
  * do this or nobody drives (the first tab to move the robot takes control).
  */

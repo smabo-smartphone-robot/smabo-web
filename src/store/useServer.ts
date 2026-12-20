@@ -54,11 +54,11 @@ export interface ServerStore {
   webrtcStream: MediaStream | null;
   previewOn: boolean;          // server→web 映像中継を要求しているか
 
-  // App からの文字列（/speech/recognized など、新しいものが先頭）
+  // App からの文字列（/speech_to_text など、新しいものが先頭）
   recognized: { text: string; t: number }[];
-  // the LLM conversation host's answers (/llm/reply, newest first)
+  // the LLM conversation host's answers (/llm/response, newest first)
   llmReplies: (LlmReply & { t: number })[];
-  // results of /speech/say and /expression, by command id (the latest few)
+  // results of /speech/say and /robot_face/expression, by command id (the latest few)
   commandResults: Record<string, CommandResult>;
 
   // Vision（画像処理）
@@ -68,9 +68,9 @@ export interface ServerStore {
 
   // Config
   esp32Config: Record<string, unknown> | null;
-  /** The robot's joints from the server (/joints); null until they come (see useJoints). */
+  /** The robot's joints from the server (/joint_info); null until they come (see useJoints). */
   joints: Joint[] | null;
-  /** The wheels' radius (m) from what the server tells of the base (/base). */
+  /** The wheels' radius (m) from what the server tells of the base (/mobile_robot_info). */
   wheelRadius: number | null;
   /** smabo-app's (or smabo-sim's phone) settings, from its REST /config or /phone/config. */
   phoneHost: string;
@@ -392,7 +392,7 @@ export const useServer = create<ServerStore>((set, get) => {
  *  ESP32's own address is not needed. */
 export const selectViaServer = (s: ServerStore): boolean => s.serverInfo !== null;
 
-/** The robot's joints: the server's list, or (an older server) the ESP32's settings. */
+/** The robot's joints: the server's list; until it comes, the ESP32's settings. */
 export function useJoints(): Joint[] | null {
   const joints = useServer(s => s.joints);
   const esp32Config = useServer(s => s.esp32Config);

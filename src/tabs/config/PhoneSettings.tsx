@@ -32,7 +32,7 @@ export function PhoneSettings() {
   const expressions = arr<string>(face['expressions']).filter(e => typeof e === 'string');
 
   // one setting per row: the label on the left, the control on the right and
-  // a note below (the same layout as smabo-app's settings screen used to have)
+  // a note below
   const row = (label: string, control: React.ReactNode, note?: string, disabled = false) => (
     <div key={label} className="phone-row" style={disabled ? { opacity: .5 } : undefined}>
       <div className="config-field">
@@ -103,13 +103,13 @@ export function PhoneSettings() {
 
             {typeof odometry['enabled'] === 'boolean' && <>
               <SectionHeader>{tr('Odometry')}</SectionHeader>
-              {sw(tr('Compute odometry from the wheel speeds received on /wheel_vel.'), odometry['enabled'],
+              {sw(tr('Compute odometry from the wheel speeds received on /wheel_vels.'), odometry['enabled'],
                 v => ({ odometry: { enabled: v } }))}
               {/* no odometry is computed while it is off, so there is no /odom to send */}
               {outside([
                 [tr('Odometry (/odom)'), odometry['send_odom'], v => ({ odometry: { send_odom: v } }),
                   odometry['enabled'] === false ? tr('Turn on odometry to send /odom.') : undefined],
-                [tr('Wheel speeds (/wheel_vel)'), odometry['send_wheel_vel'], v => ({ odometry: { send_wheel_vel: v } })],
+                [tr('Wheel speeds (/wheel_vels)'), odometry['send_wheel_vel'], v => ({ odometry: { send_wheel_vel: v } })],
               ])}
             </>}
 
@@ -122,7 +122,7 @@ export function PhoneSettings() {
             <SpeechRecognition />
             {typeof voice['send_text'] === 'boolean' && <>
               <div className="phone-sub">{tr('Send outside')}</div>
-              {sw(tr('Text recognised by smabo-app (/speech/recognized)'), voice['send_text'],
+              {sw(tr('Text recognised by smabo-app (/speech_to_text)'), voice['send_text'],
                 v => ({ voice: { send_text: v } }), tr('Sends the result of speech recognition by smabo-app.'))}
               {sw(tr('Audio (/speech/audio)'), voice['send_audio'], v => ({ voice: { send_audio: v } }),
                 tr('While the phone recognizes speech, an iPhone or an Android 12 or older cannot send the audio.'))}
