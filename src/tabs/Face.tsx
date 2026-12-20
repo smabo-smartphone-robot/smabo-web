@@ -28,7 +28,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
   const phoneConfig = useServer(s => s.phoneConfig);
   const exprNames = arr<string>(rec(phoneConfig?.['face'])['expressions']).filter(n => typeof n === 'string');
 
-  // Vision の gaze behavior が動いている間は同じ /look_at を奪い合うため、
+  // Vision の gaze behavior が動いている間は同じ /robot_face/look_at を奪い合うため、
   // 手動 GazePad を無効化して競合を防ぐ（排他を UI で明示）。
   const visionGazeActive = !!(
     visionConfig &&
@@ -37,12 +37,12 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
     visionConfig.behaviors.look_at
   );
 
-  // /look_at 送信のスロットリング（ドラッグ中の publish 過多を防ぐ）
+  // /robot_face/look_at 送信のスロットリング（ドラッグ中の publish 過多を防ぐ）
   const lastLookAtRef = useRef(0);
 
   // by name (the phone matches it ignoring case; an unknown name is rejected)
   const sendExpression = (name: string) => {
-    if (name.trim()) setExprId(sendCommand('/expression', { name: name.trim() }));
+    if (name.trim()) setExprId(sendCommand('/robot_face/expression', { name: name.trim() }));
   };
 
   const handleSay = () => {
@@ -59,7 +59,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
     const now = performance.now();
     if (!force && now - lastLookAtRef.current < 50) return;
     lastLookAtRef.current = now;
-    server.publish('/look_at', {
+    server.publish('/robot_face/look_at', {
       header: { stamp: { sec: 0, nanosec: 0 }, frame_id: 'base_link' },
       pose: {
         position: { x: 1.0, y: -gx, z: -gy },
@@ -83,7 +83,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
           )}
         </div>
         {recognized.length === 0 ? (
-          <div className="no-data">{tr('Nothing received yet (/speech/recognized)')}</div>
+          <div className="no-data">{tr('Nothing received yet (/speech_to_text)')}</div>
         ) : (
           <div className="recognized-list">
             {recognized.map((r, i) => (
@@ -96,12 +96,12 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
         )}
       </div>}
 
-      {/* Gaze control (web → app, /look_at) */}
+      {/* Gaze control (web → app, /robot_face/look_at) */}
       {show('gaze') && <div className="card">
         <div className="card-title">{tr('Gaze control')}</div>
         {visionGazeActive ? (
           <div className="expr-hint" style={{ marginBottom: 8 }}>
-            🟢 <b>{tr('Vision is controlling gaze')}</b> {tr('(/look_at). Disable “Gaze (/look_at)” in the Vision tab to control the eyes manually here.')}
+            🟢 <b>{tr('Vision is controlling gaze')}</b> {tr('(/robot_face/look_at). Disable “Gaze (/robot_face/look_at)” in the Vision tab to control the eyes manually here.')}
           </div>
         ) : (
           <div className="expr-hint" style={{ marginBottom: 8 }}>
@@ -176,7 +176,7 @@ const STATUS: Record<string, () => string> = {
   rejected: () => tr('Not done'),
 };
 
-/** The phone's answer to the last command (/speech/say/result, /expression/result). */
+/** The phone's answer to the last command (/speech/say/result, /robot_face/expression/result). */
 function ResultLine({ result }: { result?: CommandResult }) {
   const text = !result ? tr('Waiting for the phone…')
     : `${STATUS[result.status]?.() ?? result.status}${result.reason ? ` (${result.reason})` : ''}`;

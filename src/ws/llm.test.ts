@@ -9,16 +9,16 @@ describe('the hub\'s LLM API address', () => {
   });
 });
 
-describe('/llm/reply', () => {
-  it('is read from its JSON data', () => {
-    expect(parseLlmReply('{"input":"やあ","via":"text","text":"こんにちは","ok":true}'))
-      .toEqual({ input: 'やあ', via: 'text', text: 'こんにちは', ok: true });
-    expect(parseLlmReply('{"input":"x","via":"speech","text":"","ok":false,"error":"the LLM is off"}'))
-      .toEqual({ input: 'x', via: 'speech', text: '', ok: false, error: 'the LLM is off' });
+describe('/llm/response', () => {
+  it('is read from the message', () => {
+    expect(parseLlmReply({ prompt: 'やあ', via: 'text', text: 'こんにちは', ok: true, error: '' }))
+      .toEqual({ prompt: 'やあ', via: 'text', text: 'こんにちは', ok: true });
+    expect(parseLlmReply({ prompt: 'x', via: 'speech', text: '', ok: false, error: 'the LLM is off' }))
+      .toEqual({ prompt: 'x', via: 'speech', text: '', ok: false, error: 'the LLM is off' });
   });
   it('is null when it is not one', () => {
     expect(parseLlmReply('not json')).toBeNull();
-    expect(parseLlmReply('{"input":1}')).toBeNull();
+    expect(parseLlmReply({ prompt: 1 })).toBeNull();
     expect(parseLlmReply(undefined)).toBeNull();
   });
 });

@@ -14,7 +14,7 @@ export interface OdomMsg {
   twist: { twist: { linear: Vec3; angular: Vec3 } };
 }
 
-/** smabo_interfaces/WheelVel: each wheel's speed (m/s) over the last `dt` seconds. */
+/** smabo_interfaces/WheelVels: each wheel's speed (m/s) over the last `dt` seconds. */
 export interface WheelVelMsg { left: number; right: number; dt: number }
 
 /** sensor_msgs/LaserScan (the ESP32's LD06/LD19 driver; 0 = no return). */
@@ -48,10 +48,13 @@ export interface GpsMsg {
   position_covariance: number[];
 }
 
-// std_msgs/String — e.g. /speech/recognized (app が認識した発話)
+// std_msgs/String — settings (/config, /vision/config …), addresses, /ping
 export interface StringMsg {
   data: string;
 }
+
+/** smabo_interfaces/SessionDescription: a WebRTC offer or answer; `peer` is the browser tab it is for. */
+export interface SessionDescriptionMsg { type: RTCSdpType; sdp: string; peer: string }
 
 // ── 画像処理（vision）─────────────────────────────────────────
 // /vision/config の data に入れる設定 JSON（server.vision VisionConfig.to_dict 形状）

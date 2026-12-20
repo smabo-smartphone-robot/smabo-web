@@ -88,9 +88,7 @@ class ServerClient {
     for (const [topic, type] of Object.entries(ROSBRIDGE_SUBSCRIBE)) {
       this.send({ op: 'subscribe', topic, type, throttle_rate: topic === '/odom' ? 50 : 0 });
     }
-    this.publish('/hello', {
-      data: JSON.stringify({ protocol: PROTOCOL_VERSION, client: 'smabo-web', version: WEB_VERSION }),
-    });
+    this.publish('/hello', { protocol: PROTOCOL_VERSION, client: 'smabo-web', version: WEB_VERSION });
   }
 
   private _scheduleReconnect(): void {

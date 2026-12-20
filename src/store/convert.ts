@@ -27,18 +27,16 @@ export function deepMerge(
 }
 
 export interface OdomState { vx: number; wz: number; x: number; y: number; th: number }
-/** The wheels' radius (m) in /base (std_msgs/String, JSON), or null: no wheels to count. */
-export function parseWheelRadius(data: unknown): number | null {
-  try {
-    const r = (JSON.parse(String(data)) as { wheels?: { radius?: unknown } } | null)?.wheels?.radius;
-    return typeof r === 'number' && r > 0 ? r : null;
-  } catch { return null; }
+/** The wheels' radius (m) in /mobile_robot_info, or null: no wheels to count. */
+export function parseWheelRadius(msg: unknown): number | null {
+  const r = (msg as { wheel_radius?: unknown } | null)?.wheel_radius;
+  return typeof r === 'number' && r > 0 ? r : null;
 }
 
 /** Each wheel's speed (m/s) and the revolutions counted since the last reset (signed). */
 export interface WheelState { left: number; right: number; revLeft: number; revRight: number }
 
-/** Add one /wheel_vel to the running wheel state; `radius` is the wheels' (m). */
+/** Add one /wheel_vels to the running wheel state; `radius` is the wheels' (m). */
 export function addWheelVel(prev: WheelState | null, m: WheelVelMsg, radius: number): WheelState {
   const left = Number(m.left) || 0, right = Number(m.right) || 0, dt = Number(m.dt) || 0;
   const turn = radius > 0 ? 2 * Math.PI * radius : 0;

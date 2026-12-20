@@ -18,7 +18,7 @@ export function ToolPermissions() {
     if (!connected) { setCfg(null); return; }
     let current = true;
     getToolPermissions(host).then(c => { if (current) setCfg(c); })
-      .catch(() => { if (current) setCfg(null); }); // an older hub has none
+      .catch(() => { if (current) setCfg(null); }); // could not be read
     return () => { current = false; };
   }, [host, connected]);
   if (!cfg) return null;

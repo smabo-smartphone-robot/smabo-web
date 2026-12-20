@@ -94,12 +94,12 @@ smabo-app に外部端末（PC の smabo-ros など）がつながっている�
 
 | タブ | 役割 |
 |------|------|
-| Face | 表情の名前（`/expression`）・視線（`/look_at`）・発話（`/speech/say`）を送信。音声認識結果（`/speech/recognized`）を表示 |
+| Face | 表情の名前（`/robot_face/expression`）・視線（`/robot_face/look_at`）・発話（`/speech/say`）を送信。音声認識結果（`/speech_to_text`）を表示 |
 | Sensors | IMU・GPS の表示、カメラ映像のプレビュー（WebRTC） |
 | Drive | バーチャルジョイスティックで `/cmd_vel` を送信。速度上限スライダー・オドメトリ表示・Trail Map 付き |
-| Servo | ESP32 config の `joints` から生成したサーボスライダーで `/servo/command` 送信。Home ボタンで init_angle へ一括復帰 |
+| Servo | ESP32 config の `joints` から生成したサーボスライダーで `/joint_trajectory` 送信。Home ボタンで init_angle へ一括復帰 |
 | Vision | 画像処理設定（`/vision/config`：検出方法・色・ArUco・発話・behaviors）、検出結果の表示、カメラ映像のプレビュー |
-| LLM | LLM のオン・オフ、文字での会話（`/llm/chat`）、会話の表示（`/llm/reply`） |
+| LLM | LLM のオン・オフ、文字での会話（`/llm/chat`）、会話の表示（`/llm/response`） |
 | Config | ESP32 config の表示・編集。Modes・Servo・Drive(DC)・Encoder・Lidar・Advanced（ピン/WiFi）を GUI で操作。Advanced はステージ制で一括 POST。REST / WebSocket の接続確認 |
 | Log | サーバーから受信したメッセージの一覧・フィルタ・手動 JSON 送信 |
 
@@ -155,5 +155,5 @@ npm test
 
 ## バージョンと互換性
 
-ほかの smabo リポジトリとは、同じ minor 番号（`0.2.x` など）どうしで組み合わせます。対応表は
+ほかの smabo リポジトリとは、同じ minor 番号（`0.2.x` など）どうしで組み合わせます。プロトコル番号の決まりは
 [smabo-protocol の README](https://github.com/smabo-smartphone-robot/smabo-protocol#バージョンと互換性) にあります。

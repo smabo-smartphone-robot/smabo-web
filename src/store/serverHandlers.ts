@@ -7,7 +7,7 @@ import { esp32, phone } from '../ws/esp32';
 import * as webrtc from '../rtc/webrtc';
 import type {
   ConnStatus, Detection2DArrayMsg, GpsMsg, ImuMsg, OdomMsg, RosbridgeMsg, StringMsg, VisionConfigMsg,
-  LaserScanMsg, RangeMsg, WheelVelMsg,
+  LaserScanMsg, RangeMsg, SessionDescriptionMsg, WheelVelMsg,
 } from '../ws/types';
 import { addRange, addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, parseWheelRadius, scanFromMsg } from './convert';
 import { parseJoints } from './joints';
@@ -74,8 +74,8 @@ export function registerServerHandlers(set: Set, get: Get): void {
         set(s => ({ odom, trail: [...s.trail, { x: odom.x, y: odom.y }].slice(-TRAIL_MAX) }));
         break;
       }
-      case '/wheel_vel': {
-        // revolutions use the wheel radius the server tells (/base); an older server: the ESP32's settings
+      case '/wheel_vels': {
+        // revolutions use the wheel radius the server tells (/mobile_robot_info); until it comes, the ESP32's settings
         const dc = (get().esp32Config?.['dc'] ?? {}) as Record<string, unknown>;
         const radius = get().wheelRadius ?? (typeof dc['wheel_radius'] === 'number' ? dc['wheel_radius'] : 0.03);
         set(s => ({ wheel: addWheelVel(s.wheel, raw as WheelVelMsg, radius) }));
@@ -100,8 +100,8 @@ export function registerServerHandlers(set: Set, get: Get): void {
         break;
       }
       case '/speech/say/result':
-      case '/expression/result': {
-        const r = parseResult((raw as StringMsg)?.data);
+      case '/robot_face/expression/result': {
+        const r = parseResult(raw);
         if (r) {
           set(s => {
             const all = { ...s.commandResults, [r[0]]: r[1] };
@@ -112,15 +112,15 @@ export function registerServerHandlers(set: Set, get: Get): void {
         }
         break;
       }
-      case '/speech/recognized': {
-        const text = (raw as StringMsg)?.data;
+      case '/speech_to_text': {
+        const text = (raw as { text?: unknown })?.text;
         if (typeof text === 'string' && text) {
           set(s => ({ recognized: [{ text, t: Date.now() }, ...s.recognized].slice(0, RECOGNIZED_MAX) }));
         }
         break;
       }
-      case '/llm/reply': {
-        const r = parseLlmReply((raw as StringMsg)?.data);
+      case '/llm/response': {
+        const r = parseLlmReply(raw);
         if (r) set(s => ({ llmReplies: [{ ...r, t: Date.now() }, ...s.llmReplies].slice(0, LLM_REPLIES_MAX) }));
         break;
       }
@@ -142,8 +142,9 @@ export function registerServerHandlers(set: Set, get: Get): void {
         set({ detections: raw as Detection2DArrayMsg });
         break;
       case '/vision/markers': {
-        const text = (raw as StringMsg)?.data;
-        if (typeof text === 'string' && text) set({ visionMarkers: { text, t: Date.now() } });
+        const values = (raw as { values?: unknown })?.values;
+        const text = Array.isArray(values) ? values.join(',') : '';
+        if (text) set({ visionMarkers: { text, t: Date.now() } });
         break;
       }
       case '/config_url': {
@@ -165,11 +166,11 @@ export function registerServerHandlers(set: Set, get: Get): void {
         // ESP32 の設定が変わった（別の画面・smabo-sim のモデル切替など）→ REST で読み直す
         get().refreshConfigQuietly();
         break;
-      case '/base':
-        set({ wheelRadius: parseWheelRadius((raw as StringMsg)?.data) });
+      case '/mobile_robot_info':
+        set({ wheelRadius: parseWheelRadius(raw) });
         break;
-      case '/joints': {
-        const joints = parseJoints((raw as StringMsg)?.data);
+      case '/joint_info': {
+        const joints = parseJoints(raw);
         if (joints) set({ joints });
         break;
       }
@@ -196,39 +197,35 @@ export function registerServerHandlers(set: Set, get: Get): void {
         break;
       case '/server/info': {
         // The server's protocol number (on connect and after our /hello).
-        try {
-          const info = JSON.parse((raw as StringMsg).data) as Record<string, unknown>;
-          if (typeof info['protocol'] !== 'number') break;
-          const serverInfo = {
-            server: String(info['server'] ?? 'server'),
-            version: String(info['version'] ?? '?'),
-            protocol: info['protocol'],
-            ext: info['ext'] === true,      // a program outside the phone is connected
-            inApp: info['in_app'] === true, // the hub runs inside smabo-app
-            exts: parseExts(info['exts']),   // who those outside programs are
-          };
-          const first = !get().serverInfo;
-          set({ serverInfo });
-          // the server relays the devices' settings (/devices/...)
-          const base = `http://${server.host}/devices`;
-          esp32.setGateway({ base: `${base}/esp32` });
-          phone.setGateway({ base: `${base}/app` });
-          if (first) {
-            get().refreshConfigQuietly();
-            if (get().phoneHost) get().refreshPhoneConfig();
-          }
-          setProtocolWarning('server', serverInfo.protocol === PROTOCOL_VERSION ? null
-            : `${serverInfo.server} ${serverInfo.version} speaks protocol ${serverInfo.protocol}; `
-              + `this smabo-web ${WEB_VERSION} speaks ${PROTOCOL_VERSION}. Update the older one.`);
-        } catch {
-          // ignore malformed info
+        const info = (raw ?? {}) as Record<string, unknown>;
+        if (typeof info['protocol'] !== 'number') break;
+        const serverInfo = {
+          server: String(info['server'] || 'server'),
+          version: String(info['version'] || '?'),
+          protocol: info['protocol'],
+          ext: info['ext'] === true,      // a program outside the phone is connected
+          inApp: info['in_app'] === true, // the hub runs inside smabo-app
+          exts: parseExts(info['exts']),   // who those outside programs are
+        };
+        const first = !get().serverInfo;
+        set({ serverInfo });
+        // the server relays the devices' settings (/devices/...)
+        const base = `http://${server.host}/devices`;
+        esp32.setGateway({ base: `${base}/esp32` });
+        phone.setGateway({ base: `${base}/app` });
+        if (first) {
+          get().refreshConfigQuietly();
+          if (get().phoneHost) get().refreshPhoneConfig();
         }
+        setProtocolWarning('server', serverInfo.protocol === PROTOCOL_VERSION ? null
+          : `${serverInfo.server} ${serverInfo.version} speaks protocol ${serverInfo.protocol}; `
+            + `this smabo-web ${WEB_VERSION} speaks ${PROTOCOL_VERSION}. Update the older one.`);
         break;
       }
-      case '/webrtc/web_offer': {
+      case '/webrtc/preview/offer': {
         // server が中継映像を offer してきた → answer を返す
-        const sdp = (raw as StringMsg)?.data;
-        if (sdp) webrtc.handleServerOffer(sdp);
+        const offer = raw as SessionDescriptionMsg;
+        if (offer?.sdp) webrtc.handleServerOffer(offer);
         break;
       }
     }

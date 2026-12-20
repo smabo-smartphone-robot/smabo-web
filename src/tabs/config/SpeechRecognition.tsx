@@ -1,7 +1,7 @@
 // Where what is said to the phone becomes text: the phone, an outside service or
 // an extension. Shown with the phone's other voice settings, but kept in the hub
 // (/speech/config), which holds the service's key and sends the recordings. The
-// text goes out on /speech/recognized, and to the LLM as well while it is on.
+// text goes out on /speech_to_text, and to the LLM as well while it is on.
 import React, { useEffect, useState } from 'react';
 import { useServer } from '../../store/useServer';
 import { getSpeechConfig, patchSpeechConfig, type SpeechConfig, type SpeechPatch } from '../../ws/speech';
@@ -12,7 +12,7 @@ import { tr } from '../../i18n';
 const HINT: Record<SpeechConfig['source'], string> = {
   phone: 'Speech is recognized inside the phone.',
   api: 'What you say to smabo is sent as audio to the outside service. With a paid service, you are charged each time you talk, even while the LLM is off.',
-  extension: 'What you say to smabo is sent as audio on /speech/audio with an id, and the extension returns the text on /speech/recognized with the same id. While no extension is connected, the phone recognizes speech, and the text is not passed to the LLM.',
+  extension: 'What you say to smabo is sent as audio on /speech/audio with an id, and the extension returns the text on /speech_to_text with the same id. While no extension is connected, the phone recognizes speech, and the text is not passed to the LLM.',
 };
 
 export function SpeechRecognition() {
@@ -23,7 +23,7 @@ export function SpeechRecognition() {
     if (!connected) return;
     let current = true;
     getSpeechConfig(host).then(c => { if (current) setCfg(c); })
-      .catch(() => { if (current) setCfg(null); }); // an older hub has none
+      .catch(() => { if (current) setCfg(null); }); // could not be read
     return () => { current = false; };
   }, [host, connected]);
   return cfg && <SpeechForm host={host} cfg={cfg} setCfg={setCfg} />;
