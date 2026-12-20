@@ -17,7 +17,7 @@ export interface OdomMsg {
 /** smabo_interfaces/WheelVels: each wheel's speed (m/s) over the last `dt` seconds. */
 export interface WheelVelMsg { left: number; right: number; dt: number }
 
-/** sensor_msgs/LaserScan (the ESP32's LD06/LD19 driver; 0 = no return). */
+/** sensor_msgs/LaserScan (the ESP32's LD06/LD19 driver; null = no return). */
 export interface LaserScanMsg {
   header?: { frame_id?: string };
   angle_min: number;
@@ -25,14 +25,14 @@ export interface LaserScanMsg {
   angle_increment: number;
   range_min?: number;
   range_max?: number;
-  ranges: number[];
+  ranges: (number | null)[];
 }
 
 /** One distance sensor; header.frame_id is its name. */
 export interface RangeMsg {
   header?: { frame_id?: string };
   max_range?: number;
-  range: number;
+  range: number | null;   // null: nothing in reach
 }
 
 export interface ImuMsg {

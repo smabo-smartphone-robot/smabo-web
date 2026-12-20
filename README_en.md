@@ -126,7 +126,7 @@ When the ESP32 cannot join Wi-Fi, you can send the SSID and password over Blueto
 Not needed for normal use. It is for changing smabo-web, or for setting the ESP32's Wi-Fi over Bluetooth.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
