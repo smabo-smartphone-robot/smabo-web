@@ -28,8 +28,17 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
+/** The topics an outside program uses. */
+function Used({ label, topics }: { label: string; topics: string[] }) {
+  return (
+    <div className="expr-hint" style={{ margin: '2px 0 4px 16px', overflowWrap: 'anywhere' }}>
+      {label}: {topics.join(', ') || '–'}
+    </div>
+  );
+}
+
 /** The outside programs connected to smabo-app (the hub's list): who, from
- *  where, and since when. */
+ *  where, since when, and which topics it uses. */
 function ExtList() {
   const hubOk = useServer(s => s.status === 'connected');
   const exts = useServer(s => s.serverInfo?.exts);
@@ -48,12 +57,16 @@ function ExtList() {
       ) : exts.map((e, i) => {
         const min = e.since ? Math.max(0, Math.floor((now - e.since) / 60)) : null;
         return (
-          <div className="conn-row" key={`${e.addr}-${e.since}-${i}`}>
-            <span className="live-dot live" />
-            <span className="conn-label">{e.client ? `${e.client}${e.version ? ` ${e.version}` : ''}` : tr('(no name yet)')}</span>
-            <span className="conn-detail">
-              {e.addr}{min !== null && ` · ${tr('connected {n} min ago', { n: min })}`}
-            </span>
+          <div key={`${e.addr}-${e.since}-${i}`}>
+            <div className="conn-row">
+              <span className="live-dot live" />
+              <span className="conn-label">/{e.name}{e.client && ` · ${e.client}${e.version ? ` ${e.version}` : ''}`}</span>
+              <span className="conn-detail">
+                {e.addr}{min !== null && ` · ${tr('connected {n} min ago', { n: min })}`}
+              </span>
+            </div>
+            <Used label={tr('Sent')} topics={e.publishes} />
+            <Used label={tr('Receives')} topics={e.reads} />
           </div>
         );
       })}

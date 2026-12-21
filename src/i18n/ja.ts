@@ -314,6 +314,8 @@ export const ja: Record<string, string> = {
   'Odometry': 'オドメトリ',
   'Send outside': '送信するデータ',
   'Outside programs': '外部端末',
+  'Sent': '送ったトピック',
+  'Receives': '受け取っているトピック',
   'Not known yet': 'まだ分かりません',
   'Shown once smabo-web is connected to smabo-app': 'smabo-web が smabo-app につながると表示されます',
   'None connected': 'つながっていません',
