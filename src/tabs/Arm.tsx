@@ -1,5 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
-import { selectViaServer, useJoints, useServer } from '../store/useServer';
+import { selectViaServer, useServer } from '../store/useServer';
 import { fromShown, toShown, unit, type Joint } from '../store/joints';
 import { server } from '../ws/server';
 import { ControlBar, useControlLocked } from '../components/ControlBar';
@@ -52,15 +52,15 @@ export function Arm() {
   const esp32Config    = useServer(s => s.esp32Config);
   const viaServer      = useServer(selectViaServer);
   const serverStatus    = useServer(s => s.status);
-  const esp32Connected = useServer(s => s.esp32Connected);
+  const robotConnected = useServer(s => s.robotConnected);
   const setServoEnabled = useServer(s => s.setServoEnabled);
   const visionConfig   = useServer(s => s.visionConfig);
-  const joints         = useJoints();
+  const joints         = useServer(s => s.joints);
   const allServos = getAllServos(joints ?? [], esp32Config);
 
   const serverOk = serverStatus === 'connected';
-  // esp32Connected===null は未確認（接続直後）→ 楽観的に操作可能とする
-  const connected = serverOk && esp32Connected !== false;
+  // robotConnected===null は未確認（接続直後）→ 楽観的に操作可能とする
+  const connected = serverOk && robotConnected !== false;
   // Another tab drives: watch only (ControlBar offers Take over)
   const controlLocked = useControlLocked();
   const canMove = connected && !controlLocked;

@@ -14,7 +14,7 @@
 //   GET    /face/preview.png?id=<id>&w=<px>&h=<px>
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { phone } from '../../ws/esp32';
-import { useServer } from '../../store/useServer';
+import { selectPhoneRest, useServer } from '../../store/useServer';
 import { InlineStr, SectionHeader } from './fields';
 import { usePersistentState, isNumberOrNull } from '../../hooks/usePersistentState';
 import { tr } from '../../i18n';
@@ -109,7 +109,7 @@ function Fields({ fields, values, onChange }: {
 }
 
 export function ExpressionEditor() {
-  const host = useServer(st => st.phoneHost);
+  const rest = useServer(selectPhoneRest);
   const phoneConfig = useServer(st => st.phoneConfig);
   const patchPhoneConfig = useServer(st => st.patchPhoneConfig);
   const addToast = useServer(st => st.addToast);
@@ -126,7 +126,7 @@ export function ExpressionEditor() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback((force = false): Promise<Expr[] | null> => {
-    if (!host) return Promise.resolve(null);
+    if (!rest) return Promise.resolve(null);
     return phone.request<{ active: number; expressions: Expr[] }>('GET', '/face/expressions')
       .then(j => {
         if (!force && Date.now() - lastEdit.current < QUIET_MS) return null;
@@ -136,14 +136,14 @@ export function ExpressionEditor() {
         return j.expressions;
       })
       .catch(() => null);   // the phone may not be reachable yet
-  }, [host]);
+  }, [rest]);
 
-  useEffect(() => setPreviewFailed(false), [host, selected]);
+  useEffect(() => setPreviewFailed(false), [rest, selected]);
 
   useEffect(() => {
-    if (!host) return;
+    if (!rest) return;
     phone.request<Schema>('GET', '/face/schema').then(setSchema).catch(() => setSchema(null));
-  }, [host]);
+  }, [rest]);
 
   // the phone sends /phone/config after every change (also from its own screen)
   useEffect(() => {
@@ -206,11 +206,11 @@ export function ExpressionEditor() {
 
   const previewId = selected !== null && exprs.some(e => e.id === selected) ? selected : null;
   useEffect(() => {
-    setPreviewSrc(!host || previewId === null ? ''
+    setPreviewSrc(!rest || previewId === null ? ''
       : phone.url(`/face/preview.png?id=${previewId}&w=${PREVIEW_W * 2}&h=${PREVIEW_H * 2}&v=${rev}`));
-  }, [host, previewId, rev]);
+  }, [rest, previewId, rev]);
 
-  if (!host) return null;
+  if (!rest) return null;
   if (!schema) {
     return <div className="expr-hint">{tr('This phone has no expression API (update smabo-app).')}</div>;
   }

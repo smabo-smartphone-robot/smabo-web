@@ -39,11 +39,11 @@ flowchart LR
   esp["🔌 smabo-esp32<br/>REST :80"]
   ext["🧩 outside programs<br/>(smabo-ros, for one)"]
   web <-->|"WebSocket (drive, servos, face, sensors, vision)"| app
-  web -->|"settings /devices/esp32/… (through the server)"| app
+  web -->|"settings /devices/smabo-esp32/… (through the server)"| app
   app -->|"REST /config /mode"| esp
   esp <-->|WebSocket| app
   app -.->|"camera (WebRTC)"| web
-  ext <-->|"WebSocket (ext)"| app
+  ext <-->|"WebSocket"| app
   classDef here fill:#fde7c8,stroke:#d9822b,stroke-width:3px,color:#222
   class web here
 ```
@@ -70,11 +70,11 @@ On the page opened from the phone, the phone's address is already filled in. On 
 - Fill in **smabo-app** and press "Connect" (or Enter) → WebSocket connection
 - Fill in **ESP32** and press "Get Config" (or Enter) → reads the settings with `GET /config`
 
-smabo-web connects to the server's `/web` path (`ws://<phone>:9090/web`). The server tells who sent a message by that path, so topics are sent under their own names.
+smabo-web connects to the server's address (`ws://<phone>:9090`) and subscribes to the topics it uses. It says it is a screen people drive from; of those, one drives at a time.
 
 smabo-web is the screen for setting up and operating the smabo body (smabo-app and smabo-esp32), and connects only to smabo-app's server.
-Whether outside programs (smabo-ros on a PC, for one) are connected to smabo-app shows under "Outside programs" in the
-connection check (the header's connection button): the server's list (address, name, version, when it connected).
+What is connected to smabo-app (the ESP32, smabo-ros on a PC and so on) shows under "Everyone connected" in the
+connection check (the header's connection button): the server's list (name, version, address, when it connected, topics).
 Outside programs' own screens are not smabo-web's business: smabo-ros serves its control screen (navigation and motion planning)
 itself, opened in a browser at `http://<smabo-ros PC's address>:9091/` (see smabo-ros's README).
 
@@ -107,7 +107,7 @@ The Sensors, Drive, Servo and Config panels can be reordered by dragging (the or
 
 The server has no pairing or password: any browser on the same Wi-Fi can connect.
 
-The ESP32 and phone settings go through the server's `/devices/esp32/…` and `/devices/app/…` (`setGateway` in `src/ws/esp32.ts`).
+The ESP32 and phone settings go through the server's `/devices/smabo-esp32/…` and `/devices/smabo-app/…` (`setGateway` in `src/ws/esp32.ts`).
 
 The LLM's settings (kind, API key, conversation) are in the Config tab too. What the LLM and the apps that use the MCP server may do is chosen just above them, under "What the LLM and MCP may do" (the server's `/tools/config`). Where speech is recognized is chosen in the phone's settings, under "Voice" (the server's `/speech/config`).
 
@@ -115,7 +115,7 @@ The LLM's settings (kind, API key, conversation) are in the Config tab too. What
 
 ## Control (only one tab drives)
 
-While connected to the server, only one tab can drive (the Drive joystick) and move the arm (Arm). The first tab to move takes control; the other tabs show "○○ is driving" with **Take over**, and their joystick and sliders stop. STOP works from any tab. The driving tab can let go with **Release** (closing it also lets go). The rules live in the server (smabo-app's `packages/smabo_hub/lib/src/control.dart`); the display is `src/components/ControlBar.tsx`.
+While connected to the server, only one tab can drive (the Drive tab) and move the servos (the Servo tab). The first tab to move takes control; the other tabs show "○○ is driving" with **Take over**, and their joystick and sliders stop. STOP works from any tab. The driving tab can let go with **Release** (closing it also lets go). The rules live in the server (smabo-app's `packages/smabo_hub/lib/src/control.dart`); the display is `src/components/ControlBar.tsx`.
 
 ## Setting the ESP32's Wi-Fi over Bluetooth
 
@@ -153,5 +153,5 @@ npm test
 
 ## Versions and compatibility
 
-Combine smabo repositories with the same minor number (`0.2.x`, etc.). The rule for the protocol number is in
+Combine smabo repositories that speak the same protocol number; their version numbers need not match. The rule is in
 [smabo-protocol's README](https://github.com/smabo-smartphone-robot/smabo-protocol/blob/main/README_en.md#versions-and-compatibility).

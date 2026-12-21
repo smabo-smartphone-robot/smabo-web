@@ -1,7 +1,7 @@
 // What the tools may do: for the LLM, and for the apps that use the MCP server,
 // which works while the LLM is off. Kept in the hub (/tools/config); each takes
 // effect at once.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useServer } from '../../store/useServer';
 import { getToolPermissions, patchToolPermissions, type ToolPermissions as Permissions } from '../../ws/tools';
 import { Details } from '../../components/Details';

@@ -12,12 +12,12 @@ import type {
 import { addRange, addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, parseWheelRadius, scanFromMsg } from './convert';
 import { parseJoints } from './joints';
 import type { ServerStore } from './useServer';
-import { parseExts } from './exts';
+import { APP, ESP32, hasRest, names, parseClients, WEB, type Client } from './clients';
 import { parseLlmReply } from '../ws/llm';
 import { PROTOCOL_VERSION, WEB_VERSION } from '../version';
 import { tr } from '../i18n';
 
-type Set = StoreApi<ServerStore>['setState'];
+type SetState = StoreApi<ServerStore>['setState'];
 type Get = StoreApi<ServerStore>['getState'];
 
 const TRAIL_MAX = 2000;
@@ -27,31 +27,33 @@ const COMMAND_RESULTS_MAX = 20;
 
 // High-frequency topics with large payloads are excluded from the log, which
 // would otherwise re-render the Log panel on every frame.
-// /config_url and /phone/config_url repeat every 5 s with the same value.
-const LOG_SKIP_TOPICS = new Set(['/vision/detections', '/config_url', '/phone/config_url']);
+const LOG_SKIP_TOPICS = new Set(['/vision/detections']);
 
-// The ESP32 waits 3 s before reconnecting, so allow up to 6 s before showing it
-// as disconnected; a "connected" notice in the meantime cancels it.
-const ESP32_DISCONNECT_DEBOUNCE_MS = 6000;
-// Smooth brief drops of the app.
-const APP_DISCONNECT_DEBOUNCE_MS = 3000;
+// A device waits about 3 s before reconnecting, so allow up to 6 s before
+// saying that one is gone; it is there again if it comes back in the meantime.
+const GONE_DEBOUNCE_MS = 6000;
+/** Key of the robot among the names being waited for (whatever its devices are called). */
+const ROBOT = '\0robot';
 
 /** The pending WS ping (/ping → ESP32 → /pong), shared with the pingEsp32Ws action. */
 export const pendingPing: {
   current: { token: string; sentAt: number; timer: ReturnType<typeof setTimeout> } | null;
 } = { current: null };
 
-export function registerServerHandlers(set: Set, get: Get): void {
+export function registerServerHandlers(set: SetState, get: Get): void {
   let msgCount = 0;
-  let esp32DisconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  let appDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
-
-  const cancelEsp32Disconnect = () => {
-    if (esp32DisconnectTimer !== null) {
-      clearTimeout(esp32DisconnectTimer);
-      esp32DisconnectTimer = null;
-    }
+  /** Those that just left, by name: said to be gone when their timer ends. */
+  const leaving = new Map<string, ReturnType<typeof setTimeout>>();
+  const stay = (key: string) => {
+    clearTimeout(leaving.get(key));
+    leaving.delete(key);
   };
+  const leave = (key: string, gone: () => void) => {
+    if (leaving.has(key)) return;
+    leaving.set(key, setTimeout(() => { leaving.delete(key); gone(); }, GONE_DEBOUNCE_MS));
+  };
+  /** Who is there, by name, as told to the user; null until the first list. */
+  let present: Set<string> | null = null;
 
   /** Set (text) or clear (null) the protocol warning for `key`; toast when it appears. */
   const setProtocolWarning = (key: string, text: string | null) => {
@@ -75,9 +77,7 @@ export function registerServerHandlers(set: Set, get: Get): void {
         break;
       }
       case '/wheel_vels': {
-        // revolutions use the wheel radius the server tells (/mobile_robot_info); until it comes, the ESP32's settings
-        const dc = (get().esp32Config?.['dc'] ?? {}) as Record<string, unknown>;
-        const radius = get().wheelRadius ?? (typeof dc['wheel_radius'] === 'number' ? dc['wheel_radius'] : 0.03);
+        const radius = get().wheelRadius ?? 0.03;    // told on /mobile_robot_info
         set(s => ({ wheel: addWheelVel(s.wheel, raw as WheelVelMsg, radius) }));
         break;
       }
@@ -147,21 +147,6 @@ export function registerServerHandlers(set: Set, get: Get): void {
         if (text) set({ visionMarkers: { text, t: Date.now() } });
         break;
       }
-      case '/config_url': {
-        // ESP32 (or smabo-sim) が知らせる REST config API の場所。ホスト欄を
-        // 手で合わせなくても、つながっているロボットの config を読み書きできる。
-        const url = (raw as StringMsg)?.data;
-        if (typeof url === 'string' && url && url !== get().esp32Host) {
-          get().setEsp32Host(url);
-          get().addLog({ type: 'info', text: `ESP32 config API: ${url}` });
-          get().refreshConfig();
-        } else if (typeof url === 'string' && url && !get().esp32Config) {
-          // same address as before but no config yet (the ESP32 was turned on
-          // after this page opened): fetch it now; the 5 s repeat retries
-          get().refreshConfigQuietly();
-        }
-        break;
-      }
       case '/config':
         // ESP32 の設定が変わった（別の画面・smabo-sim のモデル切替など）→ REST で読み直す
         get().refreshConfigQuietly();
@@ -172,16 +157,6 @@ export function registerServerHandlers(set: Set, get: Get): void {
       case '/joint_info': {
         const joints = parseJoints(raw);
         if (joints) set({ joints });
-        break;
-      }
-      case '/phone/config_url': {
-        // スマホ（smabo-app / smabo-sim）が知らせる設定 REST API の場所
-        const url = (raw as StringMsg)?.data;
-        if (typeof url === 'string' && url && url !== get().phoneHost) {
-          get().setPhoneHost(url);
-          get().addLog({ type: 'info', text: `Phone config API: ${url}` });
-          get().refreshPhoneConfig();
-        }
         break;
       }
       case '/phone/config':
@@ -196,32 +171,28 @@ export function registerServerHandlers(set: Set, get: Get): void {
         }
         break;
       case '/server/info': {
-        // The server's protocol number (on connect and after our /hello).
+        // what the server is, on connecting
         const info = (raw ?? {}) as Record<string, unknown>;
         if (typeof info['protocol'] !== 'number') break;
         const serverInfo = {
           server: String(info['server'] || 'server'),
           version: String(info['version'] || '?'),
           protocol: info['protocol'],
-          ext: info['ext'] === true,      // a program outside the phone is connected
           inApp: info['in_app'] === true, // the hub runs inside smabo-app
-          exts: parseExts(info['exts']),   // who those outside programs are
         };
-        const first = !get().serverInfo;
         set({ serverInfo });
-        // the server relays the devices' settings (/devices/...)
+        // the server relays the devices' settings (/devices/<name>/...)
         const base = `http://${server.host}/devices`;
-        esp32.setGateway({ base: `${base}/esp32` });
-        phone.setGateway({ base: `${base}/app` });
-        if (first) {
-          get().refreshConfigQuietly();
-          if (get().phoneHost) get().refreshPhoneConfig();
-        }
+        esp32.setGateway({ base: `${base}/${ESP32}` });
+        phone.setGateway({ base: `${base}/${APP}` });
         setProtocolWarning('server', serverInfo.protocol === PROTOCOL_VERSION ? null
           : `${serverInfo.server} ${serverInfo.version} speaks protocol ${serverInfo.protocol}; `
             + `this smabo-web ${WEB_VERSION} speaks ${PROTOCOL_VERSION}. Update the older one.`);
         break;
       }
+      case '/server/clients':
+        onClients(parseClients(raw));
+        break;
       case '/webrtc/preview/offer': {
         // server が中継映像を offer してきた → answer を返す
         const offer = raw as SessionDescriptionMsg;
@@ -231,71 +202,72 @@ export function registerServerHandlers(set: Set, get: Get): void {
     }
   }
 
-  // ── connection notices (smabo-app only: app / esp32 connect・disconnect) ──
+  // ── who is connected (/server/clients) ───────────────────────
+  function onClients(clients: Client[]): void {
+    const hadPhone = hasRest(get().clients, APP);
+    set({ clients });
+    // /phone/config only tells of changes: read what they are now
+    if (!hadPhone && hasRest(clients, APP)) get().refreshPhoneConfig();
+
+    // who came and who went (this page's own kind left out)
+    const now = names(clients);
+    if (present === null) present = new Set(now);
+    const known = present;
+    for (const name of now) {
+      stay(name);
+      if (!known.has(name)) get().addToast(tr('{name} connected', { name }), 'ok');
+      known.add(name);
+    }
+    for (const name of known) {
+      if (!now.includes(name)) {
+        leave(name, () => {
+          known.delete(name);
+          get().addToast(tr('{name} disconnected', { name }));
+        });
+      }
+    }
+
+    // Kept in the store (not only as toasts) so panels can show a steady
+    // indicator without flashing on a quick reconnect.
+    const steady = (key: string, there: boolean, field: 'robotConnected' | 'appConnected') => {
+      if (there) {
+        stay(key);
+        set({ [field]: true });
+      } else if (get()[field] === null) {
+        set({ [field]: false });
+      } else if (get()[field]) {
+        leave(key, () => set({ [field]: false }));
+      }
+    };
+    steady(ROBOT, clients.some(c => c.robot), 'robotConnected');
+    steady(`${ROBOT}app`, clients.some(c => c.name === APP), 'appConnected');
+
+    // those that speak another protocol than the server
+    const expected = get().serverInfo?.protocol;
+    const others = clients.filter(c => c.name !== WEB);
+    for (const key of Object.keys(get().protocolWarnings)) {
+      if (key !== 'server' && !others.some(c => c.name === key)) setProtocolWarning(key, null);
+    }
+    for (const c of others) {
+      setProtocolWarning(c.name, !expected || !c.protocol || c.protocol === expected ? null
+        : `${c.name} ${c.version || '?'} speaks protocol ${c.protocol}; `
+          + `the server speaks ${expected}. Update the older one.`);
+    }
+  }
+
+  // ── notices (words for the people, and who drives) ───────────
   function onNotice(n: Record<string, unknown>): void {
     if (n['event'] === 'control') {
-      // Who drives now (smabo-app: one browser at a time)
+      // Who drives now (one browser at a time)
       set({ control: { holder: typeof n['holder'] === 'string' ? n['holder'] : null, you: n['you'] === true } });
       return;
     }
-    if (!n['source'] || !n['event']) {
-      if (typeof n['message'] === 'string') get().addToast(n['message']);
+    if (typeof n['message'] !== 'string') return;
+    if (n['source'] === 'speech') {
+      get().addToast(`${tr('Speech could not be recognized')}: ${tr(n['message'])}`, 'err');
       return;
     }
-    const source = String(n['source']);
-    if (n['event'] === 'hello') {
-      // smabo-app checked an app / ESP32's protocol number against its own
-      setProtocolWarning(source, n['ok'] !== false ? null
-        : `${String(n['client'] ?? source)} ${String(n['version'] ?? '?')} speaks protocol `
-          + `${String(n['protocol'] ?? '?')}; the server speaks ${String(n['expected'] ?? '?')}. `
-          + 'Update the older one.');
-      return;
-    }
-    if (source === 'speech') {
-      const why = String(n['message'] ?? '');
-      get().addToast(`${tr('Speech could not be recognized')}: ${tr(why)}`, 'err');
-      return;
-    }
-    const connected = n['event'] === 'connected';
-    if (!connected) setProtocolWarning(source, null);
-    if (source === 'ext') {
-      // a program outside the phone (e.g. smabo-ros's smabo_ros_bridge) joined / left
-      if (connected) get().addToast(tr('External program connected'), 'ok');
-      else get().addToast(tr('External program disconnected'));
-      return;
-    }
-    if (n['source'] === 'esp32') {
-      // Kept in the store (not only as toasts) so panels can show a steady
-      // indicator without flashing on a quick reconnect.
-      if (!connected) {
-        cancelEsp32Disconnect();
-        esp32DisconnectTimer = setTimeout(() => {
-          esp32DisconnectTimer = null;
-          set({ esp32Connected: false });
-        }, ESP32_DISCONNECT_DEBOUNCE_MS);
-        return;
-      }
-      cancelEsp32Disconnect();
-      const was = get().esp32Connected;
-      set({ esp32Connected: true });
-      if (was !== true) get().addToast(tr('smabo-esp32 connected'), 'ok');
-      return;
-    }
-    // app
-    if (!connected) {
-      appDisconnectTimer = setTimeout(() => {
-        appDisconnectTimer = null;
-        set({ appConnected: false });
-        get().addToast(tr('smabo-app disconnected'));
-      }, APP_DISCONNECT_DEBOUNCE_MS);
-      return;
-    }
-    if (appDisconnectTimer !== null) {
-      clearTimeout(appDisconnectTimer);
-      appDisconnectTimer = null;
-    }
-    set({ appConnected: true });
-    get().addToast(tr('smabo-app connected'), 'ok');
+    get().addToast(n['message']);
   }
 
   server.onMsg((msg: RosbridgeMsg) => {
@@ -322,9 +294,10 @@ export function registerServerHandlers(set: Set, get: Get): void {
       get().addLog({ type: 'info', text: 'Disconnected from smabo-app' });
       if (wasConnected) get().addToast(tr('Disconnected from smabo-app'));
       wasConnected = false;
-      // Server が切れたら ESP32 状態も不明に戻す。再接続時のスナップショットで確定する。
-      cancelEsp32Disconnect();
-      set({ previewOn: false, webrtcStream: null, esp32Connected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {}, joints: null, wheelRadius: null });
+      // Server が切れたら誰がいるかも不明に戻す。再接続後の /server/clients で確定する。
+      for (const key of [...leaving.keys()]) stay(key);
+      present = null;
+      set({ previewOn: false, webrtcStream: null, clients: null, robotConnected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {}, joints: null, wheelRadius: null });
     } else if (s === 'error') {
       if (wasConnected) get().addToast(tr('Connection error'), 'err');
     }

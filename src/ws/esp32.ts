@@ -1,7 +1,7 @@
 // 設定の REST クライアント。
-// サーバー（smabo-app）につないでいるときは、サーバーの /devices/esp32/…・
-// /devices/app/… に送り、サーバーが機器へ転送する（setGateway）。
-// サーバーにつなぐ前（/server/info が届く前）は、機器の HTTP API を直接叩く。
+// サーバー（smabo-app）につないでいるときは、サーバーの /devices/<名前>/… に
+// 送り、サーバーがその名前の機器へ転送する（setGateway）。
+// サーバーにつなぐ前（/server/info が届く前）は、ESP32 の HTTP API を直接叩く。
 //   ESP32（port 80）:
 //     GET  /config          → 全 config
 //     POST /config {patch}  → config パッチ適用（ピン変更時は ESP32 再起動）
@@ -13,7 +13,7 @@
 
 type ConfigObj = Record<string, unknown>;
 
-/** Send through the server: its /devices/<role> base URL. */
+/** Send through the server: its /devices/<name> base URL. */
 export interface Gateway { base: string }
 
 /** The device's error text ({error, message} from the device or the server's relay). */

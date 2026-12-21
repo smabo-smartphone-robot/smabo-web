@@ -6,7 +6,7 @@ import { Esp32CommCheck } from '../tabs/config/Esp32CommCheck';
 import { ImprovWifiSetup } from '../tabs/config/ImprovWifiSetup';
 import { tr } from '../i18n';
 
-type Part = 'server' | 'app' | 'esp32' | 'ext';
+type Part = 'server' | 'app' | 'esp32' | 'all';
 
 function Row({ ok, label, detail }: { ok: boolean | null; label: string; detail: string }) {
   return (
@@ -18,7 +18,7 @@ function Row({ ok, label, detail }: { ok: boolean | null; label: string; detail:
   );
 }
 
-/** One framed group per device: smabo-app, the ESP32, the outside programs. */
+/** One framed group per device: smabo-app, the ESP32, and everyone connected. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="conn-group">
@@ -28,7 +28,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-/** The topics an outside program uses. */
+/** The topics one of them uses. */
 function Used({ label, topics }: { label: string; topics: string[] }) {
   return (
     <div className="expr-hint" style={{ margin: '2px 0 4px 16px', overflowWrap: 'anywhere' }}>
@@ -37,12 +37,11 @@ function Used({ label, topics }: { label: string; topics: string[] }) {
   );
 }
 
-/** The outside programs connected to smabo-app (the hub's list): who, from
- *  where, since when, and which topics it uses. */
-function ExtList() {
-  const hubOk = useServer(s => s.status === 'connected');
-  const exts = useServer(s => s.serverInfo?.exts);
-  // "N min ago" moves on without new info from the hub
+/** Everyone connected to smabo-app (its list): who, from where, since when,
+ *  which topics each uses, and which of them it takes for the robot. */
+function ClientList() {
+  const clients = useServer(s => s.clients);
+  // "N min ago" moves on without news from the server
   const [now, setNow] = useState(() => Date.now() / 1000);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now() / 1000), 30_000);
@@ -50,23 +49,22 @@ function ExtList() {
   }, []);
   return (
     <div className="card">
-      {!hubOk || !exts ? (
+      {!clients ? (
         <Row ok={null} label={tr('Not known yet')} detail={tr('Shown once smabo-web is connected to smabo-app')} />
-      ) : exts.length === 0 ? (
-        <Row ok={null} label={tr('None connected')} detail={tr('No outside program is connected to smabo-app')} />
-      ) : exts.map((e, i) => {
-        const min = e.since ? Math.max(0, Math.floor((now - e.since) / 60)) : null;
+      ) : clients.map((c, i) => {
+        const min = c.since ? Math.max(0, Math.floor((now - c.since) / 60)) : null;
         return (
-          <div key={`${e.addr}-${e.since}-${i}`}>
+          <div key={`${c.addr}-${c.since}-${i}`}>
             <div className="conn-row">
               <span className="live-dot live" />
-              <span className="conn-label">/{e.name}{e.client && ` · ${e.client}${e.version ? ` ${e.version}` : ''}`}</span>
+              <span className="conn-label">{c.name}{c.version && ` ${c.version}`}</span>
               <span className="conn-detail">
-                {e.addr}{min !== null && ` · ${tr('connected {n} min ago', { n: min })}`}
+                {c.robot && `${tr('Used as the robot')} · `}
+                {c.addr}{min !== null && ` · ${tr('connected {n} min ago', { n: min })}`}
               </span>
             </div>
-            <Used label={tr('Sent')} topics={e.publishes} />
-            <Used label={tr('Receives')} topics={e.reads} />
+            <Used label={tr('Sent')} topics={c.publishes} />
+            <Used label={tr('Receives')} topics={c.reads} />
           </div>
         );
       })}
@@ -74,7 +72,7 @@ function ExtList() {
   );
 }
 
-export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'ext'], next }: { parts?: Part[]; next?: string } = {}) {
+export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'all'], next }: { parts?: Part[]; next?: string } = {}) {
   const status = useServer(s => s.status);
   const host = useServer(s => s.host);
   const msgRate = useServer(s => s.msgRate);
@@ -82,14 +80,13 @@ export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'ext'], nex
   const gps = useServer(s => s.gps);
   const stream = useServer(s => s.webrtcStream);
   const appConnected = useServer(s => s.appConnected);
-  const ext = useServer(s => s.serverInfo?.ext === true);
   // The hub runs inside smabo-app: the hub and the app are one thing.
   const inApp = useServer(s => s.serverInfo?.inApp === true);
 
   const hubOk = status === 'connected';
   const appParts = [imu && 'IMU', gps && 'GPS', stream && 'camera'].filter(Boolean) as string[];
-  // The server says when smabo-app joins; until its notice arrives the app is
-  // known only by its sensors arriving.
+  // The server says whether smabo-app is there; until then the app is known
+  // only by its sensors arriving.
   const appOk = appConnected ?? (appParts.length > 0 ? true : null);
 
   return (
@@ -102,7 +99,7 @@ export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'ext'], nex
               <Row
                 ok={hubOk}
                 label={tr('Connected to smabo-app')}
-                detail={`${host} · ${msgRate} msg/s · ${appParts.length ? tr('receiving {parts}', { parts: appParts.join(', ') }) : tr('no sensors on (IMU / GPS / camera)')}${ext ? ` · ${tr('External program connected')}` : ''}`}
+                detail={`${host} · ${msgRate} msg/s · ${appParts.length ? tr('receiving {parts}', { parts: appParts.join(', ') }) : tr('no sensors on (IMU / GPS / camera)')}`}
               />
             </div>
           )}
@@ -113,7 +110,7 @@ export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'ext'], nex
                 ok={hubOk ? true : status === 'error' ? false : null}
                 label={hubOk ? tr('Connected to smabo-app') : status === 'connecting' ? tr('Connecting…') : tr('Not connected')}
                 detail={hubOk
-                  ? `${host} · ${msgRate} msg/s${ext ? ` · ${tr('External program connected')}` : ''}`
+                  ? `${host} · ${msgRate} msg/s`
                   : tr("Enter the phone's address (smabo-app: Settings → Connections) in the header and press Connect")}
               />
             </div>
@@ -138,9 +135,9 @@ export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'ext'], nex
           <ImprovWifiSetup />
         </Group>
       )}
-      {parts.includes('ext') && (
-        <Group title={tr('Outside programs')}>
-          <ExtList />
+      {parts.includes('all') && (
+        <Group title={tr('Everyone connected')}>
+          <ClientList />
         </Group>
       )}
       {next && (
