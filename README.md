@@ -39,13 +39,13 @@ flowchart LR
   web["🖥️ smabo-web<br/>このリポジトリ"]
   app["📱 smabo-app<br/>サーバー :9090"]
   esp["🔌 smabo-esp32<br/>REST :80"]
-  ext["🧩 外部端末<br/>（smabo-ros など）"]
+  ext["🧩 外部のプログラム<br/>（smabo-ros など）"]
   web <-->|"WebSocket（走行・サーボ・顔・センサー・画像処理）"| app
-  web -->|"設定 /devices/esp32/…（サーバー経由）"| app
+  web -->|"設定 /devices/smabo-esp32/…（サーバー経由）"| app
   app -->|"REST /config /mode"| esp
   esp <-->|WebSocket| app
   app -.->|"カメラ映像（WebRTC）"| web
-  ext <-->|"WebSocket（ext）"| app
+  ext <-->|"WebSocket"| app
   classDef here fill:#fde7c8,stroke:#d9822b,stroke-width:3px,color:#222
   class web here
 ```
@@ -72,12 +72,12 @@ flowchart LR
 - **smabo-app** 欄を入力して「Connect」（または Enter）→ WebSocket 接続
 - **ESP32** 欄を入力して「Get Config」（または Enter）→ `GET /config` で設定を取得
 
-smabo-web は、サーバーの `/web` のパス（`ws://<スマホ>:9090/web`）につなぎます。サーバーはつないだパスで送り手を見分けるので、トピック名はそのまま送ります。
+smabo-web は、サーバーのアドレス（`ws://<スマホ>:9090`）につなぎ、使うトピックを申し込みます。ロボットを操縦する画面だと名乗り、同時に操縦できるのは 1 つの画面だけです。
 
 smabo-web は smabo 本体（smabo-app と smabo-esp32）の設定と操作の画面で、smabo-app のサーバーにだけつなぎます。
-smabo-app に外部端末（PC の smabo-ros など）がつながっているかは、接続の確認（ヘッダーの「接続の確認」）の
-「外部端末」で確かめられます。サーバーが知らせる一覧（アドレス・名前・バージョン・つながった時刻）を表示します。
-外部端末の画面は扱いません。smabo-ros の操作画面（ナビゲーション・動作計画）は、smabo-ros が自分で配り、
+smabo-app に何（ESP32、PC の smabo-ros など）がつながっているかは、接続の確認（ヘッダーの「接続の確認」）の
+「つながっているもの」で確かめられます。サーバーが知らせる一覧（名前・バージョン・アドレス・つながった時刻・トピック）を表示します。
+ほかのプログラムの画面は扱いません。smabo-ros の操作画面（ナビゲーション・動作計画）は、smabo-ros が自分で配り、
 ブラウザで `http://<smabo-ros の PC のアドレス>:9091/` を開いて使います（smabo-ros の README）。
 
 ## 画面
@@ -109,7 +109,7 @@ Sensors / Drive / Servo / Config の各パネルはドラッグで並べ替え�
 
 サーバーにはペアリングやパスワードはありません。同じ Wi-Fi にいるブラウザなら、どれでもつなげます。
 
-ESP32 とスマホの設定は、サーバーの `/devices/esp32/…`・`/devices/app/…` を通ります（`src/ws/esp32.ts` の `setGateway`）。
+ESP32 とスマホの設定は、サーバーの `/devices/smabo-esp32/…`・`/devices/smabo-app/…` を通ります（`src/ws/esp32.ts` の `setGateway`）。
 
 LLM の設定（種類・API キー・会話）も「設定」タブにあります。LLM と MCP サーバーを使うアプリに許可することは、その上の「LLM・MCP に許可すること」で選びます（サーバーの `/tools/config`）。音声認識をする場所は、スマホの設定の「音声」で選びます（サーバーの `/speech/config`）。
 
@@ -117,7 +117,7 @@ LLM の設定（種類・API キー・会話）も「設定」タブにありま
 
 ## 操作権（1 つのタブだけが動かす）
 
-サーバーにつないでいるとき、走行（Drive のジョイスティック）とアーム（Arm）を動かせるのは 1 つのタブだけです。最初に動かしたタブが操作権を取り、ほかのタブには「○○ is driving」と **Take over**（引き継ぐ）が出て、ジョイスティックとスライダーは止まります。STOP はどのタブからでも効きます。操作中のタブは **Release** で手放せます（閉じても手放します）。決まりはサーバー側（smabo-app の `packages/smabo_hub/lib/src/control.dart`）にあり、表示は `src/components/ControlBar.tsx`。
+サーバーにつないでいるとき、走行（「走行」タブ）とサーボ（「サーボ」タブ）を動かせるのは 1 つのタブだけです。最初に動かしたタブが操作権を取り、ほかのタブには「○○が操作中です」と **操作を引き継ぐ** が出て、ジョイスティックとスライダーは止まります。STOP はどのタブからでも効きます。操作中のタブは **操作をやめる** で手放せます（閉じても手放します）。決まりはサーバー側（smabo-app の `packages/smabo_hub/lib/src/control.dart`）にあり、表示は `src/components/ControlBar.tsx`。
 
 ## ESP32 の Wi-Fi を Bluetooth で設定する
 
@@ -155,5 +155,5 @@ npm test
 
 ## バージョンと互換性
 
-ほかの smabo リポジトリとは、同じ minor 番号（`0.2.x` など）どうしで組み合わせます。プロトコル番号の決まりは
+ほかの smabo リポジトリとは、プロトコル番号が同じものどうしで組み合わせます。版の番号がそろっている必要はありません。決まりは
 [smabo-protocol の README](https://github.com/smabo-smartphone-robot/smabo-protocol#バージョンと互換性) にあります。

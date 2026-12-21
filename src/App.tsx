@@ -13,7 +13,7 @@ export default function App() {
 
   useEffect(() => {
     autoConnect();
-    // ESP32 may not be up yet; it announces /config_url once it reaches the server.
+    // The ESP32 may not be up yet; it sends /config once it reaches the server.
     refreshConfigQuietly();
   }, []);
 

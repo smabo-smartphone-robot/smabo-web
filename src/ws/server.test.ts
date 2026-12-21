@@ -32,12 +32,13 @@ describe('server connection', () => {
   it('handshakes as soon as the socket opens', () => {
     server.connect('server:9090');
     expect(statuses[statuses.length - 1]).toBe('connecting');
-    expect(last().url).toBe('ws://server:9090/web');
+    expect(last().url).toBe('ws://server:9090');
     last().open();
     expect(ops(last())[0]).toBe('advertise');
     expect(ops(last())).toContain('subscribe');
     const hello = last().sent.find(f => f['topic'] === '/hello');
     expect(hello).toBeTruthy();
+    expect(last().sent[last().sent.length - 1]).toEqual({ op: 'control', action: 'join' });
     expect(statuses[statuses.length - 1]).toBe('connected');
   });
 

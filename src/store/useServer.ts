@@ -7,13 +7,12 @@ import type { ConnStatus, VisionConfigMsg, Detection2DArrayMsg } from '../ws/typ
 import { deepMerge, type GpsState, type ImuState, type OdomState, type Ranges, ScanState, type WheelState } from './convert';
 import { pendingPing, registerServerHandlers } from './serverHandlers';
 import { defaultServerHost } from './serverHost';
-import type { ExtInfo } from './exts';
+import { APP, hasRest, type Client } from './clients';
 import { tr } from '../i18n';
 import type { LlmReply } from '../ws/llm';
-import { jointsFromEsp32, type Joint } from './joints';
+import type { Joint } from './joints';
 
 const ESP32_HOST_KEY = 'smabo-esp32-host';
-const PHONE_HOST_KEY = 'smabo-phone-host';
 const SERVER_HOST_KEY = 'smabo-server-host';
 function storedServerHost(): string {
   const fallback = defaultServerHost(typeof location !== 'undefined' ? location : undefined);
@@ -68,26 +67,24 @@ export interface ServerStore {
 
   // Config
   esp32Config: Record<string, unknown> | null;
-  /** The robot's joints from the server (/joint_info); null until they come (see useJoints). */
+  /** The robot's joints from the server (/joint_info); null until they come. */
   joints: Joint[] | null;
   /** The wheels' radius (m) from what the server tells of the base (/mobile_robot_info). */
   wheelRadius: number | null;
   /** smabo-app's (or smabo-sim's phone) settings, from its REST /config or /phone/config. */
-  phoneHost: string;
   phoneConfig: Record<string, unknown> | null;
 
-  // ESP32 ↔ server 接続状態（notice で追跡）
-  // null = 未確認（server 接続直後など）、true/false = 確認済み
-  esp32Connected: boolean | null;
-  // smabo-app ↔ hub (the hub's connection notices); null = not known yet
+  /** Who is connected to the server (/server/clients); null until the list comes. */
+  clients: Client[] | null;
+  /** Whether a device of the robot, and smabo-app, are among them (smoothed over
+   *  a quick reconnect); null = not known yet. */
+  robotConnected: boolean | null;
   appConnected: boolean | null;
 
-  // Protocol check (/server/info and the server's hello notices): who speaks a
-  // different protocol number than this smabo-web, keyed by 'server' / 'app' / 'esp32'.
-  // exts: the outside programs connected to the server (its list in /server/info).
-  serverInfo: { server: string; version: string; protocol: number; ext: boolean; inApp: boolean; exts: ExtInfo[] } | null;
+  serverInfo: { server: string; version: string; protocol: number; inApp: boolean } | null;
   // Who drives (the server's control notice, sent on connecting): null until it comes.
   control: { holder: string | null; you: boolean } | null;
+  /** Who speaks another protocol than this smabo-web ('server') or than the server (by name). */
   protocolWarnings: Record<string, string>;
 
   // ESP32 通信確認
@@ -109,7 +106,6 @@ export interface ServerStore {
   /** Automatic load (startup): no error toast if the ESP32 is not reachable yet. */
   refreshConfigQuietly(): void;
   pingEsp32(): void;
-  setPhoneHost(h: string): void;
   refreshPhoneConfig(): void;
   patchPhoneConfig(patch: Record<string, unknown>): void;
   pingEsp32Ws(): void;
@@ -146,10 +142,6 @@ export const useServer = create<ServerStore>((set, get) => {
   const initialEsp32Host =
     (typeof localStorage !== 'undefined' && localStorage.getItem(ESP32_HOST_KEY)) || 'smabo-esp32.local';
   esp32.setHost(initialEsp32Host);
-  const initialPhoneHost =
-    (typeof localStorage !== 'undefined' && localStorage.getItem(PHONE_HOST_KEY)) || '';
-  phone.setHost(initialPhoneHost);
-
   return {
     status: 'disconnected',
     host: storedServerHost(),
@@ -178,9 +170,9 @@ export const useServer = create<ServerStore>((set, get) => {
     esp32Config: null,
     joints: null,
     wheelRadius: null,
-    phoneHost: initialPhoneHost,
     phoneConfig: null,
-    esp32Connected: null,
+    clients: null,
+    robotConnected: null,
     appConnected: null,
     serverInfo: null,
     control: null,
@@ -231,14 +223,7 @@ export const useServer = create<ServerStore>((set, get) => {
         .catch(() => {});
     },
 
-    setPhoneHost: (h) => {
-      phone.setHost(h);
-      if (typeof localStorage !== 'undefined') localStorage.setItem(PHONE_HOST_KEY, h);
-      set({ phoneHost: h });
-    },
-
     refreshPhoneConfig: () => {
-      if (!get().phoneHost) return;
       phone.getConfig()
         .then(config => set({ phoneConfig: config }))
         .catch(() => get().addToast(tr('Failed to load phone settings'), 'err'));
@@ -300,8 +285,8 @@ export const useServer = create<ServerStore>((set, get) => {
     resetWheel: () => set({ wheel: null }),
 
     setVisionConfig: (patch) => {
-      // 部分設定を /vision/config（std_msgs/String の data に JSON）で送る。
-      // server が現在値に deep-merge し、正規化済みスナップショットを全 UI に返すので
+      // 部分設定を /vision/config/set（std_msgs/String の data に JSON）で送る。
+      // app が現在値に deep-merge し、結果を /vision/config で全 UI に返すので
       // 受信ハンドラ側で visionConfig が更新される（楽観反映＋確定）。
       set(s => ({
         visionConfig: s.visionConfig
@@ -311,8 +296,8 @@ export const useServer = create<ServerStore>((set, get) => {
             ) as unknown as VisionConfigMsg)
           : s.visionConfig,
       }));
-      server.publish('/vision/config', { data: JSON.stringify(patch) });
-      get().addSentLog(`vision/config ${JSON.stringify(patch)}`);
+      server.publish('/vision/config/set', { data: JSON.stringify(patch) });
+      get().addSentLog(`vision/config/set ${JSON.stringify(patch)}`);
     },
 
     setPreview: (on) => {
@@ -392,9 +377,5 @@ export const useServer = create<ServerStore>((set, get) => {
  *  ESP32's own address is not needed. */
 export const selectViaServer = (s: ServerStore): boolean => s.serverInfo !== null;
 
-/** The robot's joints: the server's list; until it comes, the ESP32's settings. */
-export function useJoints(): Joint[] | null {
-  const joints = useServer(s => s.joints);
-  const esp32Config = useServer(s => s.esp32Config);
-  return joints ?? jointsFromEsp32(esp32Config);
-}
+/** Whether the phone's REST API can be reached (through the server). */
+export const selectPhoneRest = (s: ServerStore): boolean => hasRest(s.clients, APP);

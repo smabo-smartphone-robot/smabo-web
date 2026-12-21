@@ -1,6 +1,6 @@
 import type { ConnStatus, RosbridgeMsg } from './types';
 import { PROTOCOL_VERSION, WEB_VERSION } from '../version';
-import { ENDPOINT, PUBLISH, SUBSCRIBE } from './protocol.gen';
+import { PUBLISH, SUBSCRIBE } from './protocol.gen';
 
 type MsgHandler = (msg: RosbridgeMsg) => void;
 type StatusHandler = (s: ConnStatus) => void;
@@ -8,9 +8,8 @@ type StatusHandler = (s: ConnStatus) => void;
 const RECONNECT_DELAY_MS = 3000;
 
 // smabo-web connects to the server (smabo-app, or smabo_hub on a PC) at
-// ws://host/web: the path tells the server who we are. Then the rosbridge
-// handshake: advertise what we publish, subscribe to what we read. The tables
-// are generated from smabo-protocol (protocol.gen.ts).
+// ws://host, then does the rosbridge handshake: advertise what we publish,
+// subscribe to what we read, and say who we are. The tables are generated from smabo-protocol (protocol.gen.ts).
 const ROSBRIDGE_PUBLISH = PUBLISH;
 const ROSBRIDGE_SUBSCRIBE = SUBSCRIBE;
 
@@ -41,7 +40,7 @@ class ServerClient {
 
   private _doConnect(): void {
     this._setStatus('connecting');
-    const url = `ws://${this._host}${ENDPOINT}`;
+    const url = `ws://${this._host}`;
 
     try {
       this.ws = new WebSocket(url);
@@ -79,8 +78,8 @@ class ServerClient {
     };
   }
 
-  /** Announce what we publish, subscribe to what we read, then say which
-   *  protocol we speak (the server answers on /server/info). */
+  /** Announce what we publish, subscribe to what we read, say who we are, and
+   *  join those who drive (the server then tells who has control). */
   private _handshake(): void {
     for (const [topic, type] of Object.entries(ROSBRIDGE_PUBLISH)) {
       this.send({ op: 'advertise', topic, type });
@@ -89,6 +88,7 @@ class ServerClient {
       this.send({ op: 'subscribe', topic, type, throttle_rate: topic === '/odom' ? 50 : 0 });
     }
     this.publish('/hello', { protocol: PROTOCOL_VERSION, client: 'smabo-web', version: WEB_VERSION });
+    this.send({ op: 'control', action: 'join' });
   }
 
   private _scheduleReconnect(): void {
@@ -123,7 +123,7 @@ class ServerClient {
     this.send({ op: 'publish', topic, msg });
   }
 
-  /** Take control from whoever drives (the server; see smabo_hub's control.dart). */
+  /** Take control from whoever drives (the server; see smabo_hub's operators.dart). */
   claimControl(): void {
     this.send({ op: 'control', action: 'claim' });
   }

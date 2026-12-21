@@ -51,12 +51,3 @@ export const isStrings = (v: unknown): v is string[] =>
 
 export const isNumberOrNull = (v: unknown): v is number | null =>
   v === null || (typeof v === 'number' && Number.isFinite(v));
-
-export const isNumberRecord = (v: unknown): v is Record<string, number> =>
-  !!v && typeof v === 'object' && !Array.isArray(v)
-  && Object.values(v).every(x => typeof x === 'number' && Number.isFinite(x));
-
-/** An object whose `keys` are all finite numbers. */
-export function isNumberRecordOf<T>(keys: string[]) {
-  return (v: unknown): v is T => isNumberRecord(v) && keys.every(k => k in v);
-}

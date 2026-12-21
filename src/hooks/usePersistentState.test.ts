@@ -7,7 +7,7 @@ vi.stubGlobal('localStorage', {
   removeItem: (k: string) => { store.delete(k); },
 });
 
-const { loadPersisted, savePersisted, isStrings, isNumberOrNull, isNumberRecordOf } =
+const { loadPersisted, savePersisted, isStrings, isNumberOrNull } =
   await import('./usePersistentState');
 
 describe('persisted UI state', () => {
@@ -32,9 +32,6 @@ describe('persisted UI state', () => {
   });
 
   it('checks values with a validator when given one', () => {
-    const isPose = isNumberRecordOf<{ x: number; y: number; yaw: number }>(['x', 'y', 'yaw']);
-    savePersisted('nav.init', { x: 1 });
-    expect(loadPersisted('nav.init', { x: 0, y: 0, yaw: 0 }, isPose)).toEqual({ x: 0, y: 0, yaw: 0 });
     savePersisted('face.history', ['hi', 3]);
     expect(loadPersisted('face.history', [], isStrings)).toEqual([]);
     savePersisted('expr.selected', null);

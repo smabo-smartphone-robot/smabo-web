@@ -2,7 +2,7 @@
 // an extension. Shown with the phone's other voice settings, but kept in the hub
 // (/speech/config), which holds the service's key and sends the recordings. The
 // text goes out on /speech_to_text, and to the LLM as well while it is on.
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useServer } from '../../store/useServer';
 import { getSpeechConfig, patchSpeechConfig, type SpeechConfig, type SpeechPatch } from '../../ws/speech';
 import { DraftBar, input, KeyDropped, KeyInput, required, row, shown, useDraft } from './draft';

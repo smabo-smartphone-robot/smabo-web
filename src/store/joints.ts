@@ -1,5 +1,5 @@
-// The robot's joints (/joint_info): what the Arm and Vision tabs move. Made by the
-// server from the ESP32's settings, or sent by the device that drives the joints.
+// The robot's joints (/joint_info): what the Arm and Vision tabs move. Told by
+// the devices that drive the joints; the server puts them together.
 // Units as in /joint_trajectory: rad (a prismatic joint: m).
 
 export interface Joint {
@@ -28,19 +28,6 @@ export function parseJoints(msg: unknown): Joint[] | null {
       home: j['has_home'] === true ? num(j['home']) : undefined,
       last: j['has_last'] === true ? num(j['last']) : undefined, enabled: j['enabled'] !== false,
     } as Joint];
-  });
-}
-
-/** The same from the ESP32's settings, for a server too old to send /joint_info. */
-export function jointsFromEsp32(config: Record<string, unknown> | null): Joint[] | null {
-  if (!config) return null;
-  const rad = (v: unknown) => (typeof v === 'number' ? v * Math.PI / 180 : undefined);
-  return Object.entries(rec(rec(config['servos'])['joints'])).map(([name, v]) => {
-    const s = rec(v);
-    return {
-      name, type: 'revolute', min: rad(s['min_angle']) ?? -Math.PI / 2, max: rad(s['max_angle']) ?? Math.PI / 2,
-      home: rad(s['init_angle']), last: rad(s['last_angle']), enabled: s['enabled'] !== false,
-    };
   });
 }
 

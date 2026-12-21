@@ -1,5 +1,5 @@
 import { useRef, useEffect } from 'react';
-import { useJoints, useServer } from '../store/useServer';
+import { useServer } from '../store/useServer';
 import { tr } from '../i18n';
 
 const MODES = ['off', 'aruco', 'color', 'face', 'qr'] as const;
@@ -33,7 +33,7 @@ export function Vision() {
   const previewOn    = useServer(s => s.previewOn);
   const setPreview   = useServer(s => s.setPreview);
 
-  const jointNames: string[] = (useJoints() ?? []).map(j => j.name);
+  const jointNames: string[] = (useServer(s => s.joints) ?? []).map(j => j.name);
 
   const videoRef = useRef<HTMLVideoElement>(null);
 

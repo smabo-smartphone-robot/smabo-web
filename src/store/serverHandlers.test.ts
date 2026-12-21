@@ -19,7 +19,6 @@ vi.mock('../ws/esp32', () => ({ esp32: { setGateway: vi.fn() }, phone: { setGate
 
 import * as webrtc from '../rtc/webrtc';
 import { esp32, phone } from '../ws/esp32';
-import { server } from '../ws/server';
 import { registerServerHandlers } from './serverHandlers';
 import { PROTOCOL_VERSION } from '../version';
 
@@ -29,14 +28,13 @@ function makeStore() {
     addToast: vi.fn(),
     addLog: vi.fn(),
     setEsp32Host: vi.fn((h: string) => { state.esp32Host = h; }),
-    setPhoneHost: vi.fn((h: string) => { state.phoneHost = h; }),
     refreshConfig: vi.fn(),
     refreshConfigQuietly: vi.fn(),
     refreshPhoneConfig: vi.fn(),
   };
   const state: Record<string, unknown> = {
-    trail: [], recognized: [], llmReplies: [], protocolWarnings: {}, esp32Connected: null,
-    esp32Host: '', phoneHost: '', ...actions,
+    trail: [], recognized: [], llmReplies: [], protocolWarnings: {}, robotConnected: null, appConnected: null,
+    esp32Host: '', ...actions,
   };
   const get = () => state as never;
   const set = (p: unknown) => {
@@ -68,7 +66,7 @@ describe('/joint_info', () => {
 describe('/server/info', () => {
   it('stores the server info and warns only when the protocol differs', () => {
     publish('/server/info', { protocol: PROTOCOL_VERSION, server: 'smabo-app', version: '0.2.0' });
-    expect(store.state.serverInfo).toEqual({ server: 'smabo-app', version: '0.2.0', protocol: PROTOCOL_VERSION, ext: false, inApp: false, exts: [] });
+    expect(store.state.serverInfo).toEqual({ server: 'smabo-app', version: '0.2.0', protocol: PROTOCOL_VERSION, inApp: false });
     expect(store.state.protocolWarnings).toEqual({});
 
     publish('/server/info', { protocol: PROTOCOL_VERSION + 1, server: 'smabo-app', version: '9.0.0' });
@@ -82,9 +80,8 @@ describe('/server/info', () => {
 
   it('settings go through the server\'s /devices relay', () => {
     publish('/server/info', { protocol: PROTOCOL_VERSION });
-    expect(esp32.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/esp32' });
-    expect(phone.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/app' });
-    expect(store.actions.refreshConfigQuietly).toHaveBeenCalled();
+    expect(esp32.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/smabo-esp32' });
+    expect(phone.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/smabo-app' });
   });
 
   it('ignores malformed info', () => {
@@ -94,53 +91,67 @@ describe('/server/info', () => {
   });
 });
 
-describe('notices', () => {
-  it('a failed hello warns, a good one or a disconnect clears it', () => {
-    notice({ source: 'esp32', event: 'hello', ok: false, client: 'smabo-esp32', version: '0.1.0', protocol: 0, expected: 1 });
-    expect((store.state.protocolWarnings as Record<string, string>).esp32).toMatch(/smabo-esp32 0\.1\.0 speaks protocol 0/);
-    notice({ source: 'esp32', event: 'hello', ok: true });
-    expect(store.state.protocolWarnings).toEqual({});
-
-    notice({ source: 'app', event: 'hello', ok: false });
-    notice({ source: 'app', event: 'disconnected' });
-    expect(store.state.protocolWarnings).toEqual({});
+describe('/server/clients', () => {
+  it("reads the phone's settings once its REST API is there", () => {
+    const phoneIs = (http_port: number) =>
+      publish('/server/clients', { clients: [{ name: 'smabo-app', addr: '10.0.0.2', http_port }] });
+    phoneIs(0);
+    expect(store.actions.refreshPhoneConfig).not.toHaveBeenCalled();
+    phoneIs(8081);
+    phoneIs(8081);
+    expect(store.actions.refreshPhoneConfig).toHaveBeenCalledTimes(1);
   });
 
-  it('debounces an ESP32 disconnect and cancels it on reconnect', () => {
-    notice({ source: 'esp32', event: 'connected' });
-    expect(store.state.esp32Connected).toBe(true);
-    notice({ source: 'esp32', event: 'disconnected' });
+  const c = (name: string, more: object = {}) => ({ name, addr: '10.0.0.9', since: 1, protocol: PROTOCOL_VERSION, version: '1', ...more });
+  const there = (...clients: object[]) => publish('/server/clients', { clients });
+
+  it('says who came and went, but not who was there first, nor other browsers', () => {
+    there(c('smabo-app'));
+    expect(store.actions.addToast).not.toHaveBeenCalled();
+    there(c('smabo-app'), c('smabo-web'), c('10.0.0.9'), c('mine'));
+    expect(store.actions.addToast.mock.calls).toEqual([['mine connected', 'ok']]);
+    there(c('smabo-app'));
     vi.advanceTimersByTime(5000);
-    expect(store.state.esp32Connected).toBe(true);
-    notice({ source: 'esp32', event: 'connected' });
+    there(c('smabo-app'), c('mine'));       // back in time: nothing to say
     vi.advanceTimersByTime(10000);
-    expect(store.state.esp32Connected).toBe(true);
-    // only the first connect toasts
     expect(store.actions.addToast).toHaveBeenCalledTimes(1);
-
-    notice({ source: 'esp32', event: 'disconnected' });
+    there(c('smabo-app'));
     vi.advanceTimersByTime(6000);
-    expect(store.state.esp32Connected).toBe(false);
+    expect(store.actions.addToast).toHaveBeenLastCalledWith('mine disconnected');
   });
 
-  it('tracks whether smabo-app is on the hub', () => {
-    notice({ source: 'app', event: 'connected' });
+  it('the robot is there while a device of it is, whatever its name', () => {
+    there(c('mine'));
+    expect(store.state.robotConnected).toBe(false);
+    there(c('mine', { robot: true }));
+    expect(store.state.robotConnected).toBe(true);
+    there(c('mine'));
+    vi.advanceTimersByTime(5000);
+    expect(store.state.robotConnected).toBe(true);
+    vi.advanceTimersByTime(1000);
+    expect(store.state.robotConnected).toBe(false);
+  });
+
+  it('tracks whether smabo-app is on the server', () => {
+    there(c('smabo-app'));
     expect(store.state.appConnected).toBe(true);
-    notice({ source: 'app', event: 'disconnected' });
-    vi.advanceTimersByTime(3000);
-    expect(store.state.appConnected).toBe(false);
     hooks.status!('disconnected');
-    expect(store.state.appConnected).toBeNull();
+    expect([store.state.appConnected, store.state.clients]).toEqual([null, null]);
   });
 
-  it('smabo-ros joining the hub is not taken for the app', () => {
-    notice({ source: 'ext', event: 'connected' });
-    expect(store.actions.addToast).toHaveBeenCalledWith('External program connected', 'ok');
-    expect(store.state.appConnected).toBeUndefined();
+  it('warns of one that speaks another protocol than the server, until it is gone', () => {
+    publish('/server/info', { protocol: PROTOCOL_VERSION });
+    there(c('mine', { protocol: 1 }), c('silent', { protocol: 0 }));
+    expect(Object.keys(store.state.protocolWarnings as object)).toEqual(['mine']);
+    expect((store.state.protocolWarnings as Record<string, string>).mine).toMatch(/mine 1 speaks protocol 1/);
+    there();
+    expect(store.state.protocolWarnings).toEqual({});
   });
+});
 
-  it('a notice without source shows its message', () => {
-    notice({ message: 'hi' });
+describe('notices', () => {
+  it('shows a device\'s words', () => {
+    notice({ message: 'hi', source: 'smabo-esp32' });
     expect(store.actions.addToast).toHaveBeenCalledWith('hi');
   });
 });
@@ -165,24 +176,9 @@ describe('control (one tab drives)', () => {
 });
 
 describe('topics', () => {
-  it('/config_url switches host once and reloads the config', () => {
-    publish('/config_url', str('http://10.0.0.5'));
-    publish('/config_url', str('http://10.0.0.5'));
-    expect(store.actions.setEsp32Host).toHaveBeenCalledTimes(1);
-    expect(store.actions.refreshConfig).toHaveBeenCalledTimes(1);
-    // the 5 s repeat is not logged
-    expect(store.actions.addLog).toHaveBeenCalledTimes(1);
-  });
-
-  it('/config_url fetches the config while none has arrived, even at the same address', () => {
-    store.state.esp32Host = 'http://10.0.0.5';
-    store.state.esp32Config = null;
-    publish('/config_url', str('http://10.0.0.5'));
+  it('/config: the settings changed, so they are read again', () => {
+    publish('/config', str('{}'));
     expect(store.actions.refreshConfigQuietly).toHaveBeenCalledTimes(1);
-    store.state.esp32Config = { robot: {} };
-    publish('/config_url', str('http://10.0.0.5'));
-    expect(store.actions.refreshConfigQuietly).toHaveBeenCalledTimes(1);
-    expect(store.actions.setEsp32Host).not.toHaveBeenCalled();
   });
 
   it('/phone/config replaces the phone config, ignoring junk', () => {
@@ -203,8 +199,7 @@ describe('topics', () => {
     expect(store.state.trail).toEqual([{ x: 1, y: 2 }, { x: 1, y: 2 }]);
   });
 
-  it('/wheel_vels counts with the wheel radius of /mobile_robot_info before that of the ESP32 settings', () => {
-    store.state.esp32Config = { dc: { wheel_radius: 1 } };
+  it('/wheel_vels counts with the wheel radius of /mobile_robot_info', () => {
     publish('/mobile_robot_info', { enabled: true, measured: true, wheel_radius: 0.5 / Math.PI });   // 1 m per revolution
     publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });
     expect(store.state.wheel).toEqual({ left: 1, right: -2, revLeft: 0.5, revRight: -1 });
@@ -212,8 +207,8 @@ describe('topics', () => {
     expect(store.state.wheelRadius).toBeNull();
   });
 
-  it('/wheel_vels counts the revolutions of each wheel with the ESP32 wheel radius', () => {
-    store.state.esp32Config = { dc: { wheel_radius: 0.5 / Math.PI } };   // 1 m per revolution
+  it('/wheel_vels adds up the revolutions of each wheel', () => {
+    store.state.wheelRadius = 0.5 / Math.PI;   // 1 m per revolution
     publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });
     publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });
     expect(store.state.wheel).toEqual({ left: 1, right: -2, revLeft: 1, revRight: -2 });
@@ -232,7 +227,7 @@ describe('connection status', () => {
     store.state.protocolWarnings = { server: 'x' };
     hooks.status!('connected');
     hooks.status!('disconnected');
-    expect(store.state).toMatchObject({ status: 'disconnected', esp32Connected: null, serverInfo: null, protocolWarnings: {} });
+    expect(store.state).toMatchObject({ status: 'disconnected', clients: null, robotConnected: null, serverInfo: null, protocolWarnings: {} });
     expect(store.actions.addToast).toHaveBeenCalledWith('Disconnected from smabo-app');
   });
 });

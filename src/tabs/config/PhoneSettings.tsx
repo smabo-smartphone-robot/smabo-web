@@ -1,9 +1,8 @@
 // The phone's settings (smabo-app, or the phone in smabo-sim) over its REST
-// API (port 8081), the same way as the ESP32's. The phone announces where the
-// API is on /phone/config_url and sends the whole tree on /phone/config after
-// every change, so this stays current whoever changes a setting.
+// API, through the server, the same way as the ESP32's. The phone sends the
+// whole tree on /phone/config on connecting and after every change, so this stays current whoever changes a setting.
 import React from 'react';
-import { useServer } from '../../store/useServer';
+import { selectPhoneRest, useServer } from '../../store/useServer';
 import { SpeechRecognition } from './SpeechRecognition';
 import { ExpressionEditor } from './ExpressionEditor';
 import { arr, b, n, rec, s, InlineNum, InlineStr, SectionHeader } from './fields';
@@ -17,7 +16,7 @@ const STT_LOCALES = ['en_US', 'en_GB', 'ja_JP', 'ko_KR', 'zh_CN', 'fr_FR', 'de_D
 
 export function PhoneSettings() {
   const cfg = useServer(st => st.phoneConfig);
-  const host = useServer(st => st.phoneHost);
+  const rest = useServer(selectPhoneRest);
   const patch = useServer(st => st.patchPhoneConfig);
 
   const sensors = rec(cfg?.['sensors']);
@@ -67,12 +66,12 @@ export function PhoneSettings() {
       <div className="config-section">
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, fontSize: '.72rem' }}>
           <span style={lbl}>{tr('REST')}</span>
-          <span style={{ color: host ? 'var(--ink)' : 'var(--dim)' }}>{host || tr('waiting for /phone/config_url…')}</span>
+          <span style={{ color: rest ? 'var(--ink)' : 'var(--dim)' }}>{rest ? tr('connected') : tr('waiting for smabo-app…')}</span>
         </div>
 
         {!cfg ? (
           <div className="expr-hint">
-            {tr('The phone (smabo-app, or smabo-sim\'s phone) announces its settings API once it is connected.')}</div>
+            {tr('The phone (smabo-app, or smabo-sim\'s phone) sends its settings once it is connected.')}</div>
         ) : (
           <>
             <SectionHeader>{tr('Camera')}</SectionHeader>
