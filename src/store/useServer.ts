@@ -289,7 +289,7 @@ export const useServer = create<ServerStore>((set, get) => {
         }
       }, 2000);
       pendingPing.current = { token, sentAt: performance.now(), timer };
-      server.publish('/ping', { data: token });   // server が /web prefix を付与
+      server.publish('/ping', { data: token });
       get().addSentLog(`ping ${token}`);
     },
 

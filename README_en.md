@@ -70,7 +70,7 @@ On the page opened from the phone, the phone's address is already filled in. On 
 - Fill in **smabo-app** and press "Connect" (or Enter) → WebSocket connection
 - Fill in **ESP32** and press "Get Config" (or Enter) → reads the settings with `GET /config`
 
-Every topic it sends gets the `/web` prefix automatically (the server strips it and re-broadcasts).
+smabo-web connects to the server's `/web` path (`ws://<phone>:9090/web`). The server tells who sent a message by that path, so topics are sent under their own names.
 
 smabo-web is the screen for setting up and operating the smabo body (smabo-app and smabo-esp32), and connects only to smabo-app's server.
 Whether outside programs (smabo-ros on a PC, for one) are connected to smabo-app shows under "Outside programs" in the

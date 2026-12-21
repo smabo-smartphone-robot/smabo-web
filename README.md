@@ -72,7 +72,7 @@ flowchart LR
 - **smabo-app** 欄を入力して「Connect」（または Enter）→ WebSocket 接続
 - **ESP32** 欄を入力して「Get Config」（または Enter）→ `GET /config` で設定を取得
 
-送信トピックにはすべて `/web` prefix が自動付与されます（サーバーが剥がして再配信）。
+smabo-web は、サーバーの `/web` のパス（`ws://<スマホ>:9090/web`）につなぎます。サーバーはつないだパスで送り手を見分けるので、トピック名はそのまま送ります。
 
 smabo-web は smabo 本体（smabo-app と smabo-esp32）の設定と操作の画面で、smabo-app のサーバーにだけつなぎます。
 smabo-app に外部端末（PC の smabo-ros など）がつながっているかは、接続の確認（ヘッダーの「接続の確認」）の
