@@ -13,9 +13,9 @@ export default function App() {
 
   useEffect(() => {
     autoConnect();
-    // The ESP32 may not be up yet; it sends /config once it reaches the server.
+    // smabo-mcu may not be up yet; it sends /config once it reaches the server.
     refreshConfigQuietly();
-  }, []);
+  }, [autoConnect, refreshConfigQuietly]);   // store actions: the same every render
 
   return (
     <>

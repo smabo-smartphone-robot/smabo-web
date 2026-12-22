@@ -1,7 +1,7 @@
-// The hub's LLM: which LLM answers what the robot hears, how the conversation
+// The server's LLM: which LLM answers what the robot hears, how the conversation
 // goes, and the MCP server for LLM apps outside. (Where speech becomes text is
 // with the phone's settings: SpeechRecognition.tsx.)
-// The settings live in the hub (smabo-app, or `dart run smabo_hub --llm-config`
+// The settings live in the server (smabo-app, or `dart run smabo_server --llm-config`
 // on a PC). Each section takes effect with its Save button; only turning the
 // LLM on or off takes effect at once. What it may do is in ToolPermissions.tsx,
 // and talking in text is in the LLM tab.
@@ -27,9 +27,9 @@ export function LlmSettings() {
       <summary>{tr('LLM (conversation and MCP)')}</summary>
       <div className="config-section">
         {!connected ? (
-          <div className="expr-hint">{tr('Connect to the hub to set the LLM.')}</div>
+          <div className="expr-hint">{tr('Connect to the server to set the LLM.')}</div>
         ) : !cfg ? (
-          <div className="expr-hint">{error ? `${tr('This hub has no LLM settings')} (${error})` : tr('Loading…')}</div>
+          <div className="expr-hint">{error ? `${tr('This server has no LLM settings')} (${error})` : tr('Loading…')}</div>
         ) : <LlmSections host={host} cfg={cfg} setCfg={setCfg} />}
       </div>
     </Details>

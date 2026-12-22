@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { changed, driveErrors, lidarErrors, servoErrors, typedNum, withoutGoneJoints } from './espForm';
+import { changed, driveErrors, lidarErrors, servoErrors, typedNum, withoutGoneJoints } from './mcuForm';
 
 const joint = { channel: 0, min_angle: -90, max_angle: 90, init_angle: 0, max_speed: 90, min_us: 500, max_us: 2500 };
 const servos = (over: object) => ({ servos: { joint_states_rate: 10, joints: { neck: { ...joint, ...over } } } });
 
-describe('ESP32 forms', () => {
+describe('smabo-mcu forms', () => {
   it('keeps what is not a number as text', () => {
     expect(typedNum('0.5')).toBe(0.5);
     expect(typedNum('-3', true)).toBe(-3);

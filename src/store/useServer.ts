@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { server } from '../ws/server';
 import type { CommandResult } from '../ws/commands';
-import { esp32, phone } from '../ws/esp32';
+import { mcu, phone } from '../ws/mcu';
 import * as webrtc from '../rtc/webrtc';
 import type { ConnStatus, VisionConfigMsg, Detection2DArrayMsg } from '../ws/types';
 import { deepMerge, type GpsState, type ImuState, type OdomState, type Ranges, ScanState, type WheelState } from './convert';
@@ -12,7 +12,7 @@ import { tr } from '../i18n';
 import type { LlmReply } from '../ws/llm';
 import type { Joint } from './joints';
 
-const ESP32_HOST_KEY = 'smabo-esp32-host';
+const MCU_HOST_KEY = 'smabo-mcu-host';
 const SERVER_HOST_KEY = 'smabo-server-host';
 function storedServerHost(): string {
   const fallback = defaultServerHost(typeof location !== 'undefined' ? location : undefined);
@@ -37,7 +37,7 @@ interface Toast {
 export interface ServerStore {
   status: ConnStatus;
   host: string;
-  esp32Host: string;
+  mcuHost: string;
   msgRate: number;
 
   // Drive
@@ -66,7 +66,7 @@ export interface ServerStore {
   visionMarkers: { text: string; t: number } | null; // 直近の /vision/markers（AR番号/QR内容）
 
   // Config
-  esp32Config: Record<string, unknown> | null;
+  mcuConfig: Record<string, unknown> | null;
   /** The robot's joints from the server (/joint_info); null until they come. */
   joints: Joint[] | null;
   /** The wheels' radius (m) from what the server tells of the base (/mobile_robot_info). */
@@ -87,9 +87,9 @@ export interface ServerStore {
   /** Who speaks another protocol than this smabo-web ('server') or than the server (by name). */
   protocolWarnings: Record<string, string>;
 
-  // ESP32 通信確認
-  esp32Ping: { ok: boolean; latencyMs: number; at: number } | null; // REST GET /config の結果（web↔ESP32）
-  esp32WsPing: { ok: boolean; latencyMs: number; at: number } | null; // WS /ping→/pong エコーの往復結果（server↔ESP32）
+  // マイコン通信確認
+  mcuPing: { ok: boolean; latencyMs: number; at: number } | null; // REST GET /config の結果（web↔マイコン）
+  mcuWsPing: { ok: boolean; latencyMs: number; at: number } | null; // WS /ping→/pong エコーの往復結果（server↔マイコン）
 
   // Log
   logs: LogEntry[];
@@ -101,14 +101,14 @@ export interface ServerStore {
   setHost(h: string): void;
   connect(): void;
   autoConnect(): void;
-  setEsp32Host(h: string): void;
+  setMcuHost(h: string): void;
   refreshConfig(): void;
-  /** Automatic load (startup): no error toast if the ESP32 is not reachable yet. */
+  /** Automatic load (startup): no error toast if smabo-mcu is not reachable yet. */
   refreshConfigQuietly(): void;
-  pingEsp32(): void;
+  pingMcu(): void;
   refreshPhoneConfig(): void;
   patchPhoneConfig(patch: Record<string, unknown>): void;
-  pingEsp32Ws(): void;
+  pingMcuWs(): void;
   clearRecognized(): void;
   clearLlmReplies(): void;
   clearTrail(): void;
@@ -120,7 +120,7 @@ export interface ServerStore {
   addSentLog(text: string): void;
   addToast(msg: string, type?: 'ok' | 'err'): void;
   patchConfig(patch: Record<string, unknown>): void;
-  /** For Save buttons: shown only once the ESP32 has taken it; throws when it did not. */
+  /** For Save buttons: shown only once smabo-mcu has taken it; throws when it did not. */
   saveConfig: (patch: Record<string, unknown>) => Promise<void>;
   removeConfig(patch: Record<string, unknown>): void;
   setServoEnabled(name: string, enabled: boolean): void;
@@ -139,13 +139,13 @@ export const useServer = create<ServerStore>((set, get) => {
 
   registerServerHandlers(set, get);
 
-  const initialEsp32Host =
-    (typeof localStorage !== 'undefined' && localStorage.getItem(ESP32_HOST_KEY)) || 'smabo-esp32.local';
-  esp32.setHost(initialEsp32Host);
+  const initialMcuHost =
+    (typeof localStorage !== 'undefined' && localStorage.getItem(MCU_HOST_KEY)) || 'smabo-mcu.local';
+  mcu.setHost(initialMcuHost);
   return {
     status: 'disconnected',
     host: storedServerHost(),
-    esp32Host: initialEsp32Host,
+    mcuHost: initialMcuHost,
     msgRate: 0,
 
     odom: null,
@@ -167,7 +167,7 @@ export const useServer = create<ServerStore>((set, get) => {
     detections: null,
     visionMarkers: null,
 
-    esp32Config: null,
+    mcuConfig: null,
     joints: null,
     wheelRadius: null,
     phoneConfig: null,
@@ -178,8 +178,8 @@ export const useServer = create<ServerStore>((set, get) => {
     control: null,
     protocolWarnings: {},
 
-    esp32Ping: null,
-    esp32WsPing: null,
+    mcuPing: null,
+    mcuWsPing: null,
 
     logs: [],
     toasts: [],
@@ -203,23 +203,23 @@ export const useServer = create<ServerStore>((set, get) => {
       server.connect(host);
     },
 
-    setEsp32Host: (h) => {
-      esp32.setHost(h);
-      if (typeof localStorage !== 'undefined') localStorage.setItem(ESP32_HOST_KEY, h);
-      set({ esp32Host: h });
+    setMcuHost: (h) => {
+      mcu.setHost(h);
+      if (typeof localStorage !== 'undefined') localStorage.setItem(MCU_HOST_KEY, h);
+      set({ mcuHost: h });
     },
 
     refreshConfig: () => {
-      esp32.getConfig()
+      mcu.getConfig()
         .then(config => {
-          set({ esp32Config: config });
+          set({ mcuConfig: config });
         })
         .catch(() => get().addToast(tr('Failed to load config'), 'err'));
     },
 
     refreshConfigQuietly: () => {
-      esp32.getConfig()
-        .then(config => set({ esp32Config: config }))
+      mcu.getConfig()
+        .then(config => set({ mcuConfig: config }))
         .catch(() => {});
     },
 
@@ -245,21 +245,21 @@ export const useServer = create<ServerStore>((set, get) => {
         });
     },
 
-    pingEsp32: () => {
-      esp32.ping()
+    pingMcu: () => {
+      mcu.ping()
         .then(latencyMs => {
-          set({ esp32Ping: { ok: true, latencyMs, at: Date.now() } });
-          get().addToast(`ESP32 responded ${latencyMs}ms`, 'ok');
+          set({ mcuPing: { ok: true, latencyMs, at: Date.now() } });
+          get().addToast(`smabo-mcu responded ${latencyMs}ms`, 'ok');
         })
         .catch(() => {
-          set({ esp32Ping: { ok: false, latencyMs: -1, at: Date.now() } });
-          get().addToast(tr('ESP32 no response'), 'err');
+          set({ mcuPing: { ok: false, latencyMs: -1, at: Date.now() } });
+          get().addToast(tr('smabo-mcu no response'), 'err');
         });
     },
 
-    pingEsp32Ws: () => {
-      // 能動的な end-to-end WS ping: /ping(token) を投げ、ESP32 の /pong エコーを
-      // 待って RTT を測る（web→server→ESP32→server→web）。2 秒でタイムアウト。
+    pingMcuWs: () => {
+      // 能動的な end-to-end WS ping: /ping(token) を投げ、マイコンの /pong エコーを
+      // 待って RTT を測る（web→server→マイコン→server→web）。2 秒でタイムアウト。
       if (!server.isConnected) {
         get().addToast(tr('Not connected to smabo-app'), 'err');
         return;
@@ -269,8 +269,8 @@ export const useServer = create<ServerStore>((set, get) => {
       const timer = setTimeout(() => {
         if (pendingPing.current?.token === token) {
           pendingPing.current = null;
-          set({ esp32WsPing: { ok: false, latencyMs: -1, at: Date.now() } });
-          get().addToast(tr('ESP32 WS no response'), 'err');
+          set({ mcuWsPing: { ok: false, latencyMs: -1, at: Date.now() } });
+          get().addToast(tr('smabo-mcu WS no response'), 'err');
         }
       }, 2000);
       pendingPing.current = { token, sentAt: performance.now(), timer };
@@ -329,25 +329,25 @@ export const useServer = create<ServerStore>((set, get) => {
     },
 
     patchConfig: (patch) => {
-      // 楽観的に即反映してから ESP32 へ直接 POST
+      // 楽観的に即反映してからマイコンへ直接 POST
       set(s => ({
-        esp32Config: s.esp32Config ? deepMerge(s.esp32Config, patch) : patch,
+        mcuConfig: s.mcuConfig ? deepMerge(s.mcuConfig, patch) : patch,
       }));
-      esp32.setConfig(patch)
+      mcu.setConfig(patch)
         .catch(() => get().addToast(tr('Failed to send config'), 'err'));
     },
 
     saveConfig: async (patch) => {
-      // 保存ボタン用: ESP32 が受け取ってから反映する（失敗は呼び出し側で扱う）
-      await esp32.setConfig(patch);
+      // 保存ボタン用: マイコンが受け取ってから反映する（失敗は呼び出し側で扱う）
+      await mcu.setConfig(patch);
       set(s => ({
-        esp32Config: s.esp32Config ? deepMerge(s.esp32Config, patch) : patch,
+        mcuConfig: s.mcuConfig ? deepMerge(s.mcuConfig, patch) : patch,
       }));
     },
 
     removeConfig: (patch) => {
       // 削除（null 値）は楽観反映せず、送信後に再取得して正とする
-      esp32.setConfig(patch)
+      mcu.setConfig(patch)
         .then(() => get().refreshConfig())
         .catch(() => get().addToast(tr('Failed to send config'), 'err'));
     },
@@ -356,17 +356,17 @@ export const useServer = create<ServerStore>((set, get) => {
       const patch = { servos: { joints: { [name]: { enabled } } } };
       // Optimistic update
       set(s => ({
-        esp32Config: s.esp32Config ? deepMerge(s.esp32Config, patch) : patch,
+        mcuConfig: s.mcuConfig ? deepMerge(s.mcuConfig, patch) : patch,
         joints: s.joints && s.joints.map(j => (j.name === name ? { ...j, enabled } : j)),
       }));
-      // Send to ESP32, then refresh to get last_angle written by ESP32
-      esp32.setConfig(patch)
+      // Send to smabo-mcu, then refresh to get last_angle written by smabo-mcu
+      mcu.setConfig(patch)
         .then(() => get().refreshConfig())
         .catch(() => get().addToast(tr('Failed to update servo'), 'err'));
     },
 
     setMode: (modes) => {
-      esp32.setMode(modes)
+      mcu.setMode(modes)
         .then(() => get().refreshConfig())
         .catch(() => get().addToast(tr('Failed to send mode'), 'err'));
     },
@@ -374,7 +374,7 @@ export const useServer = create<ServerStore>((set, get) => {
 });
 
 /** Settings go through the server (smabo-app relays /devices/...), so the
- *  ESP32's own address is not needed. */
+ *  smabo-mcu's own address is not needed. */
 export const selectViaServer = (s: ServerStore): boolean => s.serverInfo !== null;
 
 /** Whether the phone's REST API can be reached (through the server). */

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { hubBase, mcpUrl, parseLlmReply } from './llm';
+import { serverBase, mcpUrl, parseLlmReply } from './llm';
 
-describe('the hub\'s LLM API address', () => {
+describe('the server\'s LLM API address', () => {
   it('comes from the WebSocket host', () => {
-    expect(hubBase('smabo-app.local:9090')).toBe('http://smabo-app.local:9090');
-    expect(hubBase(' ws://10.0.0.5:9090/ ')).toBe('http://10.0.0.5:9090');
+    expect(serverBase('smabo-app.local:9090')).toBe('http://smabo-app.local:9090');
+    expect(serverBase(' ws://10.0.0.5:9090/ ')).toBe('http://10.0.0.5:9090');
     expect(mcpUrl('localhost:9097')).toBe('http://localhost:9097/mcp');
   });
 });

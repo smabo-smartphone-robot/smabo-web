@@ -14,14 +14,14 @@ const themeOptions = (): { pref: ThemePref; label: string; title: string }[] => 
 export function Header() {
   const status = useServer(s => s.status);
   const host = useServer(s => s.host);
-  const esp32Host = useServer(s => s.esp32Host);
+  const mcuHost = useServer(s => s.mcuHost);
   const viaServer = useServer(selectViaServer);
   const msgRate = useServer(s => s.msgRate);
   const protocolWarnings = useServer(s => s.protocolWarnings);
   const warnings = Object.values(protocolWarnings);
   const setHost = useServer(s => s.setHost);
   const connect = useServer(s => s.connect);
-  const setEsp32Host = useServer(s => s.setEsp32Host);
+  const setMcuHost = useServer(s => s.setMcuHost);
   const refreshConfig = useServer(s => s.refreshConfig);
   const themePref = useTheme(s => s.pref);
   const setThemePref = useTheme(s => s.setPref);
@@ -62,14 +62,14 @@ export function Header() {
         <button className={isConnectedOrConnecting ? '' : 'primary'} onClick={connect}>{btnLabel}</button>
         </div>
 
-        {/* through smabo-app the ESP32's own address is not needed; its
+        {/* through smabo-app smabo-mcu's own address is not needed; its
             settings load by themselves (Enter reloads them from a typed address) */}
         {!viaServer && <div className="host-group">
         <input
           type="text"
-          value={esp32Host}
-          onChange={e => setEsp32Host(e.target.value)}
-          placeholder={tr('esp32 host (REST)')}
+          value={mcuHost}
+          onChange={e => setMcuHost(e.target.value)}
+          placeholder={tr('mcu host (REST)')}
           style={{ width: 160 }}
           onKeyDown={e => { if (e.key === 'Enter') refreshConfig(); }}
         />

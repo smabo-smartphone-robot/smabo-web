@@ -1,4 +1,4 @@
-// The hub's LLM settings (smabo-app's hub, or `dart run smabo_hub` on a PC):
+// The server's LLM settings (smabo-app's server, or `dart run smabo_server` on a PC):
 //   GET  /llm/config         → the settings (the API key only as api_key_set and its last 4 characters)
 //   POST /llm/config {patch} → change some of them → the settings
 //   POST /llm/test           → {ok, text?, tool_call_ok?, error?}
@@ -38,19 +38,19 @@ export function parseLlmReply(msg: unknown): LlmReply | null {
 
 export interface LlmTest { ok: boolean; text?: string; tool_call_ok?: boolean; error?: string }
 
-/** The hub's HTTP base for a WebSocket host ("ip:port"). */
-export function hubBase(host: string): string {
+/** The server's HTTP base for a WebSocket host ("ip:port"). */
+export function serverBase(host: string): string {
   const h = host.trim().replace(/^wss?:\/\//, '').replace(/\/+$/, '');
   return `http://${h}`;
 }
 
 export function mcpUrl(host: string): string {
-  return `${hubBase(host)}/mcp`;
+  return `${serverBase(host)}/mcp`;
 }
 
-/** A request to one of the hub's settings APIs: GET without a body, else POST. */
-export async function callHub<T>(host: string, path: string, body?: unknown): Promise<T> {
-  const r = await fetch(`${hubBase(host)}${path}`, body === undefined
+/** A request to one of the server's settings APIs: GET without a body, else POST. */
+export async function callServer<T>(host: string, path: string, body?: unknown): Promise<T> {
+  const r = await fetch(`${serverBase(host)}${path}`, body === undefined
     ? {}
     : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({})) as T & { message?: string; error?: string };
@@ -58,9 +58,9 @@ export async function callHub<T>(host: string, path: string, body?: unknown): Pr
   return j;
 }
 
-export const getLlmConfig = (host: string) => callHub<LlmConfig>(host, '/llm/config');
+export const getLlmConfig = (host: string) => callServer<LlmConfig>(host, '/llm/config');
 export const patchLlmConfig = (host: string, patch: LlmPatch) =>
-  callHub<LlmConfig>(host, '/llm/config', patch);
-export const testLlm = (host: string) => callHub<LlmTest>(host, '/llm/test', {});
+  callServer<LlmConfig>(host, '/llm/config', patch);
+export const testLlm = (host: string) => callServer<LlmTest>(host, '/llm/test', {});
 export const chatLlm = (host: string, text: string, speak: boolean) =>
-  callHub<LlmReply>(host, '/llm/chat', { text, speak });
+  callServer<LlmReply>(host, '/llm/chat', { text, speak });

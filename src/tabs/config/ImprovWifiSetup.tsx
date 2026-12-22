@@ -4,12 +4,12 @@ import { useServer } from '../../store/useServer';
 import { tr } from '../../i18n';
 
 // ── Wi-Fi setup over Bluetooth (Improv) ───────────────────────
-// For an ESP32 that cannot join Wi-Fi: it advertises over Bluetooth until it
-// has a working network (smabo-esp32 improv.py).
+// For a microcontroller that cannot join Wi-Fi: it advertises over Bluetooth until it
+// has a working network (smabo-mcu improv.py).
 type Phase = 'idle' | 'connecting' | 'ready' | 'sending' | 'done' | 'error';
 
 export function ImprovWifiSetup() {
-  const setEsp32Host = useServer(s => s.setEsp32Host);
+  const setMcuHost = useServer(s => s.setMcuHost);
   const refreshConfig = useServer(s => s.refreshConfig);
   const addToast = useServer(s => s.addToast);
 
@@ -40,16 +40,16 @@ export function ImprovWifiSetup() {
   const send = async () => {
     if (!device) return;
     setPhase('sending');
-    setMessage(tr('Sending… the ESP32 is joining the network (up to 20 s)'));
+    setMessage(tr('Sending… smabo-mcu is joining the network (up to 20 s)'));
     try {
       const url = await device.provision(ssid, password, s => {
-        if (s === State.Provisioning) setMessage(tr('The ESP32 is joining the network…'));
+        if (s === State.Provisioning) setMessage(tr('smabo-mcu is joining the network…'));
       });
       setPhase('done');
       setPassword('');
       if (url) {
         const host = url.replace(/\/$/, '');
-        setEsp32Host(host);
+        setMcuHost(host);
         refreshConfig();
         setMessage(tr('Connected. Config API: {host}', { host }));
       } else {
@@ -68,13 +68,13 @@ export function ImprovWifiSetup() {
 
   return (
     <div className="card improv-setup">
-      <div className="card-title">{tr('ESP32 Wi-Fi setup over Bluetooth')}</div>
+      <div className="card-title">{tr('smabo-mcu Wi-Fi setup over Bluetooth')}</div>
 
       {!device ? (
         // why the button is off, only on hover (no note in the card)
         <button disabled={!supported || busy} onClick={pick}
           title={supported ? undefined : tr('This needs Chrome or Edge, opened at https:// or http://localhost.')}>
-          {phase === 'connecting' ? tr('Searching…') : tr('Find ESP32')}
+          {phase === 'connecting' ? tr('Searching…') : tr('Find smabo-mcu')}
         </button>
       ) : (
         <form

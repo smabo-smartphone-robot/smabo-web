@@ -1,8 +1,8 @@
-// What the tools may do, for the LLM and the MCP server alike (smabo-app's hub, or
-// `dart run smabo_hub` on a PC):
+// What the tools may do, for the LLM and the MCP server alike (smabo-app's server, or
+// `dart run smabo_server` on a PC):
 //   GET  /tools/config         → ToolPermissions
 //   POST /tools/config {patch} → change some of them → ToolPermissions
-import { callHub } from './llm';
+import { callServer } from './llm';
 
 export interface ToolPermissions {
   allow_motion: boolean;
@@ -10,6 +10,6 @@ export interface ToolPermissions {
   allow_location: boolean;
 }
 
-export const getToolPermissions = (host: string) => callHub<ToolPermissions>(host, '/tools/config');
+export const getToolPermissions = (host: string) => callServer<ToolPermissions>(host, '/tools/config');
 export const patchToolPermissions = (host: string, patch: Partial<ToolPermissions>) =>
-  callHub<ToolPermissions>(host, '/tools/config', patch);
+  callServer<ToolPermissions>(host, '/tools/config', patch);

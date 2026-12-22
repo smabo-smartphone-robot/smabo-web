@@ -11,7 +11,7 @@ export function useDragOrder(storageKey: string, onSave?: (order: string[]) => v
     try {
       const v = localStorage.getItem(storageKey);
       if (v) return JSON.parse(v) as string[];
-    } catch {}
+    } catch { /* a broken value: start from the default order */ }
     return [];
   });
 

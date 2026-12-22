@@ -1,4 +1,4 @@
-// The hub's LLM settings, shared by the Config and LLM tabs. They can also be
+// The server's LLM settings, shared by the Config and LLM tabs. They can also be
 // changed on the robot's face (smabo-app) or in another browser, so they are
 // read again every few seconds while a tab shows them.
 import { useCallback, useEffect, useState } from 'react';

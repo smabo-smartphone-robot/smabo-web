@@ -33,8 +33,8 @@ export function Llm() {
   return (
     <div className="card">
       <div className="card-title">{tr('LLM')}</div>
-      {!connected ? <div className="expr-hint">{tr('Connect to the hub to use the LLM.')}</div>
-        : !cfg ? <div className="expr-hint">{error ? `${tr('This hub has no LLM settings')} (${error})` : tr('Loading…')}</div>
+      {!connected ? <div className="expr-hint">{tr('Connect to the server to use the LLM.')}</div>
+        : !cfg ? <div className="expr-hint">{error ? `${tr('This server has no LLM settings')} (${error})` : tr('Loading…')}</div>
           : <>
             <div className="config-field">
               <label>{tr('Use the LLM')}</label>

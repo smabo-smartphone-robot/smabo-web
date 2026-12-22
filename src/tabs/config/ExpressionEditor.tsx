@@ -13,7 +13,7 @@
 //   DELETE /face/expressions/<id>
 //   GET    /face/preview.png?id=<id>&w=<px>&h=<px>
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { phone } from '../../ws/esp32';
+import { phone } from '../../ws/mcu';
 import { selectPhoneRest, useServer } from '../../store/useServer';
 import { InlineStr, SectionHeader } from './fields';
 import { usePersistentState, isNumberOrNull } from '../../hooks/usePersistentState';
@@ -136,7 +136,7 @@ export function ExpressionEditor() {
         return j.expressions;
       })
       .catch(() => null);   // the phone may not be reachable yet
-  }, [rest]);
+  }, [rest, setSelected]);
 
   useEffect(() => setPreviewFailed(false), [rest, selected]);
 

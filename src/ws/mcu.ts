@@ -1,10 +1,10 @@
 // 設定の REST クライアント。
 // サーバー（smabo-app）につないでいるときは、サーバーの /devices/<名前>/… に
 // 送り、サーバーがその名前の機器へ転送する（setGateway）。
-// サーバーにつなぐ前（/server/info が届く前）は、ESP32 の HTTP API を直接叩く。
-//   ESP32（port 80）:
+// サーバーにつなぐ前（/server/info が届く前）は、マイコンの HTTP API を直接叩く。
+//   マイコン（port 80）:
 //     GET  /config          → 全 config
-//     POST /config {patch}  → config パッチ適用（ピン変更時は ESP32 再起動）
+//     POST /config {patch}  → config パッチ適用（ピン変更時はマイコン再起動）
 //     POST /mode   {modes}  → サブシステムの有効/無効
 //   スマホ（smabo-app / smabo-sim、port 8081）:
 //     GET  /config          → 設定全体
@@ -67,7 +67,7 @@ class ConfigClient {
     return Math.round(performance.now() - t0);
   }
 
-  /** POST /config. Resolves to the answer's `ignored` paths (the phone lists them; the ESP32 doesn't). */
+  /** POST /config. Resolves to the answer's `ignored` paths (the phone lists them; smabo-mcu doesn't). */
   async setConfig(patch: ConfigObj): Promise<string[]> {
     const r = await fetch(`${this.base()}/config`, {
       method: 'POST',
@@ -107,5 +107,5 @@ class ConfigClient {
   }
 }
 
-export const esp32 = new ConfigClient('ESP32');
+export const mcu = new ConfigClient('smabo-mcu');
 export const phone = new ConfigClient('phone');

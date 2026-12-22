@@ -15,10 +15,10 @@ vi.mock('../ws/server', () => ({
   },
 }));
 vi.mock('../rtc/webrtc', () => ({ handleServerOffer: vi.fn() }));
-vi.mock('../ws/esp32', () => ({ esp32: { setGateway: vi.fn() }, phone: { setGateway: vi.fn() } }));
+vi.mock('../ws/mcu', () => ({ mcu: { setGateway: vi.fn() }, phone: { setGateway: vi.fn() } }));
 
 import * as webrtc from '../rtc/webrtc';
-import { esp32, phone } from '../ws/esp32';
+import { mcu, phone } from '../ws/mcu';
 import { registerServerHandlers } from './serverHandlers';
 import { PROTOCOL_VERSION } from '../version';
 
@@ -27,14 +27,14 @@ function makeStore() {
   const actions = {
     addToast: vi.fn(),
     addLog: vi.fn(),
-    setEsp32Host: vi.fn((h: string) => { state.esp32Host = h; }),
+    setMcuHost: vi.fn((h: string) => { state.mcuHost = h; }),
     refreshConfig: vi.fn(),
     refreshConfigQuietly: vi.fn(),
     refreshPhoneConfig: vi.fn(),
   };
   const state: Record<string, unknown> = {
     trail: [], recognized: [], llmReplies: [], protocolWarnings: {}, robotConnected: null, appConnected: null,
-    esp32Host: '', ...actions,
+    mcuHost: '', ...actions,
   };
   const get = () => state as never;
   const set = (p: unknown) => {
@@ -80,7 +80,7 @@ describe('/server/info', () => {
 
   it('settings go through the server\'s /devices relay', () => {
     publish('/server/info', { protocol: PROTOCOL_VERSION });
-    expect(esp32.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/smabo-esp32' });
+    expect(mcu.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/smabo-mcu' });
     expect(phone.setGateway).toHaveBeenLastCalledWith({ base: 'http://server.test:9090/devices/smabo-app' });
   });
 
@@ -100,6 +100,16 @@ describe('/server/clients', () => {
     phoneIs(8081);
     phoneIs(8081);
     expect(store.actions.refreshPhoneConfig).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads the microcontroller's settings once its REST API is there", () => {
+    const mcuIs = (http_port: number) =>
+      publish('/server/clients', { clients: [{ name: 'smabo-mcu', addr: '10.0.0.3', http_port }] });
+    mcuIs(0);
+    expect(store.actions.refreshConfigQuietly).not.toHaveBeenCalled();
+    mcuIs(80);
+    mcuIs(80);
+    expect(store.actions.refreshConfigQuietly).toHaveBeenCalledTimes(1);
   });
 
   const c = (name: string, more: object = {}) => ({ name, addr: '10.0.0.9', since: 1, protocol: PROTOCOL_VERSION, version: '1', ...more });
@@ -151,7 +161,7 @@ describe('/server/clients', () => {
 
 describe('notices', () => {
   it('shows a device\'s words', () => {
-    notice({ message: 'hi', source: 'smabo-esp32' });
+    notice({ message: 'hi', source: 'smabo-mcu' });
     expect(store.actions.addToast).toHaveBeenCalledWith('hi');
   });
 });

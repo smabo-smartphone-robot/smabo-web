@@ -48,7 +48,7 @@ const NOT_NUMBER = 'Enter a number.';
 const OUT_OF_RANGE = 'This value cannot be used.';
 const EMPTY = 'This is required.';
 
-/** Checks number fields; ones the ESP32 did not send are left alone. */
+/** Checks number fields; ones smabo-mcu did not send are left alone. */
 function nums(at: Obj, path: string, name: string, rules: Record<string, Rule>): FieldError[] {
   const out: FieldError[] = [];
   for (const [k, ok] of Object.entries(rules)) {

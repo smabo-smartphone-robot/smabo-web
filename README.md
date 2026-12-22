@@ -16,7 +16,7 @@ smabo ロボットの操作・可視化用 web フロントエンド。
 
 スマホのアプリ **smabo-app** の中で動くサーバーに WebSocket クライアントとして接続し、
 走行・サーボ操作・センサ可視化・画像処理の設定を行います。
-ESP32 とスマホの設定変更は、サーバーを通して各機器の REST へ送ります。
+マイコンとスマホの設定変更は、サーバーを通して各機器の REST へ送ります。
 
 **smabo-web は smabo-app に同梱されていて、スマホから配信されます。** 使うだけなら、このリポジトリのダウンロードも、
 PC でのサーバーの起動も要りません（[開き方](#開き方)）。手元で起動するのは、smabo-web を変更するときなどのオプションです
@@ -38,10 +38,10 @@ PC でのサーバーの起動も要りません（[開き方](#開き方)）。
 flowchart LR
   web["🖥️ smabo-web<br/>このリポジトリ"]
   app["📱 smabo-app<br/>サーバー :9090"]
-  esp["🔌 smabo-esp32<br/>REST :80"]
+  esp["🔌 smabo-mcu<br/>REST :80"]
   ext["🧩 外部のプログラム<br/>（smabo-ros など）"]
   web <-->|"WebSocket（走行・サーボ・顔・センサー・画像処理）"| app
-  web -->|"設定 /devices/smabo-esp32/…（サーバー経由）"| app
+  web -->|"設定 /devices/smabo-mcu/…（サーバー経由）"| app
   app -->|"REST /config /mode"| esp
   esp <-->|WebSocket| app
   app -.->|"カメラ映像（WebRTC）"| web
@@ -66,16 +66,16 @@ flowchart LR
 
 | 入力欄 | 接続先 | プロトコル |
 |--------|--------|------------|
-| smabo-app host:port | smabo-app のサーバー（PC で動かした smabo_hub でも同じ） | `ws://<host>/` |
-| ESP32 host (REST) | smabo-esp32 | `http://<host>/config`, `/mode` |
+| smabo-app host:port | smabo-app のサーバー（PC で動かした smabo_server でも同じ） | `ws://<host>/` |
+| smabo-mcu host (REST) | smabo-mcu | `http://<host>/config`, `/mode` |
 
 - **smabo-app** 欄を入力して「Connect」（または Enter）→ WebSocket 接続
-- **ESP32** 欄を入力して「Get Config」（または Enter）→ `GET /config` で設定を取得
+- **マイコン** 欄を入力して「Get Config」（または Enter）→ `GET /config` で設定を取得
 
 smabo-web は、サーバーのアドレス（`ws://<スマホ>:9090`）につなぎ、使うトピックを申し込みます。ロボットを操縦する画面だと名乗り、同時に操縦できるのは 1 つの画面だけです。
 
-smabo-web は smabo 本体（smabo-app と smabo-esp32）の設定と操作の画面で、smabo-app のサーバーにだけつなぎます。
-smabo-app に何（ESP32、PC の smabo-ros など）がつながっているかは、接続の確認（ヘッダーの「接続の確認」）の
+smabo-web は smabo 本体（smabo-app と smabo-mcu）の設定と操作の画面で、smabo-app のサーバーにだけつなぎます。
+smabo-app に何（マイコン、PC の smabo-ros など）がつながっているかは、接続の確認（ヘッダーの「接続の確認」）の
 「つながっているもの」で確かめられます。サーバーが知らせる一覧（名前・バージョン・アドレス・つながった時刻・トピック）を表示します。
 ほかのプログラムの画面は扱いません。smabo-ros の操作画面（ナビゲーション・動作計画）は、smabo-ros が自分で配り、
 ブラウザで `http://<smabo-ros の PC のアドレス>:9091/` を開いて使います（smabo-ros の README）。
@@ -97,10 +97,10 @@ smabo-app に何（ESP32、PC の smabo-ros など）がつながっているか
 | Face | 表情の名前（`/robot_face/expression`）・視線（`/robot_face/look_at`）・発話（`/speech/say`）を送信。音声認識結果（`/speech_to_text`）を表示 |
 | Sensors | IMU・GPS の表示、カメラ映像のプレビュー（WebRTC） |
 | Drive | バーチャルジョイスティックで `/cmd_vel` を送信。速度上限スライダー・オドメトリ表示・Trail Map 付き |
-| Servo | ESP32 config の `joints` から生成したサーボスライダーで `/joint_trajectory` 送信。Home ボタンで init_angle へ一括復帰 |
+| Servo | マイコン config の `joints` から生成したサーボスライダーで `/joint_trajectory` 送信。Home ボタンで init_angle へ一括復帰 |
 | Vision | 画像処理設定（`/vision/config`：検出方法・色・ArUco・発話・behaviors）、検出結果の表示、カメラ映像のプレビュー |
 | LLM | LLM のオン・オフ、文字での会話（`/llm/chat`）、会話の表示（`/llm/response`） |
-| Config | ESP32 config の表示・編集。Modes・Servo・Drive(DC)・Encoder・Lidar・Advanced（ピン/WiFi）を GUI で操作。Advanced はステージ制で一括 POST。REST / WebSocket の接続確認 |
+| Config | マイコン config の表示・編集。Modes・Servo・Drive(DC)・Encoder・Lidar・Advanced（ピン/WiFi）を GUI で操作。Advanced はステージ制で一括 POST。REST / WebSocket の接続確認 |
 | Log | サーバーから受信したメッセージの一覧・フィルタ・手動 JSON 送信 |
 
 Sensors / Drive / Servo / Config の各パネルはドラッグで並べ替えができます（順序は localStorage に保存）。
@@ -109,7 +109,7 @@ Sensors / Drive / Servo / Config の各パネルはドラッグで並べ替え�
 
 サーバーにはペアリングやパスワードはありません。同じ Wi-Fi にいるブラウザなら、どれでもつなげます。
 
-ESP32 とスマホの設定は、サーバーの `/devices/smabo-esp32/…`・`/devices/smabo-app/…` を通ります（`src/ws/esp32.ts` の `setGateway`）。
+マイコンとスマホの設定は、サーバーの `/devices/smabo-mcu/…`・`/devices/smabo-app/…` を通ります（`src/ws/mcu.ts` の `setGateway`）。
 
 LLM の設定（種類・API キー・会話）も「設定」タブにあります。LLM と MCP サーバーを使うアプリに許可することは、その上の「LLM・MCP に許可すること」で選びます（サーバーの `/tools/config`）。音声認識をする場所は、スマホの設定の「音声」で選びます（サーバーの `/speech/config`）。
 
@@ -117,15 +117,15 @@ LLM の設定（種類・API キー・会話）も「設定」タブにありま
 
 ## 操作権（1 つのタブだけが動かす）
 
-サーバーにつないでいるとき、走行（「走行」タブ）とサーボ（「サーボ」タブ）を動かせるのは 1 つのタブだけです。最初に動かしたタブが操作権を取り、ほかのタブには「○○が操作中です」と **操作を引き継ぐ** が出て、ジョイスティックとスライダーは止まります。STOP はどのタブからでも効きます。操作中のタブは **操作をやめる** で手放せます（閉じても手放します）。決まりはサーバー側（smabo-app の `packages/smabo_hub/lib/src/control.dart`）にあり、表示は `src/components/ControlBar.tsx`。
+サーバーにつないでいるとき、走行（「走行」タブ）とサーボ（「サーボ」タブ）を動かせるのは 1 つのタブだけです。最初に動かしたタブが操作権を取り、ほかのタブには「○○が操作中です」と **操作を引き継ぐ** が出て、ジョイスティックとスライダーは止まります。STOP はどのタブからでも効きます。操作中のタブは **操作をやめる** で手放せます（閉じても手放します）。決まりはサーバー側（smabo-app の `packages/smabo_server/lib/src/control.dart`）にあり、表示は `src/components/ControlBar.tsx`。
 
-## ESP32 の Wi-Fi を Bluetooth で設定する
+## マイコンの Wi-Fi を Bluetooth で設定する
 
-ESP32 が Wi-Fi につながらないとき、設定パネル（ESP32 の設定が読めないとき）とヘッダーの「Connection」の「ESP32 Wi-Fi setup over Bluetooth」から、SSID とパスワードを Bluetooth で送れます（Improv Wi-Fi、`src/ble/improv.ts`）。Web Bluetooth は Chrome / Edge で、ページを `https://` か `http://localhost` で開いたときだけ使えます。LAN のアドレス（`http://192.168.x.x:5173`）で開いた画面ではボタンが押せないので、ESP32 の近くの PC で[手元で起動](#手元で起動するオプション)して、`localhost` を開いてください。スマホから開いた画面（`http://smabo-app.local:9090/`）も同じです。
+マイコンが Wi-Fi につながらないとき、設定パネル（マイコンの設定が読めないとき）とヘッダーの「Connection」の「マイコン Wi-Fi setup over Bluetooth」から、SSID とパスワードを Bluetooth で送れます（Improv Wi-Fi、`src/ble/improv.ts`）。Web Bluetooth は Chrome / Edge で、ページを `https://` か `http://localhost` で開いたときだけ使えます。LAN のアドレス（`http://192.168.x.x:5173`）で開いた画面ではボタンが押せないので、マイコンの近くの PC で[手元で起動](#手元で起動するオプション)して、`localhost` を開いてください。スマホから開いた画面（`http://smabo-app.local:9090/`）も同じです。
 
 ## 手元で起動する（オプション）
 
-ふだんは要りません。smabo-web を変更するときや、ESP32 の Wi-Fi を Bluetooth で設定するときに使います。
+ふだんは要りません。smabo-web を変更するときや、マイコンの Wi-Fi を Bluetooth で設定するときに使います。
 
 ```bash
 npm ci
@@ -137,8 +137,9 @@ npm run dev
 | `npm run dev` | 開発サーバ（ホットリロード付き、デフォルト http://localhost:5173） |
 | `npm run build` | 本番ビルド → `dist/` |
 | `npm run preview` | ビルド結果をローカルで確認 |
+| `npm run lint` | ESLint で書き方を検査（決まりは `eslint.config.js`） |
 
-配信するのは画面だけです。ロボットとのやり取りには、この場合も smabo-app のサーバー（または PC で動かした smabo_hub）が要ります。
+配信するのは画面だけです。ロボットとのやり取りには、この場合も smabo-app のサーバー（または PC で動かした smabo_server）が要ります。
 
 `npm run build` で生成された `dist/` は、任意の静的ホスティングにも置けます。
 

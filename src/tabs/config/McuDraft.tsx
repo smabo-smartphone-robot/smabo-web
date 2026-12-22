@@ -1,9 +1,9 @@
-// Sections of the ESP32's settings that take effect with a Save button: the
+// Sections of smabo-mcu's settings that take effect with a Save button: the
 // draft being edited, the fields that write to it, and the Save / Discard bar.
 import React, { useEffect, useMemo, useState } from 'react';
 import { useServer } from '../../store/useServer';
 import { deepMerge } from '../../store/convert';
-import { changed, typedNum, withoutGoneJoints, type FieldError, type Obj } from './espForm';
+import { changed, typedNum, withoutGoneJoints, type FieldError, type Obj } from './mcuForm';
 import { tr } from '../../i18n';
 
 const small: React.CSSProperties = { fontSize: '.75rem', whiteSpace: 'nowrap', flexShrink: 0 };
@@ -25,7 +25,7 @@ export function SaveBar({ dirty, invalid, saving, onSave, onDiscard, children }:
   );
 }
 
-export interface EspDraft {
+export interface McuDraft {
   /** The config with the edits in it. */
   cfg: Obj;
   edit: (patch: Obj) => void;
@@ -38,7 +38,7 @@ export interface EspDraft {
   discard: () => void;
 }
 
-export function useEspDraft(saved: Obj, check: (cfg: Obj) => FieldError[]): EspDraft {
+export function useMcuDraft(saved: Obj, check: (cfg: Obj) => FieldError[]): McuDraft {
   const saveConfig = useServer(st => st.saveConfig);
   const addToast = useServer(st => st.addToast);
   const [draft, setDraft] = useState<Obj>({});
@@ -68,7 +68,7 @@ export function useEspDraft(saved: Obj, check: (cfg: Obj) => FieldError[]): EspD
   };
 }
 
-export function EspSaveBar({ d }: { d: EspDraft }) {
+export function McuSaveBar({ d }: { d: McuDraft }) {
   return (
     <SaveBar dirty={d.dirty} invalid={d.shown.length > 0} saving={d.saving} onSave={d.save} onDiscard={d.discard}>
       {d.shown.length > 0 && <ul role="alert" style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: '.72rem', color: 'var(--accent)' }}>
@@ -79,7 +79,7 @@ export function EspSaveBar({ d }: { d: EspDraft }) {
 }
 
 /** Says in a section's heading that it holds edits, also when it is folded. */
-export function UnsavedMark({ d }: { d: EspDraft }) {
+export function UnsavedMark({ d }: { d: McuDraft }) {
   return d.dirty ? <span style={{ fontSize: '.68rem', color: 'var(--orange)', marginRight: 8 }}>{tr('Not saved yet')}</span> : null;
 }
 

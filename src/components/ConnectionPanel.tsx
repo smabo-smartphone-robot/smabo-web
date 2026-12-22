@@ -1,12 +1,12 @@
-// Connection status for the setup guides (smabo-web / smabo-app / smabo-esp32):
+// Connection status for the setup guides (smabo-web / smabo-app / smabo-mcu):
 // the same checks as the guides' common start-up page, in one place.
 import { useEffect, useState, type ReactNode } from 'react';
 import { useServer } from '../store/useServer';
-import { Esp32CommCheck } from '../tabs/config/Esp32CommCheck';
+import { McuCommCheck } from '../tabs/config/McuCommCheck';
 import { ImprovWifiSetup } from '../tabs/config/ImprovWifiSetup';
 import { tr } from '../i18n';
 
-type Part = 'server' | 'app' | 'esp32' | 'all';
+type Part = 'server' | 'app' | 'mcu' | 'all';
 
 function Row({ ok, label, detail }: { ok: boolean | null; label: string; detail: string }) {
   return (
@@ -18,7 +18,7 @@ function Row({ ok, label, detail }: { ok: boolean | null; label: string; detail:
   );
 }
 
-/** One framed group per device: smabo-app, the ESP32, and everyone connected. */
+/** One framed group per device: smabo-app, smabo-mcu, and everyone connected. */
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="conn-group">
@@ -72,7 +72,7 @@ function ClientList() {
   );
 }
 
-export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'all'], next }: { parts?: Part[]; next?: string } = {}) {
+export function ConnectionPanel({ parts = ['server', 'app', 'mcu', 'all'], next }: { parts?: Part[]; next?: string } = {}) {
   const status = useServer(s => s.status);
   const host = useServer(s => s.host);
   const msgRate = useServer(s => s.msgRate);
@@ -80,10 +80,10 @@ export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'all'], nex
   const gps = useServer(s => s.gps);
   const stream = useServer(s => s.webrtcStream);
   const appConnected = useServer(s => s.appConnected);
-  // The hub runs inside smabo-app: the hub and the app are one thing.
+  // The server runs inside smabo-app: the server and the app are one thing.
   const inApp = useServer(s => s.serverInfo?.inApp === true);
 
-  const hubOk = status === 'connected';
+  const serverOk = status === 'connected';
   const appParts = [imu && 'IMU', gps && 'GPS', stream && 'camera'].filter(Boolean) as string[];
   // The server says whether smabo-app is there; until then the app is known
   // only by its sensors arriving.
@@ -97,7 +97,7 @@ export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'all'], nex
             <div className="card">
               <div className="card-title">{tr('smabo-web ↔ smabo-app')}</div>
               <Row
-                ok={hubOk}
+                ok={serverOk}
                 label={tr('Connected to smabo-app')}
                 detail={`${host} · ${msgRate} msg/s · ${appParts.length ? tr('receiving {parts}', { parts: appParts.join(', ') }) : tr('no sensors on (IMU / GPS / camera)')}`}
               />
@@ -107,9 +107,9 @@ export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'all'], nex
             <div className="card">
               <div className="card-title">{tr('smabo-web ↔ smabo-app')}</div>
               <Row
-                ok={hubOk ? true : status === 'error' ? false : null}
-                label={hubOk ? tr('Connected to smabo-app') : status === 'connecting' ? tr('Connecting…') : tr('Not connected')}
-                detail={hubOk
+                ok={serverOk ? true : status === 'error' ? false : null}
+                label={serverOk ? tr('Connected to smabo-app') : status === 'connecting' ? tr('Connecting…') : tr('Not connected')}
+                detail={serverOk
                   ? `${host} · ${msgRate} msg/s`
                   : tr("Enter the phone's address (smabo-app: Settings → Connections) in the header and press Connect")}
               />
@@ -117,21 +117,21 @@ export function ConnectionPanel({ parts = ['server', 'app', 'esp32', 'all'], nex
           )}
           {!inApp && parts.includes('app') && (
             <div className="card">
-              <div className="card-title">{tr('Phone ↔ smabo_hub')}</div>
+              <div className="card-title">{tr('Phone ↔ smabo_server')}</div>
               <Row
-                ok={hubOk ? appOk : null}
+                ok={serverOk ? appOk : null}
                 label={appOk ? tr('App connected') : tr('Waiting for the app')}
                 detail={appOk
                   ? (appParts.length ? tr('receiving {parts}', { parts: appParts.join(', ') }) : tr('no sensors on (IMU / GPS / camera)'))
-                  : tr('Start smabo-sim\'s phone with this smabo_hub\'s address')}
+                  : tr('Start smabo-sim\'s phone with this smabo_server\'s address')}
               />
             </div>
           )}
         </Group>
       )}
-      {parts.includes('esp32') && (
-        <Group title="smabo-esp32">
-          <Esp32CommCheck />
+      {parts.includes('mcu') && (
+        <Group title="smabo-mcu">
+          <McuCommCheck />
           <ImprovWifiSetup />
         </Group>
       )}

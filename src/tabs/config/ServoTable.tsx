@@ -1,6 +1,6 @@
 import React from 'react';
 import { arr, b, rec, s } from './fields';
-import { DraftNum } from './EspDraft';
+import { DraftNum } from './McuDraft';
 import { tr } from '../../i18n';
 
 // ── ServoTable ────────────────────────────────────────────────

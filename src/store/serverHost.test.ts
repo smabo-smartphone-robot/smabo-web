@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { defaultServerHost } from './serverHost';
 
 describe('defaultServerHost', () => {
-  it('uses the page host when the hub on :9090 served the page', () => {
+  it('uses the page host when the server on :9090 served the page', () => {
     expect(defaultServerHost({ protocol: 'http:', host: '192.168.1.20:9090', port: '9090' })).toBe('192.168.1.20:9090');
   });
   it('keeps the old default elsewhere', () => {

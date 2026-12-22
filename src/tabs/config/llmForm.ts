@@ -1,5 +1,5 @@
 // The LLM and speech recognition settings as they are typed, before "Save": what is missing or wrong
-// in each section, and the patch to send (checked again by the hub).
+// in each section, and the patch to send (checked again by the server).
 import type { LlmConfig, LlmPatch } from '../../ws/llm';
 import type { SpeechConfig, SpeechPatch } from '../../ws/speech';
 
@@ -33,7 +33,7 @@ const origin = (url: string) => { try { return new URL(url).origin; } catch { re
 const llmUrl = (f: { kind: LlmConfig['kind']; url: string }) =>
   f.url.trim() || (f.kind === 'claude' ? 'https://api.anthropic.com' : '');
 
-/** The saved key is dropped when the address moves to another server (the hub never sends it there). */
+/** The saved key is dropped when the address moves to another server (the server never sends it there). */
 export const llmKeyDropped = (f: LlmForm, c: LlmConfig) =>
   c.api_key_set && !f.api_key.trim() && origin(llmUrl(f)) !== origin(llmUrl(c));
 export const speechKeyDropped = (f: SpeechForm, c: SpeechConfig) =>

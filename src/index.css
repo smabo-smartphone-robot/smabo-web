@@ -1065,15 +1065,15 @@ details[open] > summary::before {
   padding: 3px 12px;
 }
 
-/* ===== ESP32 comm check ===== */
-.esp32-check-row {
+/* ===== smabo-mcu comm check ===== */
+.mcu-check-row {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 4px 0;
 }
 
-.esp32-check-label {
+.mcu-check-label {
   font-size: .8rem;
   color: var(--dim);
   /* takes the room left and wraps on a narrow screen, so the value and
@@ -1082,7 +1082,7 @@ details[open] > summary::before {
   min-width: 0;
 }
 
-.esp32-check-val {
+.mcu-check-val {
   white-space: nowrap;
   font-size: .82rem;
   color: var(--text);
@@ -1090,7 +1090,7 @@ details[open] > summary::before {
   font-variant-numeric: tabular-nums;
 }
 
-.esp32-check-row button { flex: none; }
+.mcu-check-row button { flex: none; }
 
 .live-dot.err {
   background: var(--accent);
@@ -1167,7 +1167,7 @@ details[open] > summary::before {
   gap: 12px;
 }
 
-/* one frame per device: smabo-app, the ESP32, the outside programs */
+/* one frame per device: smabo-app, smabo-mcu, the outside programs */
 .conn-group {
   display: flex;
   flex-direction: column;
@@ -1213,7 +1213,7 @@ details[open] > summary::before {
   background: #000;
 }
 
-/* ESP32 Wi-Fi setup over Bluetooth */
+/* smabo-mcu Wi-Fi setup over Bluetooth */
 .improv-setup { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .improv-form { display: grid; gap: 8px; width: 100%; max-width: 320px; }
 .improv-form label { display: grid; gap: 4px; font-size: .78rem; }

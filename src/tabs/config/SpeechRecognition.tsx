@@ -1,5 +1,5 @@
 // Where what is said to the phone becomes text: the phone, an outside service or
-// an extension. Shown with the phone's other voice settings, but kept in the hub
+// an extension. Shown with the phone's other voice settings, but kept in the server
 // (/speech/config), which holds the service's key and sends the recordings. The
 // text goes out on /speech_to_text, and to the LLM as well while it is on.
 import { useEffect, useState } from 'react';

@@ -7,7 +7,7 @@ type StatusHandler = (s: ConnStatus) => void;
 
 const RECONNECT_DELAY_MS = 3000;
 
-// smabo-web connects to the server (smabo-app, or smabo_hub on a PC) at
+// smabo-web connects to the server (smabo-app, or smabo_server on a PC) at
 // ws://host, then does the rosbridge handshake: advertise what we publish,
 // subscribe to what we read, and say who we are. The tables are generated from smabo-protocol (protocol.gen.ts).
 const ROSBRIDGE_PUBLISH = PUBLISH;
@@ -123,7 +123,7 @@ class ServerClient {
     this.send({ op: 'publish', topic, msg });
   }
 
-  /** Take control from whoever drives (the server; see smabo_hub's operators.dart). */
+  /** Take control from whoever drives (the server; see smabo_server's operators.dart). */
   claimControl(): void {
     this.send({ op: 'control', action: 'claim' });
   }

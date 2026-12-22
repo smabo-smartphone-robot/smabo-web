@@ -1,5 +1,5 @@
 // What the tools may do: for the LLM, and for the apps that use the MCP server,
-// which works while the LLM is off. Kept in the hub (/tools/config); each takes
+// which works while the LLM is off. Kept in the server (/tools/config); each takes
 // effect at once.
 import { useEffect, useState } from 'react';
 import { useServer } from '../../store/useServer';
