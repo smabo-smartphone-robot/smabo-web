@@ -17,7 +17,7 @@ button, input, select, textarea,
 body { font-size: 14px; line-height: 1.45; font-feature-settings: "ss01", "cv11"; }
 
 /* numbers, topics and raw messages read better monospaced, with even digits */
-.telem-val, .val, .imu-val, .servo-val, .gps-val, .esp32-check-val, .msg-rate,
+.telem-val, .val, .imu-val, .servo-val, .gps-val, .mcu-check-val, .msg-rate,
 .log-list, .log-topic, .log-msg-json, .config-full-json,
 .joystick-hints span, .speed-row .val, code, pre,
 input[type="number"] {
@@ -446,7 +446,7 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
   padding: 0;
 }
 
-/* protocol mismatch (server / app / ESP32 speak another protocol number) */
+/* protocol mismatch (server / app / smabo-mcu speak another protocol number) */
 .protocol-warn {
   font-size: .72rem; font-weight: 600; color: var(--accent);
   border: 1px solid var(--accent); border-radius: var(--r-sm); padding: 1px 8px;

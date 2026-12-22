@@ -14,7 +14,7 @@ describe('Improv packets', () => {
     expect(p[2 + 1 + 5]).toBe(0);    // empty password
   });
 
-  it('rejects what the ESP32 cannot store', () => {
+  it('rejects what smabo-mcu cannot store', () => {
     expect(() => wifiSettingsPacket('', 'x')).toThrow();
     expect(() => wifiSettingsPacket('x'.repeat(33), '')).toThrow();
     expect(() => wifiSettingsPacket('x', 'y'.repeat(65))).toThrow();

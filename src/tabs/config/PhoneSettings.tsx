@@ -1,5 +1,5 @@
 // The phone's settings (smabo-app, or the phone in smabo-sim) over its REST
-// API, through the server, the same way as the ESP32's. The phone sends the
+// API, through the server, the same way as smabo-mcu's. The phone sends the
 // whole tree on /phone/config on connecting and after every change, so this stays current whoever changes a setting.
 import React from 'react';
 import { selectPhoneRest, useServer } from '../../store/useServer';

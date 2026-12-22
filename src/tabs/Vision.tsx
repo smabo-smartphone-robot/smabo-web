@@ -23,6 +23,19 @@ const hexToRgb = (hex: string): number[] => {
   return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)];
 };
 
+/** One number setting: a label and a number box. */
+function NumberField({ label, value, min, max, step, onChange }: {
+  label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void;
+}) {
+  return (
+    <div className="config-field">
+      <label>{label}</label>
+      <input type="number" min={min} max={max} step={step} value={value}
+        onChange={e => onChange(Number(e.target.value))} />
+    </div>
+  );
+}
+
 export function Vision() {
   const status       = useServer(s => s.status);
   const cfg          = useServer(s => s.visionConfig);
@@ -227,15 +240,8 @@ export function Vision() {
         </div>
         {cfg.behaviors.look_at && !cfg.behaviors.servo && (
           <div className="behavior-settings">
-            <div className="config-field">
-              <label>{tr('Lost tolerance (frames)')}</label>
-              <input
-                type="number"
-                min={0} max={60} step={1}
-                value={cfg.target_joints.lost_tolerance ?? 0}
-                onChange={e => setVisionConfig({ target_joints: { lost_tolerance: Number(e.target.value) } })}
-              />
-            </div>
+            <NumberField label={tr('Lost tolerance (frames)')} min={0} max={60} step={1}
+              value={cfg.target_joints.lost_tolerance ?? 0} onChange={v => setVisionConfig({ target_joints: { lost_tolerance: v } })} />
           </div>
         )}
 
@@ -292,42 +298,14 @@ export function Vision() {
                 <option value={-1}>{tr('reversed (−1)')}</option>
               </select>
             </div>
-            <div className="config-field">
-              <label>{tr('Kp (proportional)')}</label>
-              <input
-                type="number"
-                min={0} max={10} step={0.01}
-                value={cfg.target_joints.kp}
-                onChange={e => setVisionConfig({ target_joints: { kp: Number(e.target.value) } })}
-              />
-            </div>
-            <div className="config-field">
-              <label>{tr('Ki (integral)')}</label>
-              <input
-                type="number"
-                min={0} max={10} step={0.01}
-                value={cfg.target_joints.ki}
-                onChange={e => setVisionConfig({ target_joints: { ki: Number(e.target.value) } })}
-              />
-            </div>
-            <div className="config-field">
-              <label>{tr('Kd (derivative)')}</label>
-              <input
-                type="number"
-                min={0} max={10} step={0.01}
-                value={cfg.target_joints.kd}
-                onChange={e => setVisionConfig({ target_joints: { kd: Number(e.target.value) } })}
-              />
-            </div>
-            <div className="config-field">
-              <label>{tr('Lost tolerance (frames)')}</label>
-              <input
-                type="number"
-                min={0} max={60} step={1}
-                value={cfg.target_joints.lost_tolerance ?? 0}
-                onChange={e => setVisionConfig({ target_joints: { lost_tolerance: Number(e.target.value) } })}
-              />
-            </div>
+            <NumberField label={tr('Kp (proportional)')} min={0} max={10} step={0.01}
+              value={cfg.target_joints.kp} onChange={v => setVisionConfig({ target_joints: { kp: v } })} />
+            <NumberField label={tr('Ki (integral)')} min={0} max={10} step={0.01}
+              value={cfg.target_joints.ki} onChange={v => setVisionConfig({ target_joints: { ki: v } })} />
+            <NumberField label={tr('Kd (derivative)')} min={0} max={10} step={0.01}
+              value={cfg.target_joints.kd} onChange={v => setVisionConfig({ target_joints: { kd: v } })} />
+            <NumberField label={tr('Lost tolerance (frames)')} min={0} max={60} step={1}
+              value={cfg.target_joints.lost_tolerance ?? 0} onChange={v => setVisionConfig({ target_joints: { lost_tolerance: v } })} />
           </div>
         )}
 
@@ -359,89 +337,26 @@ export function Vision() {
                 })()}
               </span>
             </div>
-            <div className="config-field">
-              <label>{tr('Max linear (m/s)')}</label>
-              <input
-                type="number"
-                min={0.0} max={1.0} step={0.01}
-                value={cfg.drive.max_lin}
-                onChange={e => setVisionConfig({ drive: { max_lin: Number(e.target.value) } })}
-              />
-            </div>
-            <div className="config-field">
-              <label>{tr('Max angular (rad/s)')}</label>
-              <input
-                type="number"
-                min={0.0} max={3.0} step={0.1}
-                value={cfg.drive.max_ang}
-                onChange={e => setVisionConfig({ drive: { max_ang: Number(e.target.value) } })}
-              />
-            </div>
+            <NumberField label={tr('Max linear (m/s)')} min={0.0} max={1.0} step={0.01}
+              value={cfg.drive.max_lin} onChange={v => setVisionConfig({ drive: { max_lin: v } })} />
+            <NumberField label={tr('Max angular (rad/s)')} min={0.0} max={3.0} step={0.1}
+              value={cfg.drive.max_ang} onChange={v => setVisionConfig({ drive: { max_ang: v } })} />
             <div className="expr-hint" style={{ marginTop: 4, marginBottom: 4 }}>{tr('Angular PID')}</div>
-            <div className="config-field">
-              <label>{tr('Kp (proportional)')}</label>
-              <input
-                type="number"
-                min={0} max={10} step={0.01}
-                value={cfg.drive.kp_ang}
-                onChange={e => setVisionConfig({ drive: { kp_ang: Number(e.target.value) } })}
-              />
-            </div>
-            <div className="config-field">
-              <label>{tr('Ki (integral)')}</label>
-              <input
-                type="number"
-                min={0} max={10} step={0.01}
-                value={cfg.drive.ki_ang}
-                onChange={e => setVisionConfig({ drive: { ki_ang: Number(e.target.value) } })}
-              />
-            </div>
-            <div className="config-field">
-              <label>{tr('Kd (derivative)')}</label>
-              <input
-                type="number"
-                min={0} max={10} step={0.01}
-                value={cfg.drive.kd_ang}
-                onChange={e => setVisionConfig({ drive: { kd_ang: Number(e.target.value) } })}
-              />
-            </div>
+            <NumberField label={tr('Kp (proportional)')} min={0} max={10} step={0.01}
+              value={cfg.drive.kp_ang} onChange={v => setVisionConfig({ drive: { kp_ang: v } })} />
+            <NumberField label={tr('Ki (integral)')} min={0} max={10} step={0.01}
+              value={cfg.drive.ki_ang} onChange={v => setVisionConfig({ drive: { ki_ang: v } })} />
+            <NumberField label={tr('Kd (derivative)')} min={0} max={10} step={0.01}
+              value={cfg.drive.kd_ang} onChange={v => setVisionConfig({ drive: { kd_ang: v } })} />
             <div className="expr-hint" style={{ marginTop: 4, marginBottom: 4 }}>{tr('Linear PID')}</div>
-            <div className="config-field">
-              <label>{tr('Kp (proportional)')}</label>
-              <input
-                type="number"
-                min={0} max={10} step={0.01}
-                value={cfg.drive.kp_lin}
-                onChange={e => setVisionConfig({ drive: { kp_lin: Number(e.target.value) } })}
-              />
-            </div>
-            <div className="config-field">
-              <label>{tr('Ki (integral)')}</label>
-              <input
-                type="number"
-                min={0} max={10} step={0.01}
-                value={cfg.drive.ki_lin}
-                onChange={e => setVisionConfig({ drive: { ki_lin: Number(e.target.value) } })}
-              />
-            </div>
-            <div className="config-field">
-              <label>{tr('Kd (derivative)')}</label>
-              <input
-                type="number"
-                min={0} max={10} step={0.01}
-                value={cfg.drive.kd_lin}
-                onChange={e => setVisionConfig({ drive: { kd_lin: Number(e.target.value) } })}
-              />
-            </div>
-            <div className="config-field">
-              <label>{tr('Lost tolerance (frames)')}</label>
-              <input
-                type="number"
-                min={0} max={60} step={1}
-                value={cfg.drive.lost_tolerance ?? 0}
-                onChange={e => setVisionConfig({ drive: { lost_tolerance: Number(e.target.value) } })}
-              />
-            </div>
+            <NumberField label={tr('Kp (proportional)')} min={0} max={10} step={0.01}
+              value={cfg.drive.kp_lin} onChange={v => setVisionConfig({ drive: { kp_lin: v } })} />
+            <NumberField label={tr('Ki (integral)')} min={0} max={10} step={0.01}
+              value={cfg.drive.ki_lin} onChange={v => setVisionConfig({ drive: { ki_lin: v } })} />
+            <NumberField label={tr('Kd (derivative)')} min={0} max={10} step={0.01}
+              value={cfg.drive.kd_lin} onChange={v => setVisionConfig({ drive: { kd_lin: v } })} />
+            <NumberField label={tr('Lost tolerance (frames)')} min={0} max={60} step={1}
+              value={cfg.drive.lost_tolerance ?? 0} onChange={v => setVisionConfig({ drive: { lost_tolerance: v } })} />
           </div>
         )}
       </div>

@@ -1,4 +1,4 @@
-// Who is connected to the server (smabo-app's hub): its list, /server/clients.
+// Who is connected to the server (smabo-app's server): its list, /server/clients.
 // Everyone is in it the same way, this page too. A name is what a program
 // called itself in /hello; what it is or speaks is not smabo-web's business.
 
@@ -23,7 +23,7 @@ export interface Client {
 
 /** The names smabo's own programs give, for the screens that are about them. */
 export const APP = 'smabo-app';
-export const ESP32 = 'smabo-esp32';
+export const MCU = 'smabo-mcu';
 export const WEB = 'smabo-web';
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((t): t is string => typeof t === 'string') : []);

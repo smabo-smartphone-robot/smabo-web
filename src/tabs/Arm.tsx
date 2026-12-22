@@ -13,18 +13,18 @@ function rec(v: unknown): Record<string, unknown> {
 interface ServoEntry {
   name: string;
   joint: Joint;
-  /** Moved by the ESP32's random motion, in this group. */
+  /** Moved by smabo-mcu's random motion, in this group. */
   inGroup: string | null;
-  /** One of the ESP32's servos: its settings turn it on and off. */
-  onEsp32: boolean;
+  /** One of smabo-mcu's servos: its settings turn it on and off. */
+  onMcu: boolean;
 }
 
 function saveAngles(next: Record<string, number>): void {
   try { localStorage.setItem('smabo-arm-angles', JSON.stringify(next)); } catch { /* ignore */ }
 }
 
-function getAllServos(joints: Joint[], esp32Config: Record<string, unknown> | null): ServoEntry[] {
-  const svCfg = rec(rec(esp32Config)['servos']);
+function getAllServos(joints: Joint[], mcuConfig: Record<string, unknown> | null): ServoEntry[] {
+  const svCfg = rec(rec(mcuConfig)['servos']);
   const servos = rec(svCfg['joints']);
   const groupMap = new Map<string, string>();
   const rg = svCfg['random_groups'];
@@ -44,19 +44,19 @@ function getAllServos(joints: Joint[], esp32Config: Record<string, unknown> | nu
     name: joint.name,
     joint,
     inGroup: groupMap.get(joint.name) ?? null,
-    onEsp32: joint.name in servos,
+    onMcu: joint.name in servos,
   }));
 }
 
 export function Arm() {
-  const esp32Config    = useServer(s => s.esp32Config);
+  const mcuConfig    = useServer(s => s.mcuConfig);
   const viaServer      = useServer(selectViaServer);
   const serverStatus    = useServer(s => s.status);
   const robotConnected = useServer(s => s.robotConnected);
   const setServoEnabled = useServer(s => s.setServoEnabled);
   const visionConfig   = useServer(s => s.visionConfig);
   const joints         = useServer(s => s.joints);
-  const allServos = getAllServos(joints ?? [], esp32Config);
+  const allServos = getAllServos(joints ?? [], mcuConfig);
 
   const serverOk = serverStatus === 'connected';
   // robotConnected===null は未確認（接続直後）→ 楽観的に操作可能とする
@@ -139,7 +139,7 @@ export function Arm() {
         <div className="no-data" style={{ color: 'var(--muted)' }}>
           {!serverOk
             ? tr('Not connected to smabo-app — controls disabled.')
-            : tr('smabo-esp32 disconnected — controls disabled.')}
+            : tr('smabo-mcu disconnected — controls disabled.')}
         </div>
       )}
 
@@ -152,12 +152,12 @@ export function Arm() {
       {allServos.length === 0 ? (
         <div className="no-data">
           {joints === null
-            ? (viaServer ? tr('Config not received (is the ESP32 connected to smabo-app?)') : tr('Config not received (set the ESP32 host in the header)'))
+            ? (viaServer ? tr('Config not received (is smabo-mcu connected to smabo-app?)') : tr('Config not received (set smabo-mcu host in the header)'))
             : tr('No servos configured.')}
         </div>
       ) : (
         <div className={`arm-servos${connected ? '' : ' arm-servos--disconnected'}`}>
-          {sorted.map(({ name, joint, inGroup, onEsp32 }) => {
+          {sorted.map(({ name, joint, inGroup, onMcu }) => {
             const { enabled } = joint;
             const min = toShown(joint, joint.min);
             const max = toShown(joint, joint.max);
@@ -169,7 +169,7 @@ export function Arm() {
                 <div className="servo-name">
                   <span className="drag-handle" {...handleProps(name)}>⠿</span>
                   <span style={{ flex: 1 }}>{name}</span>
-                  {onEsp32 && <button
+                  {onMcu && <button
                     style={{
                       fontSize: '.72rem',
                       padding: '2px 8px',

@@ -1,5 +1,5 @@
 // The Config tab shows encoder_drive as an option of dc_drive: encoder_drive
-// drives the same motors and adds the wheel encoders. The ESP32 keeps the two
+// drives the same motors and adds the wheel encoders. smabo-mcu keeps the two
 // mode flags (they are mutually exclusive there), so the UI maps to and from them.
 
 type Modes = Record<string, unknown>;

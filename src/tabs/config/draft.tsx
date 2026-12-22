@@ -1,6 +1,6 @@
-// Settings typed first and sent with Save (the hub's LLM and speech recognition).
+// Settings typed first and sent with Save (the server's LLM and speech recognition).
 import React, { useState } from 'react';
-import { SaveBar } from './EspDraft';
+import { SaveBar } from './McuDraft';
 import type { Errors } from './llmForm';
 import { tr } from '../../i18n';
 

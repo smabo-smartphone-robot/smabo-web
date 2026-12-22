@@ -3,7 +3,7 @@
  *
  * The stick follows the keys held down. When the last key is released the
  * robot must be told to stop: the stick going back to the centre sends
- * nothing by itself, and the robot kept the last command until the ESP32's
+ * nothing by itself, and the robot kept the last command until smabo-mcu's
  * cmd_timeout ran out, so a short tap moved it a long way.
  */
 export interface DriveKeys { w: boolean; a: boolean; s: boolean; d: boolean }

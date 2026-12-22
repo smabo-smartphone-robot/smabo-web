@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
 import { selectViaServer, useServer } from '../store/useServer';
 import { useDragOrder } from '../hooks/useDragOrder';
-import { Esp32CommCheck } from './config/Esp32CommCheck';
+import { McuCommCheck } from './config/McuCommCheck';
 import { ImprovWifiSetup } from './config/ImprovWifiSetup';
 import { PhoneSettings } from './config/PhoneSettings';
 import { LlmSettings } from './config/LlmSettings';
 import { ToolPermissions } from './config/ToolPermissions';
 import { arr, b, n, rec, s, SectionHeader } from './config/fields';
-import { DraftNum, DraftStr, EspSaveBar, UnsavedMark, useEspDraft } from './config/EspDraft';
-import { driveErrors, lidarErrors, servoErrors, type Obj } from './config/espForm';
+import { DraftNum, DraftStr, McuSaveBar, UnsavedMark, useMcuDraft } from './config/McuDraft';
+import { driveErrors, lidarErrors, servoErrors, type Obj } from './config/mcuForm';
 import { RandomGroupSettings } from './config/RandomGroupSettings';
 import { ServoTable } from './config/ServoTable';
 import { driveModes, driveView } from './config/driveModes';
@@ -22,7 +22,7 @@ const NO_CONFIG: Obj = {};
 // ── main ─────────────────────────────────────────────────────
 
 export function Config() {
-  const esp32Config = useServer(st => st.esp32Config);
+  const mcuConfig = useServer(st => st.mcuConfig);
   const viaServer = useServer(selectViaServer);
   const patchConfig = useServer(st => st.patchConfig);
   const removeConfig = useServer(st => st.removeConfig);
@@ -37,14 +37,14 @@ export function Config() {
   const [staged, setStaged] = useState<Record<string, unknown>>({});
   const stagedCount = Object.keys(staged).length;
 
-  // before the ESP32's settings arrive its section stays (folded content:
+  // before smabo-mcu's settings arrive its section stays (folded content:
   // why nothing is shown, and Wi-Fi setup over Bluetooth), like the phone's
-  const cfg = esp32Config ?? NO_CONFIG;
+  const cfg = mcuConfig ?? NO_CONFIG;
 
   // the servo, drive and LiDAR values take effect with their Save button
-  const servoD = useEspDraft(cfg, servoErrors);
-  const driveD = useEspDraft(cfg, driveErrors);
-  const lidarD = useEspDraft(cfg, lidarErrors);
+  const servoD = useMcuDraft(cfg, servoErrors);
+  const driveD = useMcuDraft(cfg, driveErrors);
+  const lidarD = useMcuDraft(cfg, lidarErrors);
 
   // Parsed config sections
   const modes      = rec(cfg['modes']);
@@ -98,14 +98,14 @@ export function Config() {
   return (
     <div className="config-layout">
 
-      {/* ── ESP32 (smabo-esp32): its REST API ───────── */}
-      <Details id="esp32" defaultOpen>
-        <summary>{tr('ESP32 (smabo-esp32)')}</summary>
+      {/* ── Microcontroller (smabo-mcu): its REST API ───────── */}
+      <Details id="mcu" defaultOpen>
+        <summary>{tr('Microcontroller (smabo-mcu)')}</summary>
         <div className="config-section">
-      <Esp32CommCheck />
-      {!esp32Config ? <>
+      <McuCommCheck />
+      {!mcuConfig ? <>
         <div className="expr-hint" style={{ marginBottom: 12 }}>
-          {viaServer ? tr('Config not received (is the ESP32 connected to smabo-app?)') : tr('Config not received (set the ESP32 host in the header)')}
+          {viaServer ? tr('Config not received (is smabo-mcu connected to smabo-app?)') : tr('Config not received (set smabo-mcu host in the header)')}
         </div>
         <ImprovWifiSetup />
       </> : <>
@@ -157,11 +157,11 @@ export function Config() {
                 patch({ servos: { joints: { [name]: { channel: 0, min_angle: -90, max_angle: 90, init_angle: 0, max_speed: 90, min_us: 500, max_us: 2500, enabled: false } } } });
               }}>{tr('+ Add servo')}</button>
               <RandomGroupSettings rgroups={rgroups} patch={servoD.edit} errorAt={servoD.errorAt} />
-              <EspSaveBar d={servoD} />
+              <McuSaveBar d={servoD} />
             </div>
           </Details>
 
-          {/* dc_drive, with the encoders as an option (= encoder_drive on the ESP32):
+          {/* dc_drive, with the encoders as an option (= encoder_drive on smabo-mcu):
               the dc settings apply with or without them */}
           <Details id="config.dc_drive">
             <summary>
@@ -233,7 +233,7 @@ export function Config() {
                 <span style={zero}>0</span>
                 <DraftNum value={encCov['twist_ww']} def={0.001} w={64} label="twist_ww" err={driveD.errorAt('encoder.covariance.twist_ww')} onChange={v => driveD.edit({ encoder: { covariance: { twist_ww: v } } })} />
               </div>
-              <EspSaveBar d={driveD} />
+              <McuSaveBar d={driveD} />
             </div>
           </Details>
 
@@ -273,7 +273,7 @@ export function Config() {
                 <input type="checkbox" checked={b(lidar['clockwise'], true)}
                   onChange={e => lidarD.edit({ lidar: { clockwise: e.target.checked } })} />
               </div>
-              <EspSaveBar d={lidarD} />
+              <McuSaveBar d={lidarD} />
             </div>
           </Details>
 
@@ -285,7 +285,7 @@ export function Config() {
         <summary>{tr('Advanced – pins / bus / WiFi ⚠️ reboot')}</summary>
         <div className="config-section">
           <div style={{ color: 'var(--orange)', fontSize: '.72rem', marginBottom: 6 }}>
-            {tr('Changes are batched via Stage → Apply (ESP32 reboots). WiFi changes may drop the connection.')}
+            {tr('Changes are batched via Stage → Apply (smabo-mcu reboots). WiFi changes may drop the connection.')}
           </div>
           {stagedCount > 0 && <div className="staged-notice" style={{ marginBottom: 6 }}>{stagedCount} {tr('field(s) staged')}</div>}
 
@@ -365,9 +365,9 @@ export function Config() {
 
       {/* ── Full config JSON ─────────────────────────── */}
       <Details id="config.json">
-        <summary>{tr('Full ESP32 config (JSON)')}</summary>
+        <summary>{tr('Full smabo-mcu config (JSON)')}</summary>
         <div className="config-section">
-          <pre className="config-full-json">{JSON.stringify(esp32Config, null, 2)}</pre>
+          <pre className="config-full-json">{JSON.stringify(mcuConfig, null, 2)}</pre>
         </div>
       </Details>
       </>}
@@ -380,7 +380,7 @@ export function Config() {
       {/* ── What the LLM and the MCP server's apps may do ── */}
       <ToolPermissions />
 
-      {/* ── LLM: the hub's conversation host and MCP server ── */}
+      {/* ── LLM: the server's conversation host and MCP server ── */}
       <LlmSettings />
     </div>
   );

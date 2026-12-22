@@ -1,8 +1,8 @@
-// Wi-Fi setup for the ESP32 over Bluetooth LE (the Improv Wi-Fi protocol).
+// Wi-Fi setup for smabo-mcu over Bluetooth LE (the Improv Wi-Fi protocol).
 //
-// smabo-esp32 advertises the Improv service while it cannot join Wi-Fi
+// smabo-mcu advertises the Improv service while it cannot join Wi-Fi
 // (improv.py). Here the browser connects with Web Bluetooth, sends the SSID and
-// password, and gets the ESP32's config URL back once it has joined.
+// password, and gets smabo-mcu's config URL back once it has joined.
 //
 // Web Bluetooth needs Chrome or Edge and a secure page: https:// or
 // http://localhost. On http://<LAN address> navigator.bluetooth is missing.
@@ -60,10 +60,10 @@ export function parseRpcResult(bytes: Uint8Array): { command: number; strings: s
 
 export function errorText(code: number): string {
   switch (code) {
-    case ImprovErrorCode.InvalidRpc: return 'The ESP32 could not read the request';
-    case ImprovErrorCode.UnknownRpc: return 'The ESP32 does not know this request';
-    case ImprovErrorCode.UnableToConnect: return 'The ESP32 could not join that network. Check the name and password';
-    case ImprovErrorCode.NotAuthorized: return 'Press the button on the ESP32 first';
+    case ImprovErrorCode.InvalidRpc: return 'smabo-mcu could not read the request';
+    case ImprovErrorCode.UnknownRpc: return 'smabo-mcu does not know this request';
+    case ImprovErrorCode.UnableToConnect: return 'smabo-mcu could not join that network. Check the name and password';
+    case ImprovErrorCode.NotAuthorized: return 'Press the button on smabo-mcu first';
     default: return `Improv error ${code}`;
   }
 }
@@ -79,7 +79,7 @@ export class ImprovDevice {
     private chars: Record<'state' | 'error' | 'rpc' | 'result', BluetoothRemoteGATTCharacteristic>,
   ) {}
 
-  get name(): string { return this.device.name ?? 'ESP32'; }
+  get name(): string { return this.device.name ?? 'smabo-mcu'; }
 
   /** Show the browser's device picker (must run from a click) and connect. */
   static async request(): Promise<ImprovDevice> {
@@ -98,7 +98,7 @@ export class ImprovDevice {
     return (await this.chars.state.readValue()).getUint8(0);
   }
 
-  /** Send the Wi-Fi settings; resolves with the ESP32's config URL once it has joined. */
+  /** Send the Wi-Fi settings; resolves with smabo-mcu's config URL once it has joined. */
   async provision(ssid: string, password: string, onState?: (s: number) => void): Promise<string | null> {
     const { state, error, result, rpc } = this.chars;
     const packet = wifiSettingsPacket(ssid, password);
@@ -130,7 +130,7 @@ export class ImprovDevice {
         const parsed = parseRpcResult(new Uint8Array(v.buffer, v.byteOffset, v.byteLength));
         if (parsed?.command === CMD_WIFI_SETTINGS) done(parsed.strings[0] ?? null);
       };
-      const timer = setTimeout(() => fail(new Error('The ESP32 did not answer in time')), PROVISION_TIMEOUT_MS);
+      const timer = setTimeout(() => fail(new Error('smabo-mcu did not answer in time')), PROVISION_TIMEOUT_MS);
 
       state.addEventListener('characteristicvaluechanged', onStateChange);
       error.addEventListener('characteristicvaluechanged', onError);

@@ -3,7 +3,7 @@
 import type { StoreApi } from 'zustand';
 import { parseResult } from '../ws/commands';
 import { server } from '../ws/server';
-import { esp32, phone } from '../ws/esp32';
+import { mcu, phone } from '../ws/mcu';
 import * as webrtc from '../rtc/webrtc';
 import type {
   ConnStatus, Detection2DArrayMsg, GpsMsg, ImuMsg, OdomMsg, RosbridgeMsg, StringMsg, VisionConfigMsg,
@@ -12,7 +12,7 @@ import type {
 import { addRange, addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, parseWheelRadius, scanFromMsg } from './convert';
 import { parseJoints } from './joints';
 import type { ServerStore } from './useServer';
-import { APP, ESP32, hasRest, names, parseClients, WEB, type Client } from './clients';
+import { APP, MCU, hasRest, names, parseClients, WEB, type Client } from './clients';
 import { parseLlmReply } from '../ws/llm';
 import { PROTOCOL_VERSION, WEB_VERSION } from '../version';
 import { tr } from '../i18n';
@@ -35,7 +35,7 @@ const GONE_DEBOUNCE_MS = 6000;
 /** Key of the robot among the names being waited for (whatever its devices are called). */
 const ROBOT = '\0robot';
 
-/** The pending WS ping (/ping → ESP32 → /pong), shared with the pingEsp32Ws action. */
+/** The pending WS ping (/ping → smabo-mcu → /pong), shared with the pingMcuWs action. */
 export const pendingPing: {
   current: { token: string; sentAt: number; timer: ReturnType<typeof setTimeout> } | null;
 } = { current: null };
@@ -82,7 +82,7 @@ export function registerServerHandlers(set: SetState, get: Get): void {
         break;
       }
       case '/scan': {
-        // the lidar (ESP32 → server → web), drawn in the Sensors tab
+        // the lidar (smabo-mcu → server → web), drawn in the Sensors tab
         set(s => ({ scan: scanFromMsg(raw as LaserScanMsg, (s.scan?.count ?? 0) + 1) }));
         break;
       }
@@ -90,12 +90,12 @@ export function registerServerHandlers(set: SetState, get: Get): void {
         set(s => ({ ranges: addRange(s.ranges, raw as RangeMsg) }));
         break;
       case '/pong': {
-        // ESP32 の ping エコー。token が一致したら往復時間(RTT)を確定する。
+        // マイコンの ping エコー。token が一致したら往復時間(RTT)を確定する。
         const p = pendingPing.current;
         if (p && (raw as StringMsg)?.data === p.token) {
           clearTimeout(p.timer);
           pendingPing.current = null;
-          set({ esp32WsPing: { ok: true, latencyMs: Math.round(performance.now() - p.sentAt), at: Date.now() } });
+          set({ mcuWsPing: { ok: true, latencyMs: Math.round(performance.now() - p.sentAt), at: Date.now() } });
         }
         break;
       }
@@ -148,7 +148,7 @@ export function registerServerHandlers(set: SetState, get: Get): void {
         break;
       }
       case '/config':
-        // ESP32 の設定が変わった（別の画面・smabo-sim のモデル切替など）→ REST で読み直す
+        // マイコンの設定が変わった（別の画面・smabo-sim のモデル切替など）→ REST で読み直す
         get().refreshConfigQuietly();
         break;
       case '/mobile_robot_info':
@@ -178,12 +178,12 @@ export function registerServerHandlers(set: SetState, get: Get): void {
           server: String(info['server'] || 'server'),
           version: String(info['version'] || '?'),
           protocol: info['protocol'],
-          inApp: info['in_app'] === true, // the hub runs inside smabo-app
+          inApp: info['in_app'] === true, // the server runs inside smabo-app
         };
         set({ serverInfo });
         // the server relays the devices' settings (/devices/<name>/...)
         const base = `http://${server.host}/devices`;
-        esp32.setGateway({ base: `${base}/${ESP32}` });
+        mcu.setGateway({ base: `${base}/${MCU}` });
         phone.setGateway({ base: `${base}/${APP}` });
         setProtocolWarning('server', serverInfo.protocol === PROTOCOL_VERSION ? null
           : `${serverInfo.server} ${serverInfo.version} speaks protocol ${serverInfo.protocol}; `
@@ -205,9 +205,11 @@ export function registerServerHandlers(set: SetState, get: Get): void {
   // ── who is connected (/server/clients) ───────────────────────
   function onClients(clients: Client[]): void {
     const hadPhone = hasRest(get().clients, APP);
+    const hadMcu = hasRest(get().clients, MCU);
     set({ clients });
-    // /phone/config only tells of changes: read what they are now
+    // /phone/config and /config only tell of changes: read what they are now
     if (!hadPhone && hasRest(clients, APP)) get().refreshPhoneConfig();
+    if (!hadMcu && hasRest(clients, MCU)) get().refreshConfigQuietly();
 
     // who came and who went (this page's own kind left out)
     const now = names(clients);
