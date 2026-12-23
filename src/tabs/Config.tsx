@@ -8,7 +8,7 @@ import { LlmSettings } from './config/LlmSettings';
 import { ToolPermissions } from './config/ToolPermissions';
 import { arr, b, n, rec, s, SectionHeader } from './config/fields';
 import { DraftNum, DraftStr, McuSaveBar, UnsavedMark, useMcuDraft } from './config/McuDraft';
-import { driveErrors, lidarErrors, servoErrors, type Obj } from './config/mcuForm';
+import { driveErrors, lidarErrors, sensorMountErrors, servoErrors, type Obj } from './config/mcuForm';
 import { RandomGroupSettings } from './config/RandomGroupSettings';
 import { ServoTable } from './config/ServoTable';
 import { DriverSettings, useDriverSchema } from './config/DriverSettings';
@@ -194,6 +194,8 @@ export function Config() {
                 <DraftNum value={dc['max_angular']} def={1.5} w={60} label="max_angular" err={driveD.errorAt('dc.max_angular')} onChange={v => driveD.edit({ dc: { max_angular: v } })} />
                 <span style={lbl} title={tr('Only for a drive that moves sideways (LATERAL in drive_<name>.py); 0: it does not.')}>{tr('max_lateral (m/s)')}</span>
                 <DraftNum value={dc['max_lateral']} def={0} w={60} label="max_lateral" err={driveD.errorAt('dc.max_lateral')} onChange={v => driveD.edit({ dc: { max_lateral: v } })} />
+                <span style={lbl} title={tr('For a base that cannot turn on the spot (like a car): the smallest circle it turns on. 0: it turns on the spot.')}>{tr('min_turning_radius (m)')}</span>
+                <DraftNum value={dc['min_turning_radius']} def={0} w={60} label="min_turning_radius" err={driveD.errorAt('dc.min_turning_radius')} onChange={v => driveD.edit({ dc: { min_turning_radius: v } })} />
                 <span style={lbl}>{tr('wheel_radius (m)')}</span>
                 <DraftNum value={dc['wheel_radius']} def={0.03} w={60} label="wheel_radius" err={driveD.errorAt('dc.wheel_radius')} onChange={v => driveD.edit({ dc: { wheel_radius: v } })} />
                 <span style={lbl}>{tr('wheel_separation (m)')}</span>
@@ -296,6 +298,8 @@ export function Config() {
                 <DraftNum value={lidar['range_max']} def={12.0} w={60} label="range_max" err={lidarD.errorAt('lidar.range_max')} onChange={v => lidarD.edit({ lidar: { range_max: v } })} />
                 <span style={lbl}>{tr('angle_offset (deg)')}</span>
                 <DraftNum value={lidar['angle_offset']} def={0} w={60} label="angle_offset" err={lidarD.errorAt('lidar.angle_offset')} onChange={v => lidarD.edit({ lidar: { angle_offset: v } })} />
+                <span style={lbl} title={tr('How high it is above the floor')}>{tr('z (m)')}</span>
+                <DraftNum value={lidar['z']} def={0} w={60} label="lidar z" err={lidarD.errorAt('lidar.z')} onChange={v => lidarD.edit({ lidar: { z: v } })} />
                 <span style={lbl}>{tr('clockwise')}</span>
                 <input type="checkbox" checked={b(lidar['clockwise'], true)}
                   onChange={e => lidarD.edit({ lidar: { clockwise: e.target.checked } })} />
@@ -316,6 +320,22 @@ export function Config() {
                 {driverParts('sensors').map(p => (
                   <React.Fragment key={p.part}>
                     <SectionHeader>{p.part.slice(8)}</SectionHeader>
+                    <SensorMount name={p.part.slice(8)} cfg={cfg} />
+                    <DriverSettings part={p} cfg={cfg} />
+                  </React.Fragment>
+                ))}
+              </div>
+            </Details>
+          )}
+
+          {/* batteries read by smabo-mcu (battery_<name>.py): only when smabo-mcu tells their drivers */}
+          {driverParts('batteries').length > 0 && (
+            <Details id="config.batteries">
+              <summary>{tr('Batteries')}</summary>
+              <div className="config-section">
+                {driverParts('batteries').map(p => (
+                  <React.Fragment key={p.part}>
+                    <SectionHeader>{p.part.slice(10)}</SectionHeader>
                     <DriverSettings part={p} cfg={cfg} />
                   </React.Fragment>
                 ))}
@@ -432,6 +452,31 @@ export function Config() {
 
       {/* ── LLM: the server's conversation host and MCP server ── */}
       <LlmSettings />
+    </div>
+  );
+}
+
+/** Where a sensor of the user's own is on the robot: its own Save button. */
+function SensorMount({ name, cfg }: { name: string; cfg: Obj }) {
+  const d = useMcuDraft(cfg, sensorMountErrors(name));
+  const at = rec(rec(d.cfg['sensors'])[name]);
+  const field = (key: string, label: string, help: string) => (
+    <React.Fragment key={key}>
+      <span style={{ fontSize: '.75rem', color: 'var(--dim)', whiteSpace: 'nowrap' }} title={help}>{label}</span>
+      <DraftNum value={at[key]} def={0} w={60} label={`${name} ${key}`} err={d.errorAt(`sensors.${name}.${key}`)}
+        onChange={v => d.edit({ sensors: { [name]: { [key]: v } } })} />
+    </React.Fragment>
+  );
+  return (
+    <div style={{ margin: '4px 0 6px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'max-content auto', columnGap: 16, rowGap: 8, alignItems: 'center' }}>
+        {field('x', tr('x (m)'), tr('Forward from the middle of the robot'))}
+        {field('y', tr('y (m)'), tr('To the left from the middle of the robot'))}
+        {field('z', tr('z (m)'), tr('How high it is above the floor'))}
+        {field('yaw_deg', tr('yaw (deg)'), tr('Where it looks: left is plus'))}
+        {field('pitch_deg', tr('pitch (deg)'), tr('How far it looks down: down is plus. A reading of the floor is not taken as in the way.'))}
+      </div>
+      <McuSaveBar d={d} />
     </div>
   );
 }

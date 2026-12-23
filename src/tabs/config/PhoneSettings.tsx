@@ -100,15 +100,11 @@ export function PhoneSettings() {
             <SectionHeader>{tr('GPS')}</SectionHeader>
             {sw(tr('Use GPS'), gps['enabled'], v => ({ sensors: { gps: { enabled: v } } }))}
 
-            {typeof odometry['enabled'] === 'boolean' && <>
+            {typeof odometry['send_odom'] === 'boolean' && <>
               <SectionHeader>{tr('Odometry')}</SectionHeader>
-              {sw(tr('Compute odometry from the wheel speeds received on /wheel_vels.'), odometry['enabled'],
-                v => ({ odometry: { enabled: v } }))}
-              {/* no odometry is computed while it is off, so there is no /odom to send */}
+              {/* the base integrates its own /odom (smabo-mcu does); the phone only passes it on */}
               {outside([
-                [tr('Odometry (/odom)'), odometry['send_odom'], v => ({ odometry: { send_odom: v } }),
-                  odometry['enabled'] === false ? tr('Turn on odometry to send /odom.') : undefined],
-                [tr('Wheel speeds (/wheel_vels)'), odometry['send_wheel_vel'], v => ({ odometry: { send_wheel_vel: v } })],
+                [tr('Odometry (/odom)'), odometry['send_odom'], v => ({ odometry: { send_odom: v } })],
               ])}
             </>}
 

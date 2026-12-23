@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { selectViaServer, useServer } from '../store/useServer';
 import { fromShown, toShown, unit, type Joint } from '../store/joints';
 import { server } from '../ws/server';
@@ -104,8 +104,22 @@ export function Arm() {
     refs[name] = setTimeout(() => sendCmd([joint], [val], 0), 30);
   };
 
+  // a joint moved by its speed turns while its button is held (/joint_command,
+  // sent again within the joint's 0.5 s timeout), and stops when it is let go
+  const [spin, setSpin] = useState<{ joint: Joint; dir: number } | null>(null);
+  const spinLocked = !canMove;
+  useEffect(() => {
+    if (!spin || spinLocked) return;
+    const { joint, dir } = spin;
+    const speed = dir * (joint.maxSpeed ?? 2 * Math.PI) * 0.5;
+    const send = (v: number) => server.publish('/joint_command', { name: [joint.name], velocity: [v] });
+    send(speed);
+    const id = setInterval(() => send(speed), 200);
+    return () => { clearInterval(id); send(0); };
+  }, [spin, spinLocked]);
+
   const handleHome = () => {
-    const manual = allServos.filter(s => s.joint.enabled && s.inGroup === null).map(s => s.joint);
+    const manual = allServos.filter(s => s.joint.enabled && !s.joint.velocity && s.inGroup === null).map(s => s.joint);
     const homes = manual.map(homeOf);
     const next  = Object.fromEntries(manual.map((j, i) => [j.name, homes[i]]));
     setAngles(next);
@@ -125,7 +139,7 @@ export function Arm() {
   const names = allServos.map(s => s.name);
   const sorted = sort(names).map(n => allServos.find(s => s.name === n)!);
 
-  const hasManual = allServos.some(s => s.joint.enabled && s.inGroup === null);
+  const hasManual = allServos.some(s => s.joint.enabled && !s.joint.velocity && s.inGroup === null);
 
   return (
     <div className="arm-layout">
@@ -187,7 +201,28 @@ export function Arm() {
                   </button>}
                 </div>
 
-                {enabled ? (
+                {enabled && joint.velocity ? (
+                  <>
+                    <div className="servo-row">
+                      {([[1, tr('↺ Turn')], [-1, tr('Turn ↻')]] as const).map(([dir, label]) => (
+                        <button
+                          key={dir}
+                          disabled={spinLocked}
+                          style={{ flex: 1, touchAction: 'none' }}
+                          onPointerDown={e => {
+                            try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not a live pointer: still turn */ }
+                            setSpin({ joint, dir });
+                          }}
+                          onPointerUp={() => setSpin(null)}
+                          onPointerCancel={() => setSpin(null)}
+                        >{label}</button>
+                      ))}
+                    </div>
+                    <div style={{ fontSize: '.72rem', color: 'var(--dim)', marginTop: 6 }}>
+                      {tr('Turns while held, at half its speed (/joint_command)')}
+                    </div>
+                  </>
+                ) : enabled ? (
                   inGroup !== null ? (
                     <div style={{ fontSize: '.72rem', color: 'var(--orange)', marginTop: 4 }}>
                       {tr('random motion (group:')} {inGroup})

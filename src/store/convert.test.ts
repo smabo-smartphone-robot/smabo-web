@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addRange, addWheelVel, deepMerge, gpsFromMsg, imuFromMsg, odomFromMsg, toEuler, scanFromMsg } from './convert';
+import { addRange, addSensorValues, addWheelJoints, byDevice, deepMerge, gpsFromMsg, imuFromMsg, odomFromMsg, toEuler, scanFromMsg } from './convert';
 
 const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);
 
@@ -72,19 +72,23 @@ describe('message converters', () => {
   });
 });
 
-describe('addWheelVel', () => {
-  const r = 0.03, turn = 2 * Math.PI * r;
+describe('addWheelJoints', () => {
+  const r = 0.03, joints: [string, string] = ['left_wheel_joint', 'right_wheel_joint'];
+  const js = (l: number, rr: number, vl = 0, vr = 0) =>
+    ({ name: ['neck', ...joints], position: [0.3, l, rr], velocity: [0, vl, vr] });
 
-  it('keeps the speeds and counts revolutions from speed × dt', () => {
-    let w = addWheelVel(null, { left: turn, right: -turn / 2, dt: 0.5 }, r);
-    w = addWheelVel(w, { left: turn, right: -turn / 2, dt: 0.5 }, r);
-    close(w.left, turn); close(w.right, -turn / 2);
+  it('gives the speeds in m/s and counts revolutions from the angles since the first', () => {
+    let w = addWheelJoints(null, js(10, 10, 2, -1), joints, r)!;
+    expect([w.revLeft, w.revRight]).toEqual([0, 0]);
+    w = addWheelJoints(w, js(10 + 2 * Math.PI, 10 - Math.PI, 2, -1), joints, r)!;
+    close(w.left, 2 * r); close(w.right, -r);
     close(w.revLeft, 1); close(w.revRight, -0.5);
   });
 
-  it('counts nothing without a wheel radius', () => {
-    const w = addWheelVel(null, { left: 1, right: 1, dt: 1 }, 0);
-    expect([w.revLeft, w.revRight]).toEqual([0, 0]);
+  it("changes nothing for a /joint_states without the wheels (the servos')", () => {
+    const w = addWheelJoints(null, js(1, 1), joints, r);
+    expect(addWheelJoints(w, { name: ['neck'], position: [0.1] }, joints, r)).toBe(w);
+    expect(addWheelJoints(null, { name: ['neck'], position: [0.1] }, joints, r)).toBeNull();
   });
 });
 
@@ -121,5 +125,18 @@ describe('addRange', () => {
     expect(r).toEqual({ front: 0.4, rear: null });
     expect(addRange(r, { header: { frame_id: 'front' }, range: null })).toEqual({ front: null, rear: null });
     expect(addRange(r, { range: 1 })).toBe(r);
+  });
+});
+
+describe('addSensorValues', () => {
+  it('keeps each value by sender and name, and leaves out what is not a number', () => {
+    let v = addSensorValues({}, { device: 'b', values: [{ name: 'z', value: 1, unit: '' }, { name: 'bad', value: 'x' }] }, 1);
+    v = addSensorValues(v, { device: 'a', values: [{ name: 'y', value: 2 }] }, 2);
+    v = addSensorValues(v, { device: 'b', values: [{ name: 'a', value: 3, unit: 'C' }] }, 3);
+    expect(byDevice(v).map(([d, vs]) => [d, vs.map(x => [x.name, x.value, x.t])])).toEqual([
+      ['a', [['y', 2, 2]]],
+      ['b', [['a', 3, 3], ['z', 1, 1]]],
+    ]);
+    expect(addSensorValues(v, { device: 'a' }, 4)).toBe(v);
   });
 });

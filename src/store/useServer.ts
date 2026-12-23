@@ -4,7 +4,10 @@ import type { CommandResult } from '../ws/commands';
 import { mcu, phone } from '../ws/mcu';
 import * as webrtc from '../rtc/webrtc';
 import type { ConnStatus, VisionConfigMsg, Detection2DArrayMsg } from '../ws/types';
-import { deepMerge, type GpsState, type ImuState, type OdomState, type Ranges, ScanState, type WheelState } from './convert';
+import {
+  deepMerge, type Batteries, type GpsState, type ImuState, type OdomState, type Problems, type Ranges, ScanState,
+  type SensorValues, type WheelState,
+} from './convert';
 import { pendingPing, registerServerHandlers } from './serverHandlers';
 import { defaultServerHost } from './serverHost';
 import { APP, hasRest, type Client } from './clients';
@@ -71,8 +74,20 @@ export interface ServerStore {
   joints: Joint[] | null;
   /** The wheels' radius (m) from what the server tells of the base (/mobile_robot_info). */
   wheelRadius: number | null;
+  /** The left and the right wheel's joints in /joint_states (/mobile_robot_info); null: it sends none. */
+  wheelJoints: [string, string] | null;
   /** How fast the base moves sideways (m/s, /mobile_robot_info max_lateral); null: it does not. */
   maxLateral: number | null;
+  /** The smallest circle the base turns on (m); null: it turns on the spot. */
+  minTurningRadius: number | null;
+  /** Values of any sensor (/sensor_values), by who measured them and their name. */
+  sensorValues: SensorValues;
+  /** Batteries (/battery_state), by location. */
+  batteries: Batteries;
+  /** Parts that do not work (/diagnostics), by name. */
+  problems: Problems;
+  /** The emergency stop (/emergency_stop), as the server tells it; null: not known. */
+  emergencyStop: boolean | null;
   /** smabo-app's (or smabo-sim's phone) settings, from its REST /config or /phone/config. */
   phoneConfig: Record<string, unknown> | null;
 
@@ -127,6 +142,8 @@ export interface ServerStore {
   removeConfig(patch: Record<string, unknown>): void;
   setServoEnabled(name: string, enabled: boolean): void;
   setMode(modes: Record<string, unknown>): void;
+  /** Turn the emergency stop on (nothing moves) or release it. */
+  setEmergencyStop(on: boolean): void;
 }
 
 export const useServer = create<ServerStore>((set, get) => {
@@ -172,7 +189,13 @@ export const useServer = create<ServerStore>((set, get) => {
     mcuConfig: null,
     joints: null,
     wheelRadius: null,
+    wheelJoints: null,
     maxLateral: null,
+    minTurningRadius: null,
+    sensorValues: {},
+    batteries: {},
+    problems: {},
+    emergencyStop: null,
     phoneConfig: null,
     clients: null,
     robotConnected: null,
@@ -285,6 +308,11 @@ export const useServer = create<ServerStore>((set, get) => {
     clearLlmReplies: () => set({ llmReplies: [] }),
 
     clearTrail: () => set({ trail: [] }),
+
+    setEmergencyStop: (on) => {
+      server.publish('/emergency_stop', { data: on });
+      get().addSentLog('/emergency_stop');
+    },
     resetWheel: () => set({ wheel: null }),
 
     setVisionConfig: (patch) => {

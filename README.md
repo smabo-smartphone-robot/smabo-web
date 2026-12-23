@@ -91,17 +91,18 @@ smabo-app に何（マイコン、PC の smabo-ros など）がつながって�
 - 開いているパネル・タブ・大きさは localStorage に保存され、次に開いたときも同じ配置になります
 - 画面の幅が 768 px 未満（スマホ）では、パネルは縦 1 列に並びます
 - 接続の確認と「Devices」は、ヘッダーの「Connection」から開きます
+- ヘッダーには、停止のボタン（`/emergency_stop`。止めている間は「停止中」と解除のボタン）と、電池（`/battery_state` の場所ごと）が出ます
 
 | タブ | 役割 |
 |------|------|
 | Face | 表情の名前（`/robot_face/expression`）・視線（`/robot_face/look_at`）・発話（`/speech/say`）を送信。音声認識結果（`/speech_to_text`）を表示 |
-| Sensors | IMU・GPS の表示、カメラ映像のプレビュー（WebRTC） |
-| Drive | バーチャルジョイスティックで `/cmd_vel` を送信。速度上限スライダー・オドメトリ表示・Trail Map 付き |
-| Servo | マイコン config の `joints` から生成したサーボスライダーで `/joint_trajectory` 送信。Home ボタンで init_angle へ一括復帰 |
+| Sensors | IMU・GPS・LiDAR・距離センサーの表示、任意のセンサーの値（`/sensor_values`。送り元と値の名前ごとに最新。10 秒来ない値は薄く出る）、カメラ映像のプレビュー（WebRTC） |
+| Drive | バーチャルジョイスティックで `/cmd_vel` を送信。速度上限スライダー・オドメトリ表示・Trail Map 付き。その場で回れない台車（`min_turning_radius`）では、止まったままの回転を送らない |
+| Servo | マイコン config の `joints` から生成したサーボスライダーで `/joint_trajectory` 送信。Home ボタンで init_angle へ一括復帰。速さで動かす関節（360° サーボ）は、押している間 `/joint_command` で回す |
 | Vision | 画像処理設定（`/vision/config`：検出方法・色・ArUco・発話・behaviors）、検出結果の表示、カメラ映像のプレビュー |
 | LLM | LLM のオン・オフ、文字での会話（`/llm/chat`）、会話の表示（`/llm/response`） |
 | Config | マイコン config の表示・編集。Modes・Servo・Drive(DC)・Encoder・Lidar・Advanced（ピン/WiFi）を GUI で操作。Advanced はステージ制で一括 POST。REST / WebSocket の接続確認 |
-| Log | サーバーから受信したメッセージの一覧・フィルタ・手動 JSON 送信 |
+| Log | サーバーから受信したメッセージの一覧・フィルタ・手動 JSON 送信。部品の問題（`/diagnostics`）も出す |
 
 Sensors / Drive / Servo / Config の各パネルはドラッグで並べ替えができます（順序は localStorage に保存）。
 

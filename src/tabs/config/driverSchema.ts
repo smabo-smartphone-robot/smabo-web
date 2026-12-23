@@ -131,9 +131,10 @@ export function itemErrors(cfg: Obj, items: SchemaItem[], name = (i: SchemaItem)
 }
 
 /** The parts shown in a section of the screen. */
-export function partsOf(parts: SchemaPart[], section: 'dc' | 'encoder' | 'lidar' | 'servos' | 'sensors'): SchemaPart[] {
+export function partsOf(parts: SchemaPart[], section: 'dc' | 'encoder' | 'lidar' | 'servos' | 'sensors' | 'batteries'): SchemaPart[] {
   if (section === 'servos') return parts.filter(p => p.part === 'servos' || p.part.startsWith('servos.joints.'));
   if (section === 'sensors') return parts.filter(p => p.part.startsWith('sensors.'));
+  if (section === 'batteries') return parts.filter(p => p.part.startsWith('batteries.'));
   return parts.filter(p => p.part === section);
 }
 

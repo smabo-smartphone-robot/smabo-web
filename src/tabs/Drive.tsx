@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useServer } from '../store/useServer';
 import { server } from '../ws/server';
 import { Joystick } from '../components/Joystick';
+import { limitTurn } from '../components/joystickCurve';
 import { ControlBar, useControlLocked } from '../components/ControlBar';
 import { TrailMap } from '../components/TrailMap';
 import { useDragOrder } from '../hooks/useDragOrder';
@@ -53,7 +54,10 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
     return () => clearInterval(id);
   }, [side, sideLocked]);
 
-  const handleCmd = (lin: number, ang: number) => {
+  // a car-like base (/mobile_robot_info min_turning_radius) does not turn on the spot
+  const minTurningRadius = useServer(s => s.minTurningRadius);
+  const handleCmd = (lin: number, wanted: number) => {
+    const ang = limitTurn(lin, wanted, minTurningRadius);
     setCmdLin(lin);
     setCmdAng(ang);
     server.publish('/cmd_vel', {
@@ -113,7 +117,7 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
 
           <div className="card">
             <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>{tr('Wheels /wheel_vels')}</span>
+              <span>{tr('Wheels /joint_states')}</span>
               <button onClick={resetWheel} style={{ fontSize: '.7rem', padding: '2px 8px' }}>{tr('Reset')}</button>
             </div>
             <div className="telem-row">
@@ -197,6 +201,11 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
           onStop={handleStop}
           disabled={visionDriveActive || controlLocked}
         />
+        {minTurningRadius !== null && (
+          <div className="expr-hint" style={{ marginTop: 4 }}>
+            {tr('It cannot turn on the spot: it turns while driving, on a circle of at least {r} m', { r: minTurningRadius.toFixed(2) })}
+          </div>
+        )}
         {maxLateral !== null && (
           <div className="card" style={{ marginTop: 8 }}>
             <div className="card-title">{tr('Sideways (hold)')}</div>

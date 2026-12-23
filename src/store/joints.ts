@@ -1,10 +1,16 @@
 // The robot's joints (/joint_info): what the Arm and Vision tabs move. Told by
 // the devices that drive the joints; the server puts them together.
-// Units as in /joint_trajectory: rad (a prismatic joint: m).
+// Units as in /joint_trajectory: rad (a prismatic joint: m). A joint moved by
+// its speed (command "velocity", e.g. a 360° servo) has no range: it is moved
+// with /joint_command (rad/s) instead.
 
 export interface Joint {
   name: string;
-  type: 'revolute' | 'prismatic';
+  type: 'revolute' | 'prismatic' | 'continuous';
+  /** Moved by its speed (/joint_command), not to an angle. */
+  velocity?: boolean;
+  /** Its fastest (rad/s), for a joint moved by its speed. */
+  maxSpeed?: number;
   min: number;
   max: number;
   home?: number;
@@ -21,8 +27,15 @@ export function parseJoints(msg: unknown): Joint[] | null {
   const list = rec(msg)['joints'];
   if (!Array.isArray(list)) return null;
   return list.map(rec).flatMap(j => {
+    if (typeof j['name'] !== 'string') return [];
+    if (j['command'] === 'velocity') {
+      return [{
+        name: j['name'], type: j['type'] === 'continuous' ? 'continuous' : 'revolute', velocity: true,
+        maxSpeed: num(j['max_speed']), min: num(j['min']) ?? 0, max: num(j['max']) ?? 0, enabled: j['enabled'] !== false,
+      } as Joint];
+    }
     const min = num(j['min']), max = num(j['max']);
-    if (typeof j['name'] !== 'string' || min === undefined || max === undefined) return [];
+    if (min === undefined || max === undefined) return [];
     return [{
       name: j['name'], type: j['type'] === 'prismatic' ? 'prismatic' : 'revolute', min, max,
       home: j['has_home'] === true ? num(j['home']) : undefined,

@@ -35,7 +35,7 @@ function driversIn(cfg: Obj): unknown[] {
     ? Object.entries(o as Obj).map(([n, v]) => [n, v && typeof v === 'object' ? (v as Obj)['driver'] : undefined])
     : []);
   return [at('dc.driver'), at('encoder.driver'), at('lidar.driver'), at('servos.driver'),
-          named(at('servos.joints')), named(at('sensors'))];
+          named(at('servos.joints')), named(at('sensors')), named(at('batteries'))];
 }
 
 const lbl: React.CSSProperties = { fontSize: '.75rem', color: 'var(--dim)', whiteSpace: 'nowrap' };
