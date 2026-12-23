@@ -7,10 +7,12 @@ describe('joints', () => {
       { name: 'j1', type: 'revolute', min: -1, max: 2, has_home: true, home: 0.5, has_last: false, last: 0, enabled: true, reads_position: true },
       { name: 'lift', type: 'prismatic', min: 0, max: 0.2, has_home: false, home: 0, enabled: false },
       { name: 'broken' },
+      { name: 'table', type: 'continuous', command: 'velocity', max_speed: 3, enabled: true },
     ] };
     expect(parseJoints(data)).toEqual([
       { name: 'j1', type: 'revolute', min: -1, max: 2, home: 0.5, last: undefined, enabled: true },
       { name: 'lift', type: 'prismatic', min: 0, max: 0.2, home: undefined, last: undefined, enabled: false },
+      { name: 'table', type: 'continuous', velocity: true, maxSpeed: 3, min: 0, max: 0, enabled: true },
     ]);
     expect(parseJoints(undefined)).toBeNull();
     expect(parseJoints({ a: 1 })).toBeNull();

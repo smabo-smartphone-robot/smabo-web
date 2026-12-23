@@ -46,7 +46,8 @@ export function Vision() {
   const previewOn    = useServer(s => s.previewOn);
   const setPreview   = useServer(s => s.setPreview);
 
-  const jointNames: string[] = (useServer(s => s.joints) ?? []).map(j => j.name);
+  // only joints moved to an angle can follow (one moved by its speed cannot)
+  const jointNames: string[] = (useServer(s => s.joints) ?? []).filter(j => !j.velocity).map(j => j.name);
 
   const videoRef = useRef<HTMLVideoElement>(null);
 

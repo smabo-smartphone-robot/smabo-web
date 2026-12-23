@@ -1,14 +1,25 @@
 import React from 'react';
 import { arr, b, rec, s } from './fields';
 import { DraftNum } from './McuDraft';
+import { ItemField } from './DriverSettings';
+import type { SchemaItem } from './driverSchema';
 import { tr } from '../../i18n';
 
 // ── ServoTable ────────────────────────────────────────────────
 // Inline-editable table: one row per servo, all fields always visible.
 // Edits go to the section's draft (its Save button sends them); only turning a
 // servo on or off, its order, and adding or deleting one take effect at once.
+// The columns of each servo's driver (channel and pulse widths for a PCA9685)
+// come from smabo-mcu's /config/schema when it tells them ([jointItems]).
 
-export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConfig, setServoEnabled, handleProps, dropProps }: {
+const FIXED: SchemaItem[] = [
+  { key: 'channel', type: 'int', min: 0, max: 15 },
+  { key: 'min_us', type: 'int', unit: 'µs' },
+  { key: 'max_us', type: 'int', unit: 'µs' },
+];
+const HEAD: Record<string, string> = { channel: 'ch', min_us: 'min µs', max_us: 'max µs' };
+
+export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConfig, setServoEnabled, handleProps, dropProps, jointItems }: {
   joints: Record<string, unknown>;
   rgroups: Record<string, unknown>[];
   sorted: string[];
@@ -18,8 +29,16 @@ export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConf
   setServoEnabled: (name: string, enabled: boolean) => void;
   handleProps: (name: string) => Record<string, unknown>;
   dropProps: (name: string, allNames: string[]) => Record<string, unknown>;
+  /** joint → the settings its driver keeps in its entry; undefined: not told (the PCA9685 columns are shown). */
+  jointItems?: Record<string, SchemaItem[]>;
 }) {
   const allNames = Object.keys(joints);
+  // the driver's columns: every key any servo's driver has, in order
+  const cols: SchemaItem[] = [];
+  for (const it of jointItems ? Object.values(jointItems).flat() : FIXED) {
+    if (!cols.some(c => c.key === it.key)) cols.push(it);
+  }
+  const has = (name: string, key: string) => !jointItems || (jointItems[name] ?? []).some(i => i.key === key);
 
   const behaviorFor = (groups: Record<string, unknown>[]) =>
     groups.some(g => arr<string>(g['joints']).length > 0) ? 'random' : 'manual';
@@ -66,13 +85,11 @@ export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConf
             <th style={{ ...th, padding: '2px 6px 6px 0', width: 20 }}></th>
             <th style={{ ...th, textAlign: 'center', width: 28 }}></th>
             <th style={{ ...th, textAlign: 'left', width: 100 }}>{tr('name')}</th>
-            <th style={numTh}>{tr('ch')}</th>
             <th style={numTh}>{tr('min°')}</th>
             <th style={numTh}>{tr('max°')}</th>
             <th style={numTh}>{tr('default°')}</th>
             <th style={numTh}>{tr('speed')}</th>
-            <th style={numTh}>{tr('min µs')}</th>
-            <th style={numTh}>{tr('max µs')}</th>
+            {cols.map(c => <th key={c.key} style={numTh} title={c.help}>{tr(HEAD[c.key] ?? c.key)}</th>)}
             <th style={{ ...th, textAlign: 'center', width: 44 }}>{tr('invert')}</th>
             <th style={{ ...th, whiteSpace: 'nowrap' }}>{tr('mode')}</th>
             <th style={th}>{tr('group')}</th>
@@ -102,13 +119,18 @@ export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConf
                              maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {name}
                 </td>
-                <td style={td}>{num('channel', 0, true)}</td>
                 <td style={td}>{num('min_angle', -90)}</td>
                 <td style={td}>{num('max_angle', 90)}</td>
                 <td style={td}>{num('init_angle', 0)}</td>
                 <td style={td}>{num('max_speed', 90)}</td>
-                <td style={td}>{num('min_us', 500, true)}</td>
-                <td style={td}>{num('max_us', 2500, true)}</td>
+                {cols.map(c => (
+                  <td key={c.key} style={td}>
+                    {has(name, c.key)
+                      ? <ItemField item={c} value={j[c.key]} label={`${name} ${c.key}`} w="100%"
+                          err={errorAt(`servos.joints.${name}.${c.key}`)} edit={v => jp(c.key, v)} />
+                      : <span style={{ color: 'var(--muted)', paddingLeft: 6 }}>—</span>}
+                  </td>
+                ))}
                 <td style={{ ...td, textAlign: 'center' }}>
                   <input type="checkbox" checked={b(j['invert'])}
                     onChange={e => jp('invert', e.target.checked)} />

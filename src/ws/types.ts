@@ -14,8 +14,8 @@ export interface OdomMsg {
   twist: { twist: { linear: Vec3; angular: Vec3 } };
 }
 
-/** smabo_interfaces/WheelVels: each wheel's speed (m/s) over the last `dt` seconds. */
-export interface WheelVelMsg { left: number; right: number; dt: number }
+/** sensor_msgs/JointState: the servos' angles, and the wheels' (rad) and speeds (rad/s). */
+export interface JointStateMsg { name?: string[]; position?: number[]; velocity?: number[] }
 
 /** sensor_msgs/LaserScan (smabo-mcu's LD06/LD19 driver; null = no return). */
 export interface LaserScanMsg {

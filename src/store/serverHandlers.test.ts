@@ -33,7 +33,7 @@ function makeStore() {
     refreshPhoneConfig: vi.fn(),
   };
   const state: Record<string, unknown> = {
-    trail: [], recognized: [], llmReplies: [], protocolWarnings: {}, robotConnected: null, appConnected: null,
+    trail: [], recognized: [], llmReplies: [], protocolWarnings: {}, sensorValues: {}, batteries: {}, problems: {}, emergencyStop: null, robotConnected: null, appConnected: null,
     mcuHost: '', ...actions,
   };
   const get = () => state as never;
@@ -209,19 +209,29 @@ describe('topics', () => {
     expect(store.state.trail).toEqual([{ x: 1, y: 2 }, { x: 1, y: 2 }]);
   });
 
-  it('/wheel_vels counts with the wheel radius of /mobile_robot_info', () => {
-    publish('/mobile_robot_info', { enabled: true, measured: true, wheel_radius: 0.5 / Math.PI });   // 1 m per revolution
-    publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });
-    expect(store.state.wheel).toEqual({ left: 1, right: -2, revLeft: 0.5, revRight: -1 });
+  it('the wheels of /joint_states count with the wheel joints and radius of /mobile_robot_info', () => {
+    const wheels = (l: number, r: number) =>
+      ({ name: ['left_wheel_joint', 'right_wheel_joint'], position: [l, r], velocity: [2 * Math.PI, -4 * Math.PI] });
+    publish('/joint_states', wheels(0, 0));
+    expect(store.state.wheel).toBeUndefined();                            // not told of its wheels yet
+    publish('/mobile_robot_info', {
+      enabled: true, measured: true, wheel_radius: 0.5 / Math.PI,         // 1 m per revolution
+      wheel_joints: ['left_wheel_joint', 'right_wheel_joint'],
+    });
+    publish('/joint_states', wheels(0, 0));
+    publish('/joint_states', wheels(Math.PI, -2 * Math.PI));
+    expect(store.state.wheel).toEqual({ left: 1, right: -2, revLeft: 0.5, revRight: -1, angles: [Math.PI, -2 * Math.PI] });
+    publish('/joint_states', { name: ['neck'], position: [0.2], velocity: [0] });   // a servo's: no change
+    expect((store.state.wheel as { revLeft: number }).revLeft).toBe(0.5);
     publish('/mobile_robot_info', {});
-    expect(store.state.wheelRadius).toBeNull();
+    expect([store.state.wheelRadius, store.state.wheelJoints]).toEqual([null, null]);
   });
 
-  it('/wheel_vels adds up the revolutions of each wheel', () => {
-    store.state.wheelRadius = 0.5 / Math.PI;   // 1 m per revolution
-    publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });
-    publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });
-    expect(store.state.wheel).toEqual({ left: 1, right: -2, revLeft: 1, revRight: -2 });
+  it('/mobile_robot_info tells whether the base moves sideways', () => {
+    publish('/mobile_robot_info', { enabled: true, measured: false, max_lateral: 0.2 });
+    expect(store.state.maxLateral).toBe(0.2);
+    publish('/mobile_robot_info', { enabled: true, measured: false });
+    expect(store.state.maxLateral).toBeNull();
   });
 
   it('/webrtc/preview/offer hands the SDP to WebRTC', () => {
@@ -250,5 +260,50 @@ describe('/llm/response', () => {
     publish('/llm/response', {});
     const replies = store.state.llmReplies as { prompt: string; text: string }[];
     expect(replies.map(r => [r.prompt, r.text])).toEqual([['b', 'B'], ['a', 'A']]);
+  });
+});
+
+describe('what extensions and other robots tell', () => {
+  type V = Record<string, { device: string; name: string; value: number; unit: string }>;
+  it('/sensor_values: one sender may send its values in several messages; each value is kept by sender and name', () => {
+    publish('/sensor_values', { device: 'garden', values: [{ name: 'soil/moisture', value: 31, unit: '%' }] });
+    publish('/sensor_values', { device: 'garden', values: [{ name: 'air/temperature', value: 21.5, unit: 'C' }] });
+    publish('/sensor_values', { device: 'smabo-mcu', values: [{ name: 'room/temperature', value: 24, unit: 'C' }] });
+    publish('/sensor_values', { device: 'garden', values: [{ name: 'soil/moisture', value: 29, unit: '%' }] });
+    const v = Object.values(store.state.sensorValues as V).map(x => [x.device, x.name, x.value]);
+    expect(v).toEqual([['garden', 'soil/moisture', 29], ['garden', 'air/temperature', 21.5], ['smabo-mcu', 'room/temperature', 24]]);
+  });
+
+  it('/battery_state: kept by location, so the phone\'s is told apart', () => {
+    publish('/battery_state', { location: 'phone', percentage: 0.81, power_supply_status: 1 });
+    publish('/battery_state', { location: 'base', voltage: 7.4, percentage: NaN });
+    expect(store.state.batteries).toMatchObject({
+      phone: { percent: 81, charging: true, voltage: null },
+      base: { percent: null, voltage: 7.4, charging: false },
+    });
+  });
+
+  it('/diagnostics: a part that does not work is listed and logged, and taken off when it is OK again', () => {
+    publish('/diagnostics', { status: [{ level: 2, name: 'smabo-mcu: lidar', message: 'no data' }] });
+    expect(Object.keys(store.state.problems as object)).toEqual(['smabo-mcu: lidar']);
+    expect(store.actions.addLog).toHaveBeenCalledWith({ type: 'info', text: '⚠️ smabo-mcu: lidar: no data' });
+    publish('/diagnostics', { status: [{ level: 0, name: 'smabo-mcu: lidar', message: '' }] });
+    expect(store.state.problems).toEqual({});
+  });
+
+  it('/emergency_stop: told on joining without a toast; a change is told', () => {
+    publish('/emergency_stop', { data: false });
+    expect(store.state.emergencyStop).toBe(false);
+    expect(store.actions.addToast).not.toHaveBeenCalled();
+    publish('/emergency_stop', { data: true });
+    expect(store.state.emergencyStop).toBe(true);
+    expect(store.actions.addToast).toHaveBeenCalledWith('Emergency stop: nothing moves', 'err');
+  });
+
+  it('/mobile_robot_info tells a car-like base', () => {
+    publish('/mobile_robot_info', { enabled: true, min_turning_radius: 0.4 });
+    expect(store.state.minTurningRadius).toBe(0.4);
+    publish('/mobile_robot_info', { enabled: true });
+    expect(store.state.minTurningRadius).toBeNull();
   });
 });

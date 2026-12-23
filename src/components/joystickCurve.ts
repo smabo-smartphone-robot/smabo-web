@@ -17,3 +17,13 @@ export function shapeAxis(s: number): number {
   const t = (a - DEAD_ZONE) / (1 - DEAD_ZONE);
   return Math.sign(s) * t * t;
 }
+
+/**
+ * A car-like base cannot turn on the spot: it turns at most `|lin| / radius`
+ * (it turns on a circle of at least `radius` m). `radius` null: no limit.
+ */
+export function limitTurn(lin: number, ang: number, radius: number | null): number {
+  if (radius === null || radius <= 0) return ang;
+  const most = Math.abs(lin) / radius;
+  return Math.max(-most, Math.min(most, ang));
+}

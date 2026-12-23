@@ -453,6 +453,26 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
   white-space: nowrap; cursor: help;
 }
 
+/* the emergency stop (/emergency_stop) and the batteries (/battery_state) */
+.estop {
+  font-size: .78rem; font-weight: 700; color: #fff; background: var(--accent);
+  border: 1px solid var(--accent); border-radius: var(--r-sm); padding: 2px 10px; white-space: nowrap;
+}
+.estop-on {
+  display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 700;
+  color: var(--accent); border: 2px solid var(--accent); border-radius: var(--r-sm); padding: 1px 4px 1px 8px;
+  white-space: nowrap;
+}
+.estop-on button { font-size: .72rem; padding: 1px 8px; }
+.battery-chip { font-size: .72rem; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* values of any sensor (/sensor_values) */
+.values-table { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.values-table td { padding: 2px 6px; border-bottom: 1px solid var(--line); }
+.values-table td.v { text-align: right; }
+.values-table tr.stale td { color: var(--muted); }
+.values-device { font-size: .74rem; font-weight: 600; color: var(--dim); margin: 8px 0 2px; }
+
 /* ---------- spacing: label / control rhythm inside tabs ----------
    One vertical rhythm for settings: 12px between fields, 6px between a label
    and its control when they stack, 18px above a new section heading. */

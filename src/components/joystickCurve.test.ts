@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEAD_ZONE, shapeAxis } from './joystickCurve';
+import { DEAD_ZONE, shapeAxis, limitTurn } from './joystickCurve';
 
 describe('shapeAxis', () => {
   it('is zero inside the dead zone', () => {
@@ -27,5 +27,15 @@ describe('shapeAxis', () => {
       expect(v).toBeGreaterThan(prev);
       prev = v;
     }
+  });
+});
+
+describe('limitTurn', () => {
+  it('a car-like base turns at most |lin| / radius, and not at all while standing', () => {
+    expect(limitTurn(0, 1, 0.5)).toBe(0);
+    expect(limitTurn(0.2, 1, 0.5)).toBeCloseTo(0.4);
+    expect(limitTurn(-0.2, -1, 0.5)).toBeCloseTo(-0.4);
+    expect(limitTurn(0.2, 0.1, 0.5)).toBe(0.1);
+    expect(limitTurn(0, 1, null)).toBe(1);
   });
 });

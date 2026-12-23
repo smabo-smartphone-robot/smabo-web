@@ -7,9 +7,12 @@ import { mcu, phone } from '../ws/mcu';
 import * as webrtc from '../rtc/webrtc';
 import type {
   ConnStatus, Detection2DArrayMsg, GpsMsg, ImuMsg, OdomMsg, RosbridgeMsg, StringMsg, VisionConfigMsg,
-  LaserScanMsg, RangeMsg, SessionDescriptionMsg, WheelVelMsg,
+  LaserScanMsg, RangeMsg, SessionDescriptionMsg, JointStateMsg,
 } from '../ws/types';
-import { addRange, addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, parseWheelRadius, scanFromMsg } from './convert';
+import {
+  addBattery, addDiagnostics, addRange, addSensorValues, addWheelJoints, gpsFromMsg, imuFromMsg, odomFromMsg, parseMaxLateral,
+  parseMinTurningRadius, parseWheelJoints, parseWheelRadius, scanFromMsg,
+} from './convert';
 import { parseJoints } from './joints';
 import type { ServerStore } from './useServer';
 import { APP, MCU, hasRest, names, parseClients, WEB, type Client } from './clients';
@@ -76,9 +79,10 @@ export function registerServerHandlers(set: SetState, get: Get): void {
         set(s => ({ odom, trail: [...s.trail, { x: odom.x, y: odom.y }].slice(-TRAIL_MAX) }));
         break;
       }
-      case '/wheel_vels': {
-        const radius = get().wheelRadius ?? 0.03;    // told on /mobile_robot_info
-        set(s => ({ wheel: addWheelVel(s.wheel, raw as WheelVelMsg, radius) }));
+      case '/joint_states': {
+        // the wheels' joints (told on /mobile_robot_info); the servos' are drawn elsewhere
+        const { wheelJoints, wheelRadius } = get();
+        if (wheelJoints) set(s => ({ wheel: addWheelJoints(s.wheel, raw as JointStateMsg, wheelJoints, wheelRadius ?? 0.03) }));
         break;
       }
       case '/scan': {
@@ -152,8 +156,31 @@ export function registerServerHandlers(set: SetState, get: Get): void {
         get().refreshConfigQuietly();
         break;
       case '/mobile_robot_info':
-        set({ wheelRadius: parseWheelRadius(raw) });
+        set({ wheelRadius: parseWheelRadius(raw), wheelJoints: parseWheelJoints(raw), maxLateral: parseMaxLateral(raw), minTurningRadius: parseMinTurningRadius(raw) });
         break;
+      case '/sensor_values':
+        set(s => ({ sensorValues: addSensorValues(s.sensorValues, raw, Date.now()) }));
+        break;
+      case '/battery_state':
+        set(s => ({ batteries: addBattery(s.batteries, raw, Date.now()) }));
+        break;
+      case '/diagnostics': {
+        const before = get().problems;
+        const problems = addDiagnostics(before, raw, Date.now());
+        set({ problems });
+        for (const p of Object.values(problems)) {
+          if (before[p.name]?.message !== p.message) get().addLog({ type: 'info', text: `⚠️ ${p.name}: ${p.message}` });
+        }
+        break;
+      }
+      case '/emergency_stop': {
+        const on = (raw as { data?: unknown })?.data === true;
+        if (get().emergencyStop !== null && get().emergencyStop !== on) {
+          get().addToast(on ? tr('Emergency stop: nothing moves') : tr('Emergency stop released'), on ? 'err' : 'ok');
+        }
+        set({ emergencyStop: on });
+        break;
+      }
       case '/joint_info': {
         const joints = parseJoints(raw);
         if (joints) set({ joints });
@@ -299,7 +326,7 @@ export function registerServerHandlers(set: SetState, get: Get): void {
       // Server が切れたら誰がいるかも不明に戻す。再接続後の /server/clients で確定する。
       for (const key of [...leaving.keys()]) stay(key);
       present = null;
-      set({ previewOn: false, webrtcStream: null, clients: null, robotConnected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {}, joints: null, wheelRadius: null });
+      set({ previewOn: false, webrtcStream: null, clients: null, robotConnected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {}, joints: null, wheelRadius: null, wheelJoints: null, maxLateral: null, minTurningRadius: null, sensorValues: {}, batteries: {}, problems: {}, emergencyStop: null });
     } else if (s === 'error') {
       if (wasConnected) get().addToast(tr('Connection error'), 'err');
     }

@@ -1,8 +1,12 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
 import { useServer } from '../store/useServer';
 import { useDragOrder } from '../hooks/useDragOrder';
 import { ScanView } from '../components/ScanView';
 import { tr } from '../i18n';
+import { byDevice } from '../store/convert';
+
+/** A value older than this is shown as old (its sender may have stopped). */
+const STALE_MS = 10_000;
 
 function ImuBar({ value, max }: { value: number; max: number }) {
   const pct = Math.min(1, Math.abs(value) / max) * 50;
@@ -21,7 +25,7 @@ function ImuBar({ value, max }: { value: number; max: number }) {
   );
 }
 
-const SENSOR_KEYS = ['imu', 'gps', 'camera', 'scan', 'range'] as const;
+const SENSOR_KEYS = ['imu', 'gps', 'camera', 'scan', 'range', 'values'] as const;
 type SK = (typeof SENSOR_KEYS)[number];
 
 export type SensorSection = SK;
@@ -32,6 +36,13 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
   const gps          = useServer(s => s.gps);
   const scan         = useServer(s => s.scan);
   const ranges       = useServer(s => s.ranges);
+  const sensorValues = useServer(s => s.sensorValues);
+  // redraw now and then, so values that stopped coming turn old
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 2000);
+    return () => clearInterval(id);
+  }, []);
   const status       = useServer(s => s.status);
   const webrtcStream = useServer(s => s.webrtcStream);
   const previewOn    = useServer(s => s.previewOn);
@@ -45,7 +56,8 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
 
   const fmt = (v: number, d = 2) => v.toFixed(d);
   const sorted = (sort(SENSOR_KEYS) as SK[]).filter(k => !sections || sections.includes(k))
-    .filter(k => k !== 'range' || Object.keys(ranges).length > 0);   // only on a robot that has such sensors
+    .filter(k => k !== 'range' || Object.keys(ranges).length > 0)    // only on a robot that has such sensors
+    .filter(k => k !== 'values' || Object.keys(sensorValues).length > 0);
 
   function renderCard(k: SK) {
     const drop = dropProps(k, SENSOR_KEYS);
@@ -171,6 +183,35 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
           <div key={name} className="gps-row">
             <span className="gps-label">{name}</span>
             <span className="gps-val">{r === null ? tr('Nothing in reach') : `${r.toFixed(2)} m`}</span>
+          </div>
+        ))}
+      </div>
+    );
+
+    if (k === 'values') return (
+      <div key="values" className="sensor-card" {...drop}>
+        <div className="sensor-header">
+          <span className="drag-handle" {...hdl}>⠿</span>
+          <span className="sensor-title">{tr('Sensor values /sensor_values')}</span>
+          <div className="live-dot live" />
+        </div>
+        {byDevice(sensorValues).map(([device, values]) => (
+          <div key={device}>
+            <div className="values-device">{device}</div>
+            <table className="values-table">
+              <tbody>
+                {values.map(v => {
+                  const old = now - v.t > STALE_MS;
+                  return (
+                    <tr key={v.name} className={old ? 'stale' : ''}
+                      title={old ? tr('No new value for {s} s', { s: Math.round((now - v.t) / 1000) }) : undefined}>
+                      <td>{v.name}</td>
+                      <td className="v">{Number.isInteger(v.value) ? v.value : v.value.toFixed(3)} {v.unit}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ))}
       </div>

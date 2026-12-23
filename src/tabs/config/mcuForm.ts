@@ -113,7 +113,7 @@ export function driveErrors(cfg: Obj): FieldError[] {
   const enc = rec(cfg['encoder']);
   return [
     ...nums(rec(cfg['dc']), 'dc', '', {
-      max_linear: zeroUp, max_angular: zeroUp, wheel_radius: pos, wheel_separation: pos, pwm_freq: pos,
+      max_linear: zeroUp, max_angular: zeroUp, max_lateral: zeroUp, min_turning_radius: zeroUp, wheel_radius: pos, wheel_separation: pos, pwm_freq: pos,
       cmd_timeout: pos, min_duty: v => v >= 0 && v <= 1, trim: any,
     }),
     ...nums(enc, 'encoder', '', { cpr: pos, publish_rate: pos }),
@@ -128,9 +128,16 @@ export function lidarErrors(cfg: Obj): FieldError[] {
   const l = rec(cfg['lidar']);
   return [
     ...nums(l, 'lidar', '', {
-      uart: zeroUp, rx: zeroUp, tx: v => v >= -1, baud: pos, bins: pos, range_min: zeroUp, range_max: pos, angle_offset: any,
+      uart: zeroUp, rx: zeroUp, tx: v => v >= -1, baud: pos, bins: pos, range_min: zeroUp, range_max: pos, angle_offset: any, z: zeroUp,
     }),
     ...order(l, 'lidar', '', 'range_min', 'range_max', 'The minimum must be below the maximum.'),
     ...texts(l, 'lidar', ['frame_id']),
   ];
+}
+
+/** Where a sensor of the user's own is on the robot (`sensors.<name>`): m and degrees, pitch down is plus. */
+export function sensorMountErrors(name: string) {
+  return (cfg: Obj): FieldError[] => nums(rec(rec(cfg['sensors'])[name]), `sensors.${name}`, name, {
+    x: any, y: any, z: zeroUp, yaw_deg: any, pitch_deg: v => v >= -90 && v <= 90,
+  });
 }

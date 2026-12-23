@@ -89,17 +89,18 @@ The screen works like browser tabs with split panes (`src/workspace/`).
 - The open panels, tabs and sizes are saved in localStorage, so the layout is the same next time
 - When the screen is narrower than 768 px (a phone), the panels stack in one column
 - The connection check and "Devices" open from "Connection" in the header
+- The header shows the stop button (`/emergency_stop`; while stopped, "Emergency stop on" and a release button) and the batteries (by `/battery_state` location)
 
 | Tab | What it does |
 |-----|--------------|
 | Face | Sends the expression name (`/robot_face/expression`), gaze (`/robot_face/look_at`) and speech (`/speech/say`). Shows speech recognition results (`/speech_to_text`) |
-| Sensors | Shows the IMU and GPS, and previews the camera (WebRTC) |
-| Drive | Sends `/cmd_vel` from a virtual joystick. With a speed limit slider, odometry display and Trail Map |
-| Servo | Sends `/joint_trajectory` from servo sliders built from `joints` in smabo-mcu config. The Home button returns all servos to init_angle |
+| Sensors | Shows the IMU, GPS, LiDAR and distance sensors, any sensor values (`/sensor_values`, the latest by sender and value name; a value that has not come for 10 seconds turns pale), and previews the camera (WebRTC) |
+| Drive | Sends `/cmd_vel` from a virtual joystick. With a speed limit slider, odometry display and Trail Map. For a base that cannot turn on the spot (`min_turning_radius`), sends no turning while standing still |
+| Servo | Sends `/joint_trajectory` from servo sliders built from `joints` in smabo-mcu config. The Home button returns all servos to init_angle. A joint moved by its speed (a 360° servo) turns with `/joint_command` while pressed |
 | Vision | Image processing settings (`/vision/config`: detection method, color, ArUco, speech, behaviors), detection results, camera preview |
 | LLM | Turns the LLM on and off, talks in text (`/llm/chat`) and shows the conversation (`/llm/response`) |
 | Config | Shows and edits smabo-mcu config. Modes, Servo, Drive (DC), Encoder, Lidar and Advanced (pins/Wi-Fi) in a GUI. Advanced stages changes and POSTs them at once. Checks the REST / WebSocket connections |
-| Log | Lists and filters messages received from the server; send JSON by hand |
+| Log | Lists and filters messages received from the server; send JSON by hand. Also shows problems with parts (`/diagnostics`) |
 
 The Sensors, Drive, Servo and Config panels can be reordered by dragging (the order is saved in localStorage).
 
