@@ -33,6 +33,12 @@ export function parseWheelRadius(msg: unknown): number | null {
   return typeof r === 'number' && r > 0 ? r : null;
 }
 
+/** How fast the base moves sideways (m/s) in /mobile_robot_info, or null: it does not. */
+export function parseMaxLateral(msg: unknown): number | null {
+  const v = (msg as { max_lateral?: unknown } | null)?.max_lateral;
+  return typeof v === 'number' && v > 0 ? v : null;
+}
+
 /** Each wheel's speed (m/s) and the revolutions counted since the last reset (signed). */
 export interface WheelState { left: number; right: number; revLeft: number; revRight: number }
 

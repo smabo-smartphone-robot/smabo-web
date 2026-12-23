@@ -217,6 +217,13 @@ describe('topics', () => {
     expect(store.state.wheelRadius).toBeNull();
   });
 
+  it('/mobile_robot_info tells whether the base moves sideways', () => {
+    publish('/mobile_robot_info', { enabled: true, measured: false, max_lateral: 0.2 });
+    expect(store.state.maxLateral).toBe(0.2);
+    publish('/mobile_robot_info', { enabled: true, measured: false });
+    expect(store.state.maxLateral).toBeNull();
+  });
+
   it('/wheel_vels adds up the revolutions of each wheel', () => {
     store.state.wheelRadius = 0.5 / Math.PI;   // 1 m per revolution
     publish('/wheel_vels', { left: 1, right: -2, dt: 0.5 });

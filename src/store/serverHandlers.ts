@@ -9,7 +9,7 @@ import type {
   ConnStatus, Detection2DArrayMsg, GpsMsg, ImuMsg, OdomMsg, RosbridgeMsg, StringMsg, VisionConfigMsg,
   LaserScanMsg, RangeMsg, SessionDescriptionMsg, WheelVelMsg,
 } from '../ws/types';
-import { addRange, addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, parseWheelRadius, scanFromMsg } from './convert';
+import { addRange, addWheelVel, gpsFromMsg, imuFromMsg, odomFromMsg, parseMaxLateral, parseWheelRadius, scanFromMsg } from './convert';
 import { parseJoints } from './joints';
 import type { ServerStore } from './useServer';
 import { APP, MCU, hasRest, names, parseClients, WEB, type Client } from './clients';
@@ -152,7 +152,7 @@ export function registerServerHandlers(set: SetState, get: Get): void {
         get().refreshConfigQuietly();
         break;
       case '/mobile_robot_info':
-        set({ wheelRadius: parseWheelRadius(raw) });
+        set({ wheelRadius: parseWheelRadius(raw), maxLateral: parseMaxLateral(raw) });
         break;
       case '/joint_info': {
         const joints = parseJoints(raw);
@@ -299,7 +299,7 @@ export function registerServerHandlers(set: SetState, get: Get): void {
       // Server が切れたら誰がいるかも不明に戻す。再接続後の /server/clients で確定する。
       for (const key of [...leaving.keys()]) stay(key);
       present = null;
-      set({ previewOn: false, webrtcStream: null, clients: null, robotConnected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {}, joints: null, wheelRadius: null });
+      set({ previewOn: false, webrtcStream: null, clients: null, robotConnected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {}, joints: null, wheelRadius: null, maxLateral: null });
     } else if (s === 'error') {
       if (wasConnected) get().addToast(tr('Connection error'), 'err');
     }

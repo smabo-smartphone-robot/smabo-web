@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useServer } from '../store/useServer';
 import { server } from '../ws/server';
 import { Joystick } from '../components/Joystick';
@@ -33,6 +33,25 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
   const [maxAng, setMaxAng] = usePersistentState('drive.maxAng', 1.0);
   const [cmdLin, setCmdLin] = useState(0);
   const [cmdAng, setCmdAng] = useState(0);
+  // a base that moves sideways (/mobile_robot_info max_lateral): held buttons send linear.y
+  const maxLateral = useServer(s => s.maxLateral);
+  const [side, setSide] = useState(0);     // -1 right, 0 none, 1 left
+  const [cmdSide, setCmdSide] = useState(0);
+  const sideSpeed = maxLateral ? Math.min(maxLin, maxLateral) : 0;
+  const sideSpeedRef = useRef(sideSpeed);
+  sideSpeedRef.current = sideSpeed;
+  const sideLocked = visionDriveActive || controlLocked;
+  useEffect(() => {
+    if (side === 0 || sideLocked) return;
+    const send = () => {
+      const vy = side * sideSpeedRef.current;
+      setCmdSide(vy);
+      server.publish('/cmd_vel', { linear: { x: 0, y: vy, z: 0 }, angular: { x: 0, y: 0, z: 0 } });
+    };
+    send();
+    const id = setInterval(send, 80);    // within the robot's cmd_timeout
+    return () => clearInterval(id);
+  }, [side, sideLocked]);
 
   const handleCmd = (lin: number, ang: number) => {
     setCmdLin(lin);
@@ -46,6 +65,7 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
   const handleStop = () => {
     setCmdLin(0);
     setCmdAng(0);
+    setCmdSide(0);
     server.publish('/cmd_vel', {
       linear: { x: 0, y: 0, z: 0 },
       angular: { x: 0, y: 0, z: 0 },
@@ -124,6 +144,12 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
               <span className="telem-label">{tr('ang')}</span>
               <span className="telem-val">{fmt(cmdAng)} {tr('rad/s')}</span>
             </div>
+            {maxLateral !== null && (
+              <div className="telem-row">
+                <span className="telem-label">{tr('side')}</span>
+                <span className="telem-val">{fmt(cmdSide)} m/s</span>
+              </div>
+            )}
           </div>
 
           <div className="card speed-controls">
@@ -171,6 +197,29 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
           onStop={handleStop}
           disabled={visionDriveActive || controlLocked}
         />
+        {maxLateral !== null && (
+          <div className="card" style={{ marginTop: 8 }}>
+            <div className="card-title">{tr('Sideways (hold)')}</div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {([[1, tr('◀ Left')], [-1, tr('Right ▶')]] as const).map(([dir, label]) => (
+                <button
+                  key={dir}
+                  disabled={sideLocked}
+                  style={{ flex: 1, touchAction: 'none' }}
+                  onPointerDown={e => {
+                    try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* not a live pointer: still move */ }
+                    setSide(dir);
+                  }}
+                  onPointerUp={() => { setSide(0); handleStop(); }}
+                  onPointerCancel={() => { setSide(0); handleStop(); }}
+                >{label}</button>
+              ))}
+            </div>
+            <div className="expr-hint" style={{ marginTop: 4 }}>
+              {tr('Up to')} {sideSpeed.toFixed(2)} m/s
+            </div>
+          </div>
+        )}
       </div>
     );
 

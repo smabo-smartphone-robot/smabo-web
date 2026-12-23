@@ -11,6 +11,8 @@ import { DraftNum, DraftStr, McuSaveBar, UnsavedMark, useMcuDraft } from './conf
 import { driveErrors, lidarErrors, servoErrors, type Obj } from './config/mcuForm';
 import { RandomGroupSettings } from './config/RandomGroupSettings';
 import { ServoTable } from './config/ServoTable';
+import { DriverSettings, useDriverSchema } from './config/DriverSettings';
+import { jointKeys, partsOf } from './config/driverSchema';
 import { driveModes, driveView } from './config/driveModes';
 import { Details } from '../components/Details';
 import { HintIcon } from '../components/HintIcon';
@@ -40,6 +42,14 @@ export function Config() {
   // before smabo-mcu's settings arrive its section stays (folded content:
   // why nothing is shown, and Wi-Fi setup over Bluetooth), like the phone's
   const cfg = mcuConfig ?? NO_CONFIG;
+
+  // what the drivers in use let set (null: older firmware; then the fixed fields)
+  const schema = useDriverSchema(mcuConfig);
+  const driverParts = (section: Parameters<typeof partsOf>[1]) => (schema ? partsOf(schema, section) : []);
+  const driverBlock = (section: Parameters<typeof partsOf>[1], title: string) => driverParts(section).map(p => (
+    <DriverSettings key={p.part} part={p} cfg={cfg}
+      title={p.part.startsWith('servos.joints.') ? `${p.part.slice(14)} ${tr('driver')}` : title} />
+  ));
 
   // the servo, drive and LiDAR values take effect with their Save button
   const servoD = useMcuDraft(cfg, servoErrors);
@@ -133,8 +143,13 @@ export function Config() {
                   onChange={v => servoD.edit({ servos: { joint_states_rate: v } })} />
                 <span style={{ color: 'var(--dim)' }}>{tr('Hz')}</span>
               </div>
+              {schema && <>
+                <SectionHeader>{tr('Servo driver')}</SectionHeader>
+                {driverBlock('servos', tr('driver'))}
+              </>}
               <SectionHeader>{tr('Servo settings')}</SectionHeader>
               <ServoTable
+                jointItems={schema ? jointKeys(schema) : undefined}
                 joints={joints}
                 rgroups={rgroups}
                 sorted={(() => {
@@ -177,12 +192,16 @@ export function Config() {
                 <DraftNum value={dc['max_linear']} def={0.3} w={60} label="max_linear" err={driveD.errorAt('dc.max_linear')} onChange={v => driveD.edit({ dc: { max_linear: v } })} />
                 <span style={lbl}>{tr('max_angular (rad/s)')}</span>
                 <DraftNum value={dc['max_angular']} def={1.5} w={60} label="max_angular" err={driveD.errorAt('dc.max_angular')} onChange={v => driveD.edit({ dc: { max_angular: v } })} />
+                <span style={lbl} title={tr('Only for a drive that moves sideways (LATERAL in drive_<name>.py); 0: it does not.')}>{tr('max_lateral (m/s)')}</span>
+                <DraftNum value={dc['max_lateral']} def={0} w={60} label="max_lateral" err={driveD.errorAt('dc.max_lateral')} onChange={v => driveD.edit({ dc: { max_lateral: v } })} />
                 <span style={lbl}>{tr('wheel_radius (m)')}</span>
                 <DraftNum value={dc['wheel_radius']} def={0.03} w={60} label="wheel_radius" err={driveD.errorAt('dc.wheel_radius')} onChange={v => driveD.edit({ dc: { wheel_radius: v } })} />
                 <span style={lbl}>{tr('wheel_separation (m)')}</span>
                 <DraftNum value={dc['wheel_separation']} def={0.13} w={60} label="wheel_separation" err={driveD.errorAt('dc.wheel_separation')} onChange={v => driveD.edit({ dc: { wheel_separation: v } })} />
-                <span style={lbl}>{tr('pwm_freq (Hz)')}</span>
-                <DraftNum value={dc['pwm_freq']} def={1000} isInt w={60} label="pwm_freq" err={driveD.errorAt('dc.pwm_freq')} onChange={v => driveD.edit({ dc: { pwm_freq: v } })} />
+                {!schema && <>
+                  <span style={lbl}>{tr('pwm_freq (Hz)')}</span>
+                  <DraftNum value={dc['pwm_freq']} def={1000} isInt w={60} label="pwm_freq" err={driveD.errorAt('dc.pwm_freq')} onChange={v => driveD.edit({ dc: { pwm_freq: v } })} />
+                </>}
                 <span style={lbl}>{tr('cmd_timeout (s)')}</span>
                 <DraftNum value={dc['cmd_timeout']} def={0.5} w={60} label="cmd_timeout" err={driveD.errorAt('dc.cmd_timeout')} onChange={v => driveD.edit({ dc: { cmd_timeout: v } })} />
                 <span style={lbl} title={tr('0 以外の指令の duty をこの値まで引き上げる（静止摩擦対策、0 = 無効）')}>{tr('min_duty (0-1)')}</span>
@@ -234,6 +253,12 @@ export function Config() {
                 <DraftNum value={encCov['twist_ww']} def={0.001} w={64} label="twist_ww" err={driveD.errorAt('encoder.covariance.twist_ww')} onChange={v => driveD.edit({ encoder: { covariance: { twist_ww: v } } })} />
               </div>
               <McuSaveBar d={driveD} />
+              {schema && <>
+                <SectionHeader>{tr('Motor driver')}</SectionHeader>
+                {driverBlock('dc', tr('driver'))}
+                <SectionHeader>{tr('Encoder driver')}</SectionHeader>
+                {driverBlock('encoder', tr('driver'))}
+              </>}
             </div>
           </Details>
 
@@ -247,18 +272,20 @@ export function Config() {
                 onChange={e => sendMode({ ...modes, lidar: e.target.checked })} />
             </summary>
             <div className="config-section">
-              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 4 }}>
+              {!schema && <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 4 }}>
                 {tr('LD06 → /scan. UART pin changes hot-reload (no reboot).')}
-              </div>
+              </div>}
               <div style={fg2}>
-                <span style={lbl}>{tr('uart')}</span>
-                <DraftNum value={lidar['uart']} def={1} isInt w={48} label="uart" err={lidarD.errorAt('lidar.uart')} onChange={v => lidarD.edit({ lidar: { uart: v } })} />
-                <span style={lbl}>{tr('rx pin')}</span>
-                <DraftNum value={lidar['rx']} def={20} isInt w={48} label="rx" err={lidarD.errorAt('lidar.rx')} onChange={v => lidarD.edit({ lidar: { rx: v } })} />
-                <span style={lbl}>{tr('tx pin (−1=off)')}</span>
-                <DraftNum value={lidar['tx']} def={-1} isInt w={48} label="tx" err={lidarD.errorAt('lidar.tx')} onChange={v => lidarD.edit({ lidar: { tx: v } })} />
-                <span style={lbl}>{tr('baud')}</span>
-                <DraftNum value={lidar['baud']} def={230400} isInt w={72} label="baud" err={lidarD.errorAt('lidar.baud')} onChange={v => lidarD.edit({ lidar: { baud: v } })} />
+                {!schema && <>
+                  <span style={lbl}>{tr('uart')}</span>
+                  <DraftNum value={lidar['uart']} def={1} isInt w={48} label="uart" err={lidarD.errorAt('lidar.uart')} onChange={v => lidarD.edit({ lidar: { uart: v } })} />
+                  <span style={lbl}>{tr('rx pin')}</span>
+                  <DraftNum value={lidar['rx']} def={20} isInt w={48} label="rx" err={lidarD.errorAt('lidar.rx')} onChange={v => lidarD.edit({ lidar: { rx: v } })} />
+                  <span style={lbl}>{tr('tx pin (−1=off)')}</span>
+                  <DraftNum value={lidar['tx']} def={-1} isInt w={48} label="tx" err={lidarD.errorAt('lidar.tx')} onChange={v => lidarD.edit({ lidar: { tx: v } })} />
+                  <span style={lbl}>{tr('baud')}</span>
+                  <DraftNum value={lidar['baud']} def={230400} isInt w={72} label="baud" err={lidarD.errorAt('lidar.baud')} onChange={v => lidarD.edit({ lidar: { baud: v } })} />
+                </>}
                 <span style={lbl}>{tr('frame_id')}</span>
                 <DraftStr value={s(lidar['frame_id'], 'laser')} w={90} label="frame_id" err={lidarD.errorAt('lidar.frame_id')} onChange={v => lidarD.edit({ lidar: { frame_id: v } })} />
                 <span style={lbl}>{tr('bins')}</span>
@@ -274,8 +301,27 @@ export function Config() {
                   onChange={e => lidarD.edit({ lidar: { clockwise: e.target.checked } })} />
               </div>
               <McuSaveBar d={lidarD} />
+              {schema && <>
+                <SectionHeader>{tr('LiDAR driver')}</SectionHeader>
+                {driverBlock('lidar', tr('driver'))}
+              </>}
             </div>
           </Details>
+
+          {/* distance sensors of the user's own (sensors.py): only when smabo-mcu tells their drivers */}
+          {driverParts('sensors').length > 0 && (
+            <Details id="config.sensors">
+              <summary>{tr('Distance sensors')}</summary>
+              <div className="config-section">
+                {driverParts('sensors').map(p => (
+                  <React.Fragment key={p.part}>
+                    <SectionHeader>{p.part.slice(8)}</SectionHeader>
+                    <DriverSettings part={p} cfg={cfg} />
+                  </React.Fragment>
+                ))}
+              </div>
+            </Details>
+          )}
 
         </div>
       </Details>
@@ -289,6 +335,8 @@ export function Config() {
           </div>
           {stagedCount > 0 && <div className="staged-notice" style={{ marginBottom: 6 }}>{stagedCount} {tr('field(s) staged')}</div>}
 
+          {/* with /config/schema these are with their drivers (Modes) */}
+          {!schema && <>
           <SectionHeader>I2C</SectionHeader>
           <div style={fg2}>
             {(['sda','scl'] as const).flatMap(f => [
@@ -330,6 +378,8 @@ export function Config() {
               }))),
             ])}
           </div>
+
+          </>}
 
           <SectionHeader>{tr('Where to connect (smabo-app)')}</SectionHeader>
           <div style={fg2}>

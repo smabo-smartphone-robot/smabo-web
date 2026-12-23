@@ -71,6 +71,8 @@ export interface ServerStore {
   joints: Joint[] | null;
   /** The wheels' radius (m) from what the server tells of the base (/mobile_robot_info). */
   wheelRadius: number | null;
+  /** How fast the base moves sideways (m/s, /mobile_robot_info max_lateral); null: it does not. */
+  maxLateral: number | null;
   /** smabo-app's (or smabo-sim's phone) settings, from its REST /config or /phone/config. */
   phoneConfig: Record<string, unknown> | null;
 
@@ -170,6 +172,7 @@ export const useServer = create<ServerStore>((set, get) => {
     mcuConfig: null,
     joints: null,
     wheelRadius: null,
+    maxLateral: null,
     phoneConfig: null,
     clients: null,
     robotConnected: null,
