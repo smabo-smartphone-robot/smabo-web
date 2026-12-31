@@ -47,6 +47,11 @@
   --r-sm: 6px;                       /* buttons, inputs */
   --r-md: 10px;                      /* cards in a pane */
   --r-lg: 14px;                      /* panes, dialogs */
+  /* text sizes: only these four (at a 16px root) */
+  --t-xs: .75rem;                    /* 12px: hints, units, small labels */
+  --t-sm: .8125rem;                  /* 13px: body text in panes */
+  --t-md: .9375rem;                  /* 15px: values */
+  --t-lg: 1.125rem;                  /* 18px: headings */
 }
 
 @media (prefers-color-scheme: light) {
@@ -140,7 +145,7 @@ header {
 }
 
 h1 {
-  font-size: .9rem;
+  font-size: var(--t-md);
   color: var(--accent);
   letter-spacing: .1em;
   white-space: nowrap;
@@ -163,7 +168,7 @@ h1 {
   color: var(--dim);
   cursor: pointer;
   font-family: monospace;
-  font-size: .85rem;
+  font-size: var(--t-sm);
   white-space: nowrap;
   transition: color .15s, border-color .15s;
 }
@@ -201,11 +206,11 @@ button {
   background: var(--bg3);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   padding: 5px 12px;
   cursor: pointer;
   font-family: monospace;
-  font-size: .8rem;
+  font-size: var(--t-sm);
   transition: background .15s, border-color .15s;
 }
 
@@ -230,10 +235,10 @@ input, select, textarea {
   background: var(--bg3);
   color: var(--text);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   padding: 5px 8px;
   font-family: monospace;
-  font-size: .8rem;
+  font-size: var(--t-sm);
   outline: none;
 }
 
@@ -300,7 +305,7 @@ input[type="checkbox"] {
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 8px 14px;
-  font-size: .82rem;
+  font-size: var(--t-sm);
   opacity: 0;
   transform: translateX(40px);
   transition: opacity .25s, transform .25s;
@@ -328,12 +333,12 @@ input[type="checkbox"] {
 .card {
   background: var(--bg2);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 12px;
 }
 
 .card-title {
-  font-size: .75rem;
+  font-size: var(--t-xs);
   color: var(--cyan);
   letter-spacing: .08em;
   margin-bottom: 8px;
@@ -391,7 +396,7 @@ input[type="checkbox"] {
 .telem-row {
   display: flex;
   justify-content: space-between;
-  font-size: .8rem;
+  font-size: var(--t-sm);
   padding: 2px 0;
 }
 
@@ -401,7 +406,7 @@ input[type="checkbox"] {
 
 .telem-val {
   color: var(--cyan);
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .drive-center {
@@ -414,7 +419,7 @@ input[type="checkbox"] {
 .joystick-hints {
   display: flex;
   gap: 6px;
-  font-size: .72rem;
+  font-size: var(--t-xs);
   color: var(--dim);
 }
 
@@ -434,7 +439,7 @@ input[type="checkbox"] {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: .78rem;
+  font-size: var(--t-sm);
   margin-bottom: 6px;
 }
 
@@ -459,9 +464,9 @@ input[type="checkbox"] {
   background: var(--accent);
   border-color: var(--accent);
   color: #fff;
-  font-size: .9rem;
+  font-size: var(--t-md);
   padding: 6px 24px;
-  font-weight: bold;
+  font-weight: 600;
   width: 100%;
 }
 
@@ -489,7 +494,7 @@ input[type="checkbox"] {
 .sensor-card {
   background: var(--bg2);
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--r-md);
   padding: 12px;
 }
 
@@ -501,7 +506,7 @@ input[type="checkbox"] {
 }
 
 .sensor-title {
-  font-size: .75rem;
+  font-size: var(--t-xs);
   color: var(--cyan);
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -524,7 +529,7 @@ input[type="checkbox"] {
   align-items: center;
   gap: 8px;
   margin-bottom: 6px;
-  font-size: .8rem;
+  font-size: var(--t-sm);
 }
 
 .imu-label {
@@ -545,7 +550,7 @@ input[type="checkbox"] {
   position: relative;
   height: 8px;
   background: var(--bg3);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   overflow: hidden;
 }
 
@@ -554,11 +559,11 @@ input[type="checkbox"] {
   top: 0;
   height: 100%;
   background: var(--cyan);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 
 .imu-section-label {
-  font-size: .72rem;
+  font-size: var(--t-xs);
   color: var(--dim);
   margin: 8px 0 4px;
   text-transform: uppercase;
@@ -568,7 +573,7 @@ input[type="checkbox"] {
 .gps-row {
   display: flex;
   justify-content: space-between;
-  font-size: .8rem;
+  font-size: var(--t-sm);
   padding: 3px 0;
   border-bottom: 1px solid var(--border);
 }
@@ -587,17 +592,17 @@ input[type="checkbox"] {
 
 .camera-img {
   width: 100%;
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   display: block;
 }
 
 .camera-placeholder {
   color: var(--dim);
-  font-size: .8rem;
+  font-size: var(--t-sm);
   padding: 20px;
   text-align: center;
   border: 1px dashed var(--border);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 
 /* ===== Vision Tab ===== */
@@ -633,8 +638,8 @@ input[type="checkbox"] {
   position: absolute;
   top: -17px;
   left: -3px;
-  font-size: .7rem;
-  font-weight: 700;
+  font-size: var(--t-xs);
+  font-weight: 600;
   line-height: 1;
   padding: 2px 5px;
   background: #39ff14;
@@ -697,6 +702,24 @@ input[type="checkbox"] {
   padding: 10px;
 }
 
+/* moved by random motion: told apart at a glance (orange edge and tint) */
+.servo-card--random {
+  border-color: var(--orange);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--orange) 8%, var(--bg2));
+}
+
+.servo-random-badge {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--r-md);
+  color: var(--orange);
+  border: 1px solid var(--orange);
+  background: color-mix(in srgb, var(--orange) 15%, transparent);
+  white-space: nowrap;
+}
+
 .servo-card--free {
   opacity: .45;
   border-color: var(--line);
@@ -708,7 +731,7 @@ input[type="checkbox"] {
 }
 
 .servo-name {
-  font-size: .8rem;
+  font-size: var(--t-sm);
   color: var(--orange);
   margin-bottom: 6px;
   display: flex;
@@ -720,7 +743,7 @@ input[type="checkbox"] {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: .78rem;
+  font-size: var(--t-sm);
 }
 
 .servo-row label {
@@ -757,7 +780,7 @@ details {
 summary {
   padding: 10px 12px;
   cursor: pointer;
-  font-size: .82rem;
+  font-size: var(--t-sm);
   color: var(--cyan);
   user-select: none;
   outline: none;
@@ -769,7 +792,7 @@ summary {
 
 summary::before {
   content: '▶';
-  font-size: .65rem;
+  font-size: var(--t-xs);
   transition: transform .15s;
 }
 
@@ -789,7 +812,7 @@ details[open] > summary::before {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: .8rem;
+  font-size: var(--t-sm);
   /* wrap controls below the label on narrow cards so nothing overflows */
   flex-wrap: wrap;
 }
@@ -832,10 +855,10 @@ details[open] > summary::before {
 }
 
 .config-full-json {
-  font-size: .75rem;
+  font-size: var(--t-xs);
   background: var(--bg);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   padding: 10px;
   overflow: auto;
   max-height: 300px;
@@ -846,17 +869,17 @@ details[open] > summary::before {
 }
 
 .stage-badge {
-  font-size: .68rem;
+  font-size: var(--t-xs);
   color: var(--dim);
   white-space: nowrap;
 }
 
 .staged-notice {
-  font-size: .75rem;
+  font-size: var(--t-xs);
   color: var(--orange);
   padding: 4px 8px;
   background: var(--bg3);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   border: 1px solid var(--orange);
 }
 
@@ -886,7 +909,7 @@ details[open] > summary::before {
   border: 1px solid var(--border);
   border-radius: 6px;
   background: var(--bg);
-  font-size: .75rem;
+  font-size: var(--t-xs);
   min-height: 0;
 }
 
@@ -914,14 +937,14 @@ details[open] > summary::before {
 }
 
 .log-topic {
-  font-weight: bold;
+  font-weight: 600;
   color: var(--cyan);
   margin-right: 6px;
 }
 
 .log-msg-json {
   color: var(--dim);
-  font-size: .72rem;
+  font-size: var(--t-xs);
   display: block;
   padding-left: 12px;
   white-space: pre-wrap;
@@ -943,7 +966,7 @@ details[open] > summary::before {
 }
 
 .expr-hint {
-  font-size: .8rem;
+  font-size: var(--t-sm);
   color: var(--dim);
 }
 
@@ -1007,10 +1030,10 @@ details[open] > summary::before {
 }
 
 .say-history-item {
-  font-size: .8rem;
+  font-size: var(--t-sm);
   padding: 4px 8px;
   background: var(--bg3);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
   cursor: pointer;
   color: var(--dim);
   border: 1px solid transparent;
@@ -1034,14 +1057,14 @@ details[open] > summary::before {
   display: flex;
   gap: 8px;
   align-items: baseline;
-  font-size: .85rem;
+  font-size: var(--t-sm);
   padding: 4px 8px;
   background: var(--bg3);
-  border-radius: 4px;
+  border-radius: var(--r-sm);
 }
 
 .recognized-time {
-  font-size: .7rem;
+  font-size: var(--t-xs);
   color: var(--dim);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1061,7 +1084,7 @@ details[open] > summary::before {
 }
 
 .gaze-center-btn {
-  font-size: .72rem;
+  font-size: var(--t-xs);
   padding: 3px 12px;
 }
 
@@ -1074,7 +1097,7 @@ details[open] > summary::before {
 }
 
 .mcu-check-label {
-  font-size: .8rem;
+  font-size: var(--t-sm);
   color: var(--dim);
   /* takes the room left and wraps on a narrow screen, so the value and
      the Ping button stay inside */
@@ -1084,7 +1107,7 @@ details[open] > summary::before {
 
 .mcu-check-val {
   white-space: nowrap;
-  font-size: .82rem;
+  font-size: var(--t-sm);
   color: var(--text);
   flex: none;
   font-variant-numeric: tabular-nums;
@@ -1098,14 +1121,14 @@ details[open] > summary::before {
 
 /* ===== Misc ===== */
 .msg-rate {
-  font-size: .75rem;
+  font-size: var(--t-xs);
   color: var(--dim);
   white-space: nowrap;
 }
 
 .no-data {
   color: var(--dim);
-  font-size: .8rem;
+  font-size: var(--t-sm);
   padding: 20px;
   text-align: center;
 }
@@ -1140,7 +1163,7 @@ details[open] > summary::before {
   border: none;
   color: var(--dim);
   padding: 1px 6px;
-  font-size: .85rem;
+  font-size: var(--t-sm);
   line-height: 1.2;
 }
 
@@ -1178,8 +1201,8 @@ details[open] > summary::before {
 }
 
 .conn-group-title {
-  font-size: .82rem;
-  font-weight: 700;
+  font-size: var(--t-sm);
+  font-weight: 600;
   color: var(--text);
   padding: 0 4px;
 }
@@ -1189,10 +1212,10 @@ details[open] > summary::before {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: .8rem;
+  font-size: var(--t-sm);
 }
 
-.conn-label { font-weight: bold; }
+.conn-label { font-weight: 600; }
 .conn-detail { color: var(--dim); }
 
 /* tab contents inside a pane: use the pane's width, stack when it is narrow */
@@ -1216,10 +1239,10 @@ details[open] > summary::before {
 /* smabo-mcu Wi-Fi setup over Bluetooth */
 .improv-setup { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .improv-form { display: grid; gap: 8px; width: 100%; max-width: 320px; }
-.improv-form label { display: grid; gap: 4px; font-size: .78rem; }
+.improv-form label { display: grid; gap: 4px; font-size: var(--t-sm); }
 .improv-device { font-weight: 600; }
 .improv-actions { display: flex; gap: 8px; }
-.improv-msg { font-size: .78rem; }
+.improv-msg { font-size: var(--t-sm); }
 .improv-msg.err { color: var(--accent); }
 .improv-msg.ok { color: var(--green); }
 
@@ -1227,10 +1250,10 @@ details[open] > summary::before {
 .control-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   margin-bottom: 8px; padding: 6px 10px; border-radius: 6px;
-  font-size: .8rem; border: 1px solid var(--border);
+  font-size: var(--t-sm); border: 1px solid var(--border);
   text-wrap: pretty;
 }
-.control-bar button { flex: none; font-size: .74rem; padding: 3px 10px; }
+.control-bar button { flex: none; font-size: var(--t-xs); padding: 3px 10px; }
 .control-bar--other { border-color: var(--orange); color: var(--text); background: rgba(217, 173, 74, .08); }
 .control-bar--you { color: var(--dim); }
 
@@ -1280,7 +1303,7 @@ details[open] > summary::before {
   flex-direction: column;
   background: var(--bg2);
   border: 1px solid var(--border);
-  border-radius: 10px;
+  border-radius: var(--r-md);
   box-shadow: 0 12px 48px rgba(0, 0, 0, .4);
   overflow: hidden;
 }

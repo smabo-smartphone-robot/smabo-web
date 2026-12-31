@@ -9,7 +9,7 @@ import { arr, b, n, rec, s, InlineNum, InlineStr, SectionHeader } from './fields
 import { Details } from '../../components/Details';
 import { tr } from '../../i18n';
 
-const lbl: React.CSSProperties = { fontSize: '.75rem', color: 'var(--dim)', whiteSpace: 'nowrap' };
+const lbl: React.CSSProperties = { fontSize: 'var(--t-xs)', color: 'var(--dim)', whiteSpace: 'nowrap' };
 // the same choices as smabo-app offers
 const TTS_LANGUAGES = ['en-US', 'en-GB', 'ja-JP', 'ko-KR', 'zh-CN', 'fr-FR', 'de-DE', 'es-ES'] as const;
 const STT_LOCALES = ['en_US', 'en_GB', 'ja_JP', 'ko_KR', 'zh_CN', 'fr_FR', 'de_DE', 'es_ES'] as const;
@@ -64,7 +64,7 @@ export function PhoneSettings() {
         {cfg && <span style={lbl}>{s(app['name'])} {s(app['version'])}</span>}
       </summary>
       <div className="config-section">
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, fontSize: '.72rem' }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, fontSize: 'var(--t-xs)' }}>
           <span style={lbl}>{tr('REST')}</span>
           <span style={{ color: rest ? 'var(--ink)' : 'var(--dim)' }}>{rest ? tr('connected') : tr('waiting for smabo-app…')}</span>
         </div>

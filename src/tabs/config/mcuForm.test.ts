@@ -45,6 +45,15 @@ describe('smabo-mcu forms', () => {
     expect(g(['', 1])).toBe(1);
   });
 
+  it('random groups: one move and the speed', () => {
+    const e = (g: object) => servoErrors({ servos: { random_groups: [{ name: 'g', joints: ['p'], interval: [1, 3], ...g }] } }).map(x => x.path);
+    expect(e({ step: { p: [3, 30] }, main_sequence: [13.2, 1.27], saccade_spread: 0.4 })).toEqual([]);
+    expect(e({ step: { p: [30, 3] } })).toEqual(['servos.random_groups.g.step.p']);
+    expect(e({ step: { p: ['', 3] } })).toEqual(['servos.random_groups.g.step.p']);
+    expect(e({ main_sequence: [0, 0] })).toEqual(['servos.random_groups.g.main_sequence']);
+    expect(e({ saccade_spread: 2 })).toEqual(['servos.random_groups.g.saccade_spread']);
+  });
+
   it('drive and LiDAR', () => {
     expect(driveErrors({ dc: { wheel_radius: 0.03, min_duty: 0 }, encoder: { cpr: 1440, odom_frame: 'odom' } })).toEqual([]);
     expect(driveErrors({ dc: { wheel_radius: 0, min_duty: 2 }, encoder: { cpr: 0, odom_frame: ' ' } }).map(e => e.path))

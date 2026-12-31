@@ -11,6 +11,7 @@ import {
 } from './driverSchema';
 import type { Obj } from './mcuForm';
 import { tr } from '../../i18n';
+import { StatusIcon } from '../../components/StatusIcon';
 
 /** smabo-mcu's /config/schema; null before it comes, or when the firmware has none (then the fixed fields stay).
  *  Asked again when a driver in the settings changes. */
@@ -38,7 +39,7 @@ function driversIn(cfg: Obj): unknown[] {
           named(at('servos.joints')), named(at('sensors')), named(at('batteries'))];
 }
 
-const lbl: React.CSSProperties = { fontSize: '.75rem', color: 'var(--dim)', whiteSpace: 'nowrap' };
+const lbl: React.CSSProperties = { fontSize: 'var(--t-xs)', color: 'var(--dim)', whiteSpace: 'nowrap' };
 const grid: React.CSSProperties = {
   display: 'grid', gridTemplateColumns: 'max-content auto', columnGap: 16, rowGap: 8, alignItems: 'center', marginBottom: 8,
 };
@@ -74,19 +75,19 @@ export function DriverSettings({ part, cfg, title }: { part: SchemaPart; cfg: Ob
       <div style={grid}>
         <span style={lbl}>{title ?? tr('driver')}</span>
         <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-          <select aria-label={`${part.part} driver`} value={driverNow} style={{ fontSize: '.75rem' }}
+          <select aria-label={`${part.part} driver`} value={driverNow} style={{ fontSize: 'var(--t-xs)' }}
             onChange={e => d.edit(patchAt(part.driverKey, e.target.value))}>
             {choices.map(n => <option key={n} value={n}>{n}</option>)}
           </select>
           {part.part.startsWith('sensors.') && (
-            <button style={{ fontSize: '.7rem' }} title={tr('Remove this sensor from the settings')}
+            <button style={{ fontSize: 'var(--t-xs)' }} title={tr('Remove this sensor from the settings')}
               onClick={() => { if (confirm(tr('Delete "{name}"?', { name: part.part.slice(8) }))) removeConfig(patchAt(part.part, null)); }}>×</button>
           )}
         </span>
         {!changedDriver && items.map(it => (
           <React.Fragment key={it.key}>
             <span style={lbl} title={[it.help, it.reboot ? tr('Changing it restarts smabo-mcu.') : ''].filter(Boolean).join(' / ') || undefined}>
-              {labelOf(part, it)}{it.unit ? ` (${it.unit})` : ''}{it.reboot ? ' ⚠️' : ''}
+              {labelOf(part, it)}{it.unit ? ` (${it.unit})` : ''}{it.reboot ? <> <StatusIcon kind="warn" label={tr('Changing it restarts smabo-mcu.')} /></> : ''}
             </span>
             <ItemField item={it} value={valueAt(d.cfg, it.key)} label={it.key} err={d.errorAt(it.key)}
               edit={v => d.edit(patchAt(it.key, v))} />
@@ -103,7 +104,7 @@ export function DriverSettings({ part, cfg, title }: { part: SchemaPart; cfg: Ob
           {hot ? tr('The new driver\'s settings show after it is saved.') : tr('The new driver\'s settings show after smabo-mcu restarts.')}</div>
       )}
       {reboots && d.dirty && (
-        <div style={{ fontSize: '.72rem', color: 'var(--orange)' }}>{tr('Saving restarts smabo-mcu.')}</div>
+        <div style={{ fontSize: 'var(--t-xs)', color: 'var(--orange)' }}>{tr('Saving restarts smabo-mcu.')}</div>
       )}
       {(items.length > 0 || d.dirty) && <McuSaveBar d={d} />}
     </div>

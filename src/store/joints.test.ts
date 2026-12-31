@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromShown, parseJoints, toShown, unit, type Joint } from './joints';
+import { fromShown, parseJoints, servoPositions, toShown, unit, type Joint } from './joints';
 
 describe('joints', () => {
   it('reads /joint_info and leaves out what has no name or range', () => {
@@ -21,5 +21,14 @@ describe('joints', () => {
   it('shows degrees, and mm for a joint that slides', () => {
     const lift: Joint = { name: 'lift', type: 'prismatic', min: 0, max: 0.2, enabled: true };
     expect([toShown(lift, 0.2), unit(lift), fromShown(lift, 50)]).toEqual([200, ' mm', 0.05]);
+  });
+});
+
+describe('servoPositions', () => {
+  const joints = [{ name: 'head_pan', type: 'revolute', min: -1, max: 1 }] as Joint[];
+  it('keeps the servo joints, not the wheels', () => {
+    expect(servoPositions({ name: ['left_wheel_joint', 'head_pan'], position: [3, 0.2] }, joints)).toEqual({ head_pan: 0.2 });
+    expect(servoPositions({ name: ['left_wheel_joint'], position: [3] }, joints)).toBeNull();
+    expect(servoPositions({ name: ['head_pan'], position: [0.1] }, null)).toBeNull();
   });
 });

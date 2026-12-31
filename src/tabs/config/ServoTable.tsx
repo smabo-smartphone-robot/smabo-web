@@ -6,18 +6,22 @@ import type { SchemaItem } from './driverSchema';
 import { tr } from '../../i18n';
 
 // ── ServoTable ────────────────────────────────────────────────
-// Inline-editable table: one row per servo, all fields always visible.
+// Inline-editable table: one row per servo, all fields always visible. The
+// range each joint may move (min_angle / max_angle) is the user's, set in the
+// Servo tab; here are the servo's own settings.
 // Edits go to the section's draft (its Save button sends them); only turning a
 // servo on or off, its order, and adding or deleting one take effect at once.
-// The columns of each servo's driver (channel and pulse widths for a PCA9685)
+// The columns of each servo's driver (channel, pulse widths and how far the
+// servo turns over them, actuation_range, for a PCA9685)
 // come from smabo-mcu's /config/schema when it tells them ([jointItems]).
 
 const FIXED: SchemaItem[] = [
   { key: 'channel', type: 'int', min: 0, max: 15 },
   { key: 'min_us', type: 'int', unit: 'µs' },
   { key: 'max_us', type: 'int', unit: 'µs' },
+  { key: 'actuation_range', type: 'float', unit: '°', help: 'How far the servo turns from min_us to max_us (default 180)' },
 ];
-const HEAD: Record<string, string> = { channel: 'ch', min_us: 'min µs', max_us: 'max µs' };
+const HEAD: Record<string, string> = { channel: 'ch', min_us: 'min µs', max_us: 'max µs', actuation_range: 'range°' };
 
 export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConfig, setServoEnabled, handleProps, dropProps, jointItems }: {
   joints: Record<string, unknown>;
@@ -67,11 +71,11 @@ export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConf
 
   // th padding-right=5px aligns header text with input digits (input: padding-right 4px + border 1px)
   const th: React.CSSProperties = {
-    fontSize: '.68rem', color: 'var(--dim)', fontWeight: 600,
+    fontSize: 'var(--t-xs)', color: 'var(--dim)', fontWeight: 600,
     padding: '2px 5px 6px 6px', whiteSpace: 'nowrap', textAlign: 'right',
   };
   const td: React.CSSProperties = { padding: '2px 0 2px 6px' };
-  const selStyle: React.CSSProperties = { fontSize: '.72rem', padding: '1px 2px', background: 'transparent',
+  const selStyle: React.CSSProperties = { fontSize: 'var(--t-xs)', padding: '1px 2px', background: 'transparent',
                                            border: '1px solid var(--line)', borderRadius: 3, color: 'var(--ink)',
                                            textAlign: 'right' };
 
@@ -79,14 +83,12 @@ export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConf
 
   return (
     <div style={{ overflowX: 'auto', marginBottom: 4 }}>
-      <table style={{ borderCollapse: 'collapse', tableLayout: 'auto', fontSize: '.72rem' }}>
+      <table style={{ borderCollapse: 'collapse', tableLayout: 'auto', fontSize: 'var(--t-xs)' }}>
         <thead>
           <tr>
             <th style={{ ...th, padding: '2px 6px 6px 0', width: 20 }}></th>
             <th style={{ ...th, textAlign: 'center', width: 28 }}></th>
             <th style={{ ...th, textAlign: 'left', width: 100 }}>{tr('name')}</th>
-            <th style={numTh}>{tr('min°')}</th>
-            <th style={numTh}>{tr('max°')}</th>
             <th style={numTh}>{tr('default°')}</th>
             <th style={numTh}>{tr('speed')}</th>
             {cols.map(c => <th key={c.key} style={numTh} title={c.help}>{tr(HEAD[c.key] ?? c.key)}</th>)}
@@ -115,12 +117,10 @@ export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConf
                   <input type="checkbox" checked={enabled}
                     onChange={() => setServoEnabled(name, !enabled)} />
                 </td>
-                <td style={{ ...td, fontSize: '.76rem', color: enabled ? 'var(--ink)' : 'var(--muted)',
+                <td style={{ ...td, fontSize: 'var(--t-xs)', color: enabled ? 'var(--ink)' : 'var(--muted)',
                              maxWidth: 120, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {name}
                 </td>
-                <td style={td}>{num('min_angle', -90)}</td>
-                <td style={td}>{num('max_angle', 90)}</td>
                 <td style={td}>{num('init_angle', 0)}</td>
                 <td style={td}>{num('max_speed', 90)}</td>
                 {cols.map(c => (
@@ -154,7 +154,7 @@ export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConf
                 </td>
                 <td style={{ ...td, paddingLeft: 4 }}>
                   <button
-                    style={{ fontSize: '.65rem', padding: '0 4px', lineHeight: '18px',
+                    style={{ fontSize: 'var(--t-xs)', padding: '0 4px', lineHeight: '18px',
                              background: 'transparent', border: '1px solid var(--line)',
                              borderRadius: 3, color: 'var(--muted)', cursor: 'pointer' }}
                     onClick={() => { if (confirm(tr('Delete "{name}"?', { name }))) removeConfig({ servos: { joints: { [name]: null } } }); }}>×</button>
@@ -164,6 +164,9 @@ export function ServoTable({ joints, rgroups, sorted, patch, errorAt, removeConf
           })}
         </tbody>
       </table>
+      <div style={{ fontSize: 'var(--t-xs)', color: 'var(--muted)', marginTop: 4 }}>
+        {tr('The range each joint may move is set in the Servo tab, within range°.')}
+      </div>
     </div>
   );
 }

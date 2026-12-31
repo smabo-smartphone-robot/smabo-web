@@ -10,10 +10,10 @@ import type {
   LaserScanMsg, RangeMsg, SessionDescriptionMsg, JointStateMsg,
 } from '../ws/types';
 import {
-  addBattery, addDiagnostics, addRange, addSensorValues, addWheelJoints, gpsFromMsg, imuFromMsg, odomFromMsg, parseMaxLateral,
-  parseMinTurningRadius, parseWheelJoints, parseWheelRadius, scanFromMsg,
+  addBattery, addDiagnostics, parseJointStates, addRange, addSensorValues, addWheelJoints, gpsFromMsg, imuFromMsg, odomFromMsg, parseMaxLateral,
+  parseDriveEnabled, parseMinTurningRadius, parseWheelJoints, parseWheelRadius, scanFromMsg,
 } from './convert';
-import { parseJoints } from './joints';
+import { parseJoints, parseJointsEnabled, servoPositions } from './joints';
 import type { ServerStore } from './useServer';
 import { APP, MCU, hasRest, names, parseClients, WEB, type Client } from './clients';
 import { parseLlmReply } from '../ws/llm';
@@ -81,8 +81,11 @@ export function registerServerHandlers(set: SetState, get: Get): void {
       }
       case '/joint_states': {
         // the wheels' joints (told on /mobile_robot_info); the servos' are drawn elsewhere
-        const { wheelJoints, wheelRadius } = get();
+        const { wheelJoints, wheelRadius, joints } = get();
         if (wheelJoints) set(s => ({ wheel: addWheelJoints(s.wheel, raw as JointStateMsg, wheelJoints, wheelRadius ?? 0.03) }));
+        // the servos' joints (told on /joint_info): where each is now
+        const now = servoPositions(raw as JointStateMsg, joints);
+        if (now) set(s => ({ jointPositions: { ...s.jointPositions, ...now } }));
         break;
       }
       case '/scan': {
@@ -156,7 +159,7 @@ export function registerServerHandlers(set: SetState, get: Get): void {
         get().refreshConfigQuietly();
         break;
       case '/mobile_robot_info':
-        set({ wheelRadius: parseWheelRadius(raw), wheelJoints: parseWheelJoints(raw), maxLateral: parseMaxLateral(raw), minTurningRadius: parseMinTurningRadius(raw) });
+        set({ driveEnabled: parseDriveEnabled(raw), wheelRadius: parseWheelRadius(raw), wheelJoints: parseWheelJoints(raw), maxLateral: parseMaxLateral(raw), minTurningRadius: parseMinTurningRadius(raw) });
         break;
       case '/sensor_values':
         set(s => ({ sensorValues: addSensorValues(s.sensorValues, raw, Date.now()) }));
@@ -167,9 +170,10 @@ export function registerServerHandlers(set: SetState, get: Get): void {
       case '/diagnostics': {
         const before = get().problems;
         const problems = addDiagnostics(before, raw, Date.now());
-        set({ problems });
+        const jointStates = parseJointStates(raw);
+        set(jointStates ? { problems, jointStates } : { problems });
         for (const p of Object.values(problems)) {
-          if (before[p.name]?.message !== p.message) get().addLog({ type: 'info', text: `⚠️ ${p.name}: ${p.message}` });
+          if (before[p.name]?.message !== p.message) get().addLog({ type: 'warn', text: `${p.name}: ${p.message}` });
         }
         break;
       }
@@ -183,7 +187,7 @@ export function registerServerHandlers(set: SetState, get: Get): void {
       }
       case '/joint_info': {
         const joints = parseJoints(raw);
-        if (joints) set({ joints });
+        if (joints) set({ joints, jointsEnabled: parseJointsEnabled(raw) });
         break;
       }
       case '/phone/config':
@@ -326,7 +330,7 @@ export function registerServerHandlers(set: SetState, get: Get): void {
       // Server が切れたら誰がいるかも不明に戻す。再接続後の /server/clients で確定する。
       for (const key of [...leaving.keys()]) stay(key);
       present = null;
-      set({ previewOn: false, webrtcStream: null, clients: null, robotConnected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {}, joints: null, wheelRadius: null, wheelJoints: null, maxLateral: null, minTurningRadius: null, sensorValues: {}, batteries: {}, problems: {}, emergencyStop: null });
+      set({ previewOn: false, webrtcStream: null, clients: null, robotConnected: null, appConnected: null, serverInfo: null, control: null, protocolWarnings: {}, joints: null, jointsEnabled: null, jointPositions: {}, driveEnabled: null, wheelRadius: null, wheelJoints: null, maxLateral: null, minTurningRadius: null, sensorValues: {}, batteries: {}, problems: {}, jointStates: {}, emergencyStop: null });
     } else if (s === 'error') {
       if (wasConnected) get().addToast(tr('Connection error'), 'err');
     }

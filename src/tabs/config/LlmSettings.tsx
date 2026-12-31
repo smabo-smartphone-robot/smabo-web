@@ -18,7 +18,7 @@ import { DraftBar, input, KeyDropped, KeyInput, required, row, shown, small, use
 import { Details } from '../../components/Details';
 import { tr } from '../../i18n';
 
-const note: React.CSSProperties = { fontSize: '.72rem', color: 'var(--dim)' };
+const note: React.CSSProperties = { fontSize: 'var(--t-xs)', color: 'var(--dim)' };
 
 export function LlmSettings() {
   const { host, connected, cfg, setCfg, error } = useLlmConfig();
@@ -128,7 +128,7 @@ function LlmSections({ host, cfg, setCfg }: { host: string; cfg: LlmConfig; setC
         tr('smabo\'s character and way of talking, told to the LLM every time. For example: "End every sentence cheerfully." Empty: answer kindly and briefly.'),
         shown(talk, te, 'system_prompt'))}
       <textarea aria-label={tr('Instructions to the LLM')} rows={4}
-        style={{ width: '100%', fontSize: '.75rem', boxSizing: 'border-box' }}
+        style={{ width: '100%', fontSize: 'var(--t-xs)', boxSizing: 'border-box' }}
         value={talk.form.system_prompt} onChange={e => talk.set({ system_prompt: e.target.value })} />
       {row(tr('Expression while waiting'), expressions.length > 0
         ? <select aria-label={tr('Expression while waiting')} value={talk.form.thinking_expression}

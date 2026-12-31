@@ -301,7 +301,7 @@ export function Joystick({ maxLin, maxAng, onCmd, onStop, disabled = false }: Jo
         <span>S↓</span>
         <span>A←</span>
         <span>D→</span>
-        <span>{tr('Space=STOP')}</span>
+        <span>{tr('Space key: stop')}</span>
       </div>
     </div>
   );

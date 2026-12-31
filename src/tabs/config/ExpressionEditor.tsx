@@ -51,7 +51,7 @@ function deepMerge(a: Obj, b: Obj): Obj {
   return out;
 }
 
-const lbl = { fontSize: '.75rem', color: 'var(--dim)', whiteSpace: 'nowrap' } as const;
+const lbl = { fontSize: 'var(--t-xs)', color: 'var(--dim)', whiteSpace: 'nowrap' } as const;
 const grid = {
   display: 'grid', gridTemplateColumns: 'minmax(110px, max-content) minmax(0, 1fr)',
   columnGap: 16, rowGap: 8, alignItems: 'center', marginBottom: 10,
@@ -69,7 +69,7 @@ function FieldInput({ f, value, onChange }: { f: Field; value: unknown; onChange
     case 'enum':
       return (
         <select aria-label={f.label} value={String(value ?? '')} onChange={e => onChange(e.target.value)}
-          style={{ fontSize: '.72rem', width: 'fit-content' }}>
+          style={{ fontSize: 'var(--t-xs)', width: 'fit-content' }}>
           {f.options?.map(o => <option key={o} value={o}>{o}</option>)}
         </select>
       );
@@ -82,7 +82,7 @@ function FieldInput({ f, value, onChange }: { f: Field; value: unknown; onChange
         <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
           <input type="range" aria-label={f.label} min={f.min} max={f.max} step={f.step ?? 0.01} value={v}
             onChange={e => onChange(parseFloat(e.target.value))} style={{ flex: 1, minWidth: 60 }} />
-          <span style={{ fontSize: '.68rem', fontVariantNumeric: 'tabular-nums', minWidth: 34, textAlign: 'right' }}>
+          <span style={{ fontSize: 'var(--t-xs)', fontVariantNumeric: 'tabular-nums', minWidth: 34, textAlign: 'right' }}>
             {v.toFixed(digits)}
           </span>
         </span>
@@ -227,17 +227,17 @@ export function ExpressionEditor() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
             {exprs.map(e => (
               <button key={e.id} onClick={() => select(e)} aria-pressed={e.id === selected}
-                style={{ fontSize: '.72rem', padding: '2px 8px',
+                style={{ fontSize: 'var(--t-xs)', padding: '2px 8px',
                          ...(e.id === selected ? { background: 'var(--accent)', color: '#000' } : {}) }}>
                 {e.name}
               </button>
             ))}
           </div>
           <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-            <button style={{ fontSize: '.72rem', padding: '2px 8px' }} onClick={() => add()}>{tr('+ New')}</button>
-            <button style={{ fontSize: '.72rem', padding: '2px 8px' }} disabled={!x}
+            <button style={{ fontSize: 'var(--t-xs)', padding: '2px 8px' }} onClick={() => add()}>{tr('+ New')}</button>
+            <button style={{ fontSize: 'var(--t-xs)', padding: '2px 8px' }} disabled={!x}
               onClick={() => x && add(x.id)}>{tr('Duplicate')}</button>
-            <button className="danger" style={{ fontSize: '.72rem', padding: '2px 8px' }}
+            <button className="danger" style={{ fontSize: 'var(--t-xs)', padding: '2px 8px' }}
               disabled={!x || exprs.length <= 1} onClick={() => x && remove(x)}>{tr('Delete')}</button>
           </div>
           {x && (previewFailed ? (

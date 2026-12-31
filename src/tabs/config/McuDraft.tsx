@@ -6,7 +6,7 @@ import { deepMerge } from '../../store/convert';
 import { changed, typedNum, withoutGoneJoints, type FieldError, type Obj } from './mcuForm';
 import { tr } from '../../i18n';
 
-const small: React.CSSProperties = { fontSize: '.75rem', whiteSpace: 'nowrap', flexShrink: 0 };
+const small: React.CSSProperties = { fontSize: 'var(--t-xs)', whiteSpace: 'nowrap', flexShrink: 0 };
 
 /** Save / Discard, and whether something is not saved yet or cannot be. */
 export function SaveBar({ dirty, invalid, saving, onSave, onDiscard, children }: {
@@ -17,7 +17,7 @@ export function SaveBar({ dirty, invalid, saving, onSave, onDiscard, children }:
       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
         <button style={small} disabled={saving} onClick={onSave}>{tr('Save')}</button>
         {dirty && <button style={small} disabled={saving} onClick={onDiscard}>{tr('Discard')}</button>}
-        {(dirty || invalid) && <span style={{ fontSize: '.72rem', color: invalid ? 'var(--accent)' : 'var(--orange)' }}>
+        {(dirty || invalid) && <span style={{ fontSize: 'var(--t-xs)', color: invalid ? 'var(--accent)' : 'var(--orange)' }}>
           {invalid ? tr('Not saved: check the fields in red.') : tr('Not saved yet')}</span>}
       </div>
       {children}
@@ -71,7 +71,7 @@ export function useMcuDraft(saved: Obj, check: (cfg: Obj) => FieldError[]): McuD
 export function McuSaveBar({ d }: { d: McuDraft }) {
   return (
     <SaveBar dirty={d.dirty} invalid={d.shown.length > 0} saving={d.saving} onSave={d.save} onDiscard={d.discard}>
-      {d.shown.length > 0 && <ul role="alert" style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: '.72rem', color: 'var(--accent)' }}>
+      {d.shown.length > 0 && <ul role="alert" style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 'var(--t-xs)', color: 'var(--accent)' }}>
         {d.shown.map(e => <li key={e.path + e.message}>{e.name}: {tr(e.message)}</li>)}
       </ul>}
     </SaveBar>
@@ -80,11 +80,11 @@ export function McuSaveBar({ d }: { d: McuDraft }) {
 
 /** Says in a section's heading that it holds edits, also when it is folded. */
 export function UnsavedMark({ d }: { d: McuDraft }) {
-  return d.dirty ? <span style={{ fontSize: '.68rem', color: 'var(--orange)', marginRight: 8 }}>{tr('Not saved yet')}</span> : null;
+  return d.dirty ? <span style={{ fontSize: 'var(--t-xs)', color: 'var(--orange)', marginRight: 8 }}>{tr('Not saved yet')}</span> : null;
 }
 
 const field = (err?: string): React.CSSProperties => ({
-  fontSize: '.75rem', padding: '3px 6px', background: 'transparent', boxSizing: 'border-box',
+  fontSize: 'var(--t-xs)', padding: '3px 6px', background: 'transparent', boxSizing: 'border-box',
   border: `1px solid ${err ? 'var(--accent)' : 'var(--line)'}`, borderRadius: 3, color: 'var(--ink)',
 });
 

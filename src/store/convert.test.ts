@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addRange, addSensorValues, addWheelJoints, byDevice, deepMerge, gpsFromMsg, imuFromMsg, odomFromMsg, toEuler, scanFromMsg } from './convert';
+import { addRange, addSensorValues, addWheelJoints, byDevice, deepMerge, gpsFromMsg, imuFromMsg, odomFromMsg, parseJointStates, toEuler, scanFromMsg } from './convert';
 
 const close = (a: number, b: number) => expect(a).toBeCloseTo(b, 6);
 
@@ -138,5 +138,19 @@ describe('addSensorValues', () => {
       ['b', [['a', 3, 3], ['z', 1, 1]]],
     ]);
     expect(addSensorValues(v, { device: 'a' }, 4)).toBe(v);
+  });
+});
+
+describe('parseJointStates', () => {
+  const diag = (values: unknown) => ({ status: [{ level: 0, name: 'smabo-mcu: random motion', message: 'OK', values }] });
+
+  it('reads random and paused joints', () => {
+    expect(parseJointStates(diag([{ key: 'head_pan', value: 'paused 2' }, { key: 'head_tilt', value: 'random' }])))
+      .toEqual({ head_pan: { state: 'paused', left: 2 }, head_tilt: { state: 'random' } });
+  });
+
+  it('is null for other diagnostics, and skips unknown values', () => {
+    expect(parseJointStates({ status: [{ level: 2, name: 'smabo-mcu: lidar' }] })).toBeNull();
+    expect(parseJointStates(diag([{ key: 'x', value: 'odd' }]))).toEqual({});
   });
 });

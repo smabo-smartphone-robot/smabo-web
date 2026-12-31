@@ -4,9 +4,9 @@ import { SaveBar } from './McuDraft';
 import type { Errors } from './llmForm';
 import { tr } from '../../i18n';
 
-export const small: React.CSSProperties = { fontSize: '.75rem', whiteSpace: 'nowrap', flexShrink: 0 };
+export const small: React.CSSProperties = { fontSize: 'var(--t-xs)', whiteSpace: 'nowrap', flexShrink: 0 };
 export const input = (w: number): React.CSSProperties =>
-  ({ width: w, maxWidth: '100%', fontSize: '.75rem', padding: '3px 6px' });
+  ({ width: w, maxWidth: '100%', fontSize: 'var(--t-xs)', padding: '3px 6px' });
 
 /** A section's fields as typed: the saved ones until something is edited. */
 export function useDraft<F extends object>(saved: F) {
@@ -30,7 +30,7 @@ export const row = (label: string, control: React.ReactNode, hint?: React.ReactN
       <label>{label}</label>
       {control}
     </div>
-    {err && <div role="alert" className="phone-note" style={{ fontSize: '.72rem', color: 'var(--accent)' }}>{err}</div>}
+    {err && <div role="alert" className="phone-note" style={{ fontSize: 'var(--t-xs)', color: 'var(--accent)' }}>{err}</div>}
     {hint && <div className="expr-hint phone-note">{hint}</div>}
   </div>
 );

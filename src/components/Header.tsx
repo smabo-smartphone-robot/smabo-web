@@ -4,6 +4,12 @@ import { useEffect, useState } from 'react';
 import { ConnectionDialog } from './ConnectionDialog';
 import { useLang, type LangPref } from '../i18n';
 import { tr } from '../i18n';
+import { BatteryIcon, StatusIcon } from './StatusIcon';
+import { operatorsNow } from '../store/off';
+import { useWorkspace } from '../workspace/useWorkspace';
+import { useNarrow } from '../hooks/useNarrow';
+import { LayoutMenu } from './LayoutMenu';
+import { ScrollText, Settings } from 'lucide-react';
 
 const themeOptions = (): { pref: ThemePref; label: string; title: string }[] => [
   { pref: 'auto', label: tr('Auto'), title: tr('Follow the OS setting') },
@@ -24,6 +30,18 @@ export function Header() {
   const emergencyStop = useServer(s => s.emergencyStop);
   const setEmergencyStop = useServer(s => s.setEmergencyStop);
   const batteries = useServer(s => s.batteries);
+  // what moves on its own now (vision, random motion): one chip each, which opens its tab
+  const visionConfig = useServer(s => s.visionConfig);
+  const phoneConfig = useServer(s => s.phoneConfig);
+  const mcuConfig = useServer(s => s.mcuConfig);
+  const servosOff = useServer(s => s.jointsEnabled) === false;
+  const jointStates = useServer(s => s.jointStates);
+  const paused = Object.keys(jointStates).filter(j => jointStates[j].state === 'paused');
+  const operators = status === 'connected' ? operatorsNow(visionConfig, phoneConfig, mcuConfig, servosOff, paused) : [];
+  const setTab = useWorkspace(s => s.setTab);
+  // on a phone, Settings and Log open from here (the tab bar keeps the everyday tabs)
+  const narrow = useNarrow();
+  const firstTab = useWorkspace(s => s.columns[0]?.panes[0]?.tab);
   // a battery not told for a while (its device left) is not shown; devices tell theirs every minute or more often
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -67,13 +85,26 @@ export function Header() {
             ■ {tr('Stop')}
           </button>
         ))}
+        {operators.map(o => (
+          <button key={`${o.kind}-${o.part}`} className={`op-chip op-chip--${o.kind}`} onClick={() => setTab({ col: 0, row: 0 }, o.tab)}
+            title={tr('Open the tab where it is changed')}>
+            <StatusIcon kind={o.kind} size={13} />
+            {o.kind === 'random' ? o.part : tr(o.part)}: {o.kind === 'vision' ? tr('Vision') : tr('Random')}
+          </button>
+        ))}
         {Object.values(batteries).filter(b => now - b.t < BATTERY_STALE_MS)
           .sort((a, b) => a.location.localeCompare(b.location)).map(b => (
           <span key={b.location} className="battery-chip"
             title={`${b.location}${b.voltage !== null ? ` ${b.voltage.toFixed(2)} V` : ''}${b.charging ? ` (${tr('charging')})` : ''}`}>
-            🔋 {b.location === 'phone' ? tr('Phone') : b.location} {b.percent !== null ? `${b.percent}%` : b.voltage !== null ? `${b.voltage.toFixed(1)}V` : '--'}
-            {b.charging ? '⚡' : ''}
+            <BatteryIcon percent={b.percent} /> {b.location === 'phone' ? tr('Phone') : b.location} {b.percent !== null ? `${b.percent}%` : b.voltage !== null ? `${b.voltage.toFixed(1)}V` : '--'}
+            {b.charging ? <StatusIcon kind="charging" label={tr('charging')} /> : ''}
           </span>
+        ))}
+        {narrow && ([['config', Settings, tr('Config')], ['log', ScrollText, tr('Log')]] as const).map(([id, I, label]) => (
+          <button key={id} className={`hdr-tab-btn${firstTab === id ? ' on' : ''}`} aria-pressed={firstTab === id}
+            onClick={() => setTab({ col: 0, row: 0 }, id)} title={label}>
+            <I size={14} strokeWidth={1.75} aria-hidden /> {label}
+          </button>
         ))}
         <button className="hdr-more-btn" aria-expanded={showMore} onClick={() => setMore(m => !m)}
           title={tr('Addresses, theme and language')} aria-label={tr('Addresses, theme and language')}>
@@ -113,6 +144,8 @@ export function Header() {
             {tr('Protocol mismatch')}{warnings.length > 1 ? ` (${warnings.length})` : ''}
           </span>
         )}
+
+        <LayoutMenu />
 
         <div className="theme-seg" role="radiogroup" aria-label={tr('Theme')}>
           {themeOptions().map(o => (

@@ -17,6 +17,7 @@ import { driveModes, driveView } from './config/driveModes';
 import { Details } from '../components/Details';
 import { HintIcon } from '../components/HintIcon';
 import { tr } from '../i18n';
+import { StatusIcon } from '../components/StatusIcon';
 
 
 const NO_CONFIG: Obj = {};
@@ -83,20 +84,20 @@ export function Config() {
   const stage = (fn: MergeSetFn) => setStaged(fn);
 
   // Shared layout helpers
-  const lbl: React.CSSProperties = { fontSize: '.75rem', color: 'var(--dim)', whiteSpace: 'nowrap' };
+  const lbl: React.CSSProperties = { fontSize: 'var(--t-xs)', color: 'var(--dim)', whiteSpace: 'nowrap' };
   const fg2: React.CSSProperties = {
     display: 'grid', gridTemplateColumns: 'max-content auto',
     columnGap: 16, rowGap: 8, alignItems: 'center', marginBottom: 12,
   };
   const zero: React.CSSProperties = {
-    fontSize: '.72rem', color: 'var(--line)', textAlign: 'center',
+    fontSize: 'var(--t-xs)', color: 'var(--line)', textAlign: 'center',
     padding: '1px 4px', border: '1px solid var(--line)', borderRadius: 3,
     minWidth: 32,
   };
   const stageInput = (w: number, val: number | string, type: 'number' | 'text' | 'password', onChg: (e: React.ChangeEvent<HTMLInputElement>) => void) => (
     <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
       <input type={type} defaultValue={val} step={type === 'number' ? 1 : undefined}
-        style={{ width: w, fontSize: '.72rem', padding: '1px 4px',
+        style={{ width: w, fontSize: 'var(--t-xs)', padding: '1px 4px',
                  textAlign: type === 'number' ? 'right' : 'left',
                  background: 'transparent', border: '1px solid var(--line)',
                  borderRadius: 3, color: 'var(--ink)' }}
@@ -136,7 +137,7 @@ export function Config() {
             </summary>
             <div className="config-section">
               <SectionHeader>{tr('General settings')}</SectionHeader>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '.72rem', marginBottom: 6 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 'var(--t-xs)', marginBottom: 6 }}>
                 <span style={lbl}>{tr('joint_states_rate')}</span>
                 <DraftNum value={svCfg['joint_states_rate']} def={10} isInt w={50} label="joint_states_rate"
                   err={servoD.errorAt('servos.joint_states_rate')}
@@ -166,10 +167,10 @@ export function Config() {
                 handleProps={servoHandle}
                 dropProps={servoDrop}
               />
-              <button style={{ fontSize: '.75rem', marginTop: 4, marginBottom: 6 }} onClick={() => {
+              <button style={{ fontSize: 'var(--t-xs)', marginTop: 4, marginBottom: 6 }} onClick={() => {
                 const name = prompt(tr('Joint name:'));
                 if (!name) return;
-                patch({ servos: { joints: { [name]: { channel: 0, min_angle: -90, max_angle: 90, init_angle: 0, max_speed: 90, min_us: 500, max_us: 2500, enabled: false } } } });
+                patch({ servos: { joints: { [name]: { channel: 0, min_angle: -90, max_angle: 90, init_angle: 0, max_speed: 90, min_us: 500, max_us: 2500, actuation_range: 180, enabled: false } } } });
               }}>{tr('+ Add servo')}</button>
               <RandomGroupSettings rgroups={rgroups} patch={servoD.edit} errorAt={servoD.errorAt} />
               <McuSaveBar d={servoD} />
@@ -236,8 +237,8 @@ export function Config() {
                 <span style={lbl}>{tr('base_frame')}</span>
                 <DraftStr value={s(enc['base_frame'], 'base_footprint')} w={110} label="base_frame" err={driveD.errorAt('encoder.base_frame')} onChange={v => driveD.edit({ encoder: { base_frame: v } })} />
               </div>
-              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 4 }}>{tr('covariance (smabo-app uses it for /odom)')}</div>
-              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 2 }}>{tr('pose (x, y, θ)')}</div>
+              <div style={{ fontSize: 'var(--t-xs)', color: 'var(--dim)', marginBottom: 4 }}>{tr('covariance (smabo-app uses it for /odom)')}</div>
+              <div style={{ fontSize: 'var(--t-xs)', color: 'var(--dim)', marginBottom: 2 }}>{tr('pose (x, y, θ)')}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, auto)', gap: 6, marginBottom: 12, width: 'fit-content' }}>
                 <DraftNum value={encCov['pose_xx']} def={0.001} w={64} label="pose_xx" err={driveD.errorAt('encoder.covariance.pose_xx')} onChange={v => driveD.edit({ encoder: { covariance: { pose_xx: v } } })} />
                 <span style={zero}>0</span><span style={zero}>0</span>
@@ -247,7 +248,7 @@ export function Config() {
                 <span style={zero}>0</span><span style={zero}>0</span>
                 <DraftNum value={encCov['pose_aa']} def={0.001} w={64} label="pose_aa" err={driveD.errorAt('encoder.covariance.pose_aa')} onChange={v => driveD.edit({ encoder: { covariance: { pose_aa: v } } })} />
               </div>
-              <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 2 }}>{tr('twist (v, ω)')}</div>
+              <div style={{ fontSize: 'var(--t-xs)', color: 'var(--dim)', marginBottom: 2 }}>{tr('twist (v, ω)')}</div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, auto)', gap: 6, marginBottom: 12, width: 'fit-content' }}>
                 <DraftNum value={encCov['twist_vv']} def={0.001} w={64} label="twist_vv" err={driveD.errorAt('encoder.covariance.twist_vv')} onChange={v => driveD.edit({ encoder: { covariance: { twist_vv: v } } })} />
                 <span style={zero}>0</span>
@@ -274,7 +275,7 @@ export function Config() {
                 onChange={e => sendMode({ ...modes, lidar: e.target.checked })} />
             </summary>
             <div className="config-section">
-              {!schema && <div style={{ fontSize: '.68rem', color: 'var(--dim)', marginBottom: 4 }}>
+              {!schema && <div style={{ fontSize: 'var(--t-xs)', color: 'var(--dim)', marginBottom: 4 }}>
                 {tr('LD06 → /scan. UART pin changes hot-reload (no reboot).')}
               </div>}
               <div style={fg2}>
@@ -283,7 +284,7 @@ export function Config() {
                   <DraftNum value={lidar['uart']} def={1} isInt w={48} label="uart" err={lidarD.errorAt('lidar.uart')} onChange={v => lidarD.edit({ lidar: { uart: v } })} />
                   <span style={lbl}>{tr('rx pin')}</span>
                   <DraftNum value={lidar['rx']} def={20} isInt w={48} label="rx" err={lidarD.errorAt('lidar.rx')} onChange={v => lidarD.edit({ lidar: { rx: v } })} />
-                  <span style={lbl}>{tr('tx pin (−1=off)')}</span>
+                  <span style={lbl}>{tr('tx pin (−1: not used)')}</span>
                   <DraftNum value={lidar['tx']} def={-1} isInt w={48} label="tx" err={lidarD.errorAt('lidar.tx')} onChange={v => lidarD.edit({ lidar: { tx: v } })} />
                   <span style={lbl}>{tr('baud')}</span>
                   <DraftNum value={lidar['baud']} def={230400} isInt w={72} label="baud" err={lidarD.errorAt('lidar.baud')} onChange={v => lidarD.edit({ lidar: { baud: v } })} />
@@ -348,9 +349,9 @@ export function Config() {
 
       {/* ── Advanced ─────────────────────────────────── */}
       <Details id="config.advanced">
-        <summary>{tr('Advanced – pins / bus / WiFi ⚠️ reboot')}</summary>
+        <summary>{tr('Advanced – pins / bus / WiFi')} <StatusIcon kind="warn" /> {tr('reboot')}</summary>
         <div className="config-section">
-          <div style={{ color: 'var(--orange)', fontSize: '.72rem', marginBottom: 6 }}>
+          <div style={{ color: 'var(--orange)', fontSize: 'var(--t-xs)', marginBottom: 6 }}>
             {tr('Changes are batched via Stage → Apply (smabo-mcu reboots). WiFi changes may drop the connection.')}
           </div>
           {stagedCount > 0 && <div className="staged-notice" style={{ marginBottom: 6 }}>{stagedCount} {tr('field(s) staged')}</div>}
@@ -409,7 +410,7 @@ export function Config() {
             {stageInput(64, n(serverCfg['port'], 9090), 'number', e => stage(p => ({ ...p, server: { ...rec(p['server']), port: parseInt(e.target.value, 10) } })))}
           </div>
 
-          <SectionHeader>{tr('WiFi ⚠️')}</SectionHeader>
+          <SectionHeader>WiFi <StatusIcon kind="warn" label={tr('Changing it restarts smabo-mcu.')} /></SectionHeader>
           <div style={fg2}>
             {(['ssid','password','hostname'] as const).flatMap(f => [
               <span key={`l${f}`} style={lbl}>{tr('wifi.')}{f}</span>,
@@ -462,7 +463,7 @@ function SensorMount({ name, cfg }: { name: string; cfg: Obj }) {
   const at = rec(rec(d.cfg['sensors'])[name]);
   const field = (key: string, label: string, help: string) => (
     <React.Fragment key={key}>
-      <span style={{ fontSize: '.75rem', color: 'var(--dim)', whiteSpace: 'nowrap' }} title={help}>{label}</span>
+      <span style={{ fontSize: 'var(--t-xs)', color: 'var(--dim)', whiteSpace: 'nowrap' }} title={help}>{label}</span>
       <DraftNum value={at[key]} def={0} w={60} label={`${name} ${key}`} err={d.errorAt(`sensors.${name}.${key}`)}
         onChange={v => d.edit({ sensors: { [name]: { [key]: v } } })} />
     </React.Fragment>

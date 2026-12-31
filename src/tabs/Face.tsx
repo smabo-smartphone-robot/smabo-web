@@ -6,6 +6,8 @@ import { GazePad } from '../components/GazePad';
 import { arr, rec } from './config/fields';
 import { usePersistentState, isStrings } from '../hooks/usePersistentState';
 import { tr } from '../i18n';
+import { visionDoes } from '../store/off';
+import { StatusIcon } from '../components/StatusIcon';
 
 export type FaceSection = 'speech' | 'gaze' | 'expression' | 'say';
 
@@ -30,12 +32,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
 
   // Vision の gaze behavior が動いている間は同じ /robot_face/look_at を奪い合うため、
   // 手動 GazePad を無効化して競合を防ぐ（排他を UI で明示）。
-  const visionGazeActive = !!(
-    visionConfig &&
-    visionConfig.enabled &&
-    visionConfig.mode !== 'off' &&
-    visionConfig.behaviors.look_at
-  );
+  const visionGazeActive = visionDoes(visionConfig, phoneConfig, 'look_at');
 
   // /robot_face/look_at 送信のスロットリング（ドラッグ中の publish 過多を防ぐ）
   const lastLookAtRef = useRef(0);
@@ -79,7 +76,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
         <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span>{tr('Recognized speech (from app)')}</span>
           {recognized.length > 0 && (
-            <button onClick={clearRecognized} style={{ fontSize: '.7rem', padding: '2px 8px' }}>{tr('Clear')}</button>
+            <button onClick={clearRecognized} style={{ fontSize: 'var(--t-xs)', padding: '2px 8px' }}>{tr('Clear')}</button>
           )}
         </div>
         {recognized.length === 0 ? (
@@ -101,7 +98,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
         <div className="card-title">{tr('Gaze control')}</div>
         {visionGazeActive ? (
           <div className="expr-hint" style={{ marginBottom: 8 }}>
-            🟢 <b>{tr('Vision is controlling gaze')}</b> {tr('(/robot_face/look_at). Disable “Gaze (/robot_face/look_at)” in the Vision tab to control the eyes manually here.')}
+            <StatusIcon kind="vision" /> <b>{tr('Vision is controlling gaze')}</b> {tr('(/robot_face/look_at). Disable “Gaze (/robot_face/look_at)” in the Vision tab to control the eyes manually here.')}
           </div>
         ) : (
           <div className="expr-hint" style={{ marginBottom: 8 }}>
@@ -134,7 +131,7 @@ export function Face({ sections }: { sections?: FaceSection[] } = {}) {
         {exprNames.length > 0 && (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 6 }}>
             {exprNames.map(n => (
-              <button key={n} style={{ fontSize: '.72rem', padding: '2px 8px' }} onClick={() => sendExpression(n)}>{n}</button>
+              <button key={n} style={{ fontSize: 'var(--t-xs)', padding: '2px 8px' }} onClick={() => sendExpression(n)}>{n}</button>
             ))}
           </div>
         )}
