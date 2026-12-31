@@ -1,161 +1,159 @@
 # smabo-web
 
-*[English](./README_en.md) / 日本語*
+*English / [日本語](./README.ja.md)*
 
 <p align="center">
-  <img src="docs/images/overview_ja.webp" alt="顔・走行・センサーのタブを並べた画面" width="880"><br>
-  <b>ブラウザで、smabo を走らせ、表情を変え、センサーを見る</b>
+  <img src="docs/images/overview_en.webp" alt="The Face, Drive and Sensors tabs side by side" width="880"><br>
+  <b>Drive smabo, change its face and watch its sensors from a browser</b>
 </p>
 
-> **smabo（スマボ）** は、手のひらサイズのスマホロボット（スマートフォンロボット）です。手持ちのスマホが顔とセンサーになり、工具なしでブロックのように組み立てられます。
-> このリポジトリは smabo の操作・可視化用 web アプリ（React）です。使い方は [製作ガイド](https://smabo-smartphone-robot.github.io/guides/smabo-web/)、ほかのリポジトリは [smabo-smartphone-robot](https://github.com/smabo-smartphone-robot) を見てください。
->
-> *smabo is a palm-sized smartphone robot: your phone becomes its face and sensors, and it snaps together without tools. This repository is the browser app for control and visualization (React). Guides: [smabo-smartphone-robot.github.io](https://smabo-smartphone-robot.github.io/)*
+> **smabo** is a palm-sized smartphone robot: your phone becomes its face and sensors, and it snaps together like blocks without tools.
+> This repository is the browser app for control and visualization (React). How to use it: [build guide](https://smabo-smartphone-robot.github.io/guides/smabo-web/). Other repositories: [smabo-smartphone-robot](https://github.com/smabo-smartphone-robot).
 
-smabo ロボットの操作・可視化用 web フロントエンド。
+The web front end for driving and visualizing the smabo robot.
 
-スマホのアプリ **smabo-app** の中で動くサーバーに WebSocket クライアントとして接続し、
-走行・サーボ操作・センサ可視化・画像処理の設定を行います。
-マイコンとスマホの設定変更は、サーバーを通して各機器の REST へ送ります。
+It connects as a WebSocket client to the server that runs inside the phone app **smabo-app**,
+and handles driving, servo control, sensor views and image processing settings.
+Settings for smabo-mcu and the phone are sent through the server to each device's REST API.
 
-**smabo-web は smabo-app に同梱されていて、スマホから配信されます。** 使うだけなら、このリポジトリのダウンロードも、
-PC でのサーバーの起動も要りません（[開き方](#開き方)）。手元で起動するのは、smabo-web を変更するときなどのオプションです
-（[手元で起動する](#手元で起動するオプション)）。
+**smabo-web is bundled in smabo-app and served from the phone.** To use it, you need neither this repository nor a
+server on a PC ([Opening it](#opening-it)). Running it yourself is optional, for changing smabo-web for example
+([Running it yourself](#running-it-yourself-optional)).
 
-## 動いている様子
+## What it looks like
 
-| **走行** | **サーボ** |
+| **Drive** | **Servo** |
 |---|---|
-| ![走行](docs/images/drive.gif)<br/>ジョイスティックで走らせる | ![サーボ](docs/images/servo.gif)<br/>スライダーでアームを動かす |
-| **顔** | **LLM** |
-| ![顔](docs/images/face.gif)<br/>表情を選ぶ、文章を話させる | ![LLM](docs/images/llm_ja.gif)<br/>文字で頼むと、ロボットが動いて答える |
+| ![Drive](docs/images/drive.gif)<br/>Drive with the joystick | ![Servo](docs/images/servo.gif)<br/>Move the arm with sliders |
+| **Face** | **LLM** |
+| ![Face](docs/images/face.gif)<br/>Pick an expression, make it speak | ![LLM](docs/images/llm_en.gif)<br/>Ask in text; the robot moves and answers |
 
-右側は [smabo-sim](https://github.com/smabo-smartphone-robot/smabo-sim) です。LLM の返事は、撮影用に決めておいたものです。
+On the right is [smabo-sim](https://github.com/smabo-smartphone-robot/smabo-sim). The screens in the first three are in Japanese. The LLM's answers were prepared for the recording.
 
-## 全体の中での位置
+## Where it fits
 
 ```mermaid
 flowchart LR
-  web["🖥️ smabo-web<br/>このリポジトリ"]
-  app["📱 smabo-app<br/>サーバー :9090"]
+  web["🖥️ smabo-web<br/>this repository"]
+  app["📱 smabo-app<br/>server :9090"]
   esp["🔌 smabo-mcu<br/>REST :80"]
-  ext["🧩 外部のプログラム<br/>（smabo-ros など）"]
-  web <-->|"WebSocket（走行・サーボ・顔・センサー・画像処理）"| app
-  web -->|"設定 /devices/smabo-mcu/…（サーバー経由）"| app
+  ext["🧩 outside programs<br/>(smabo-ros, for one)"]
+  web <-->|"WebSocket (drive, servos, face, sensors, vision)"| app
+  web -->|"settings /devices/smabo-mcu/… (through the server)"| app
   app -->|"REST /config /mode"| esp
   esp <-->|WebSocket| app
-  app -.->|"カメラ映像（WebRTC）"| web
+  app -.->|"camera (WebRTC)"| web
   ext <-->|"WebSocket"| app
   classDef here fill:#fde7c8,stroke:#d9822b,stroke-width:3px,color:#222
   class web here
 ```
 
-**スタック:** React 18 / TypeScript / Vite 6
+**Stack:** React 18 / TypeScript / Vite 6
 
-## 開き方
+## Opening it
 
-1. スマホで smabo-app を起動します
-2. 同じ Wi-Fi につないだ PC やスマホのブラウザで `http://smabo-app.local:9090/` を開きます
+1. Start smabo-app on the phone
+2. In a browser on a PC or phone on the same Wi-Fi, open `http://smabo-app.local:9090/`
 
-名前で開けないときは、スマホの IP アドレスで `http://<スマホ>:9090/` を開いてください。
-配信されるのは、smabo-app に同梱された版の smabo-web です（版は smabo-app の `web.lock` にあります）。
+If the name does not open, use the phone's IP address: `http://<phone>:9090/`.
+What you get is the version of smabo-web bundled in smabo-app (named in smabo-app's `web.lock`).
 
-## 接続
+## Connecting
 
-スマホから開いた画面では、スマホのアドレスが最初から入っています。手元で起動した画面では、ヘッダーに接続先を入力します。
+On the page opened from the phone, the phone's address is already filled in. On a page you run yourself, enter where to connect in the header.
 
-| 入力欄 | 接続先 | プロトコル |
-|--------|--------|------------|
-| smabo-app host:port | smabo-app のサーバー（PC で動かした smabo_server でも同じ） | `ws://<host>/` |
+| Field | Connects to | Protocol |
+|-------|-------------|----------|
+| smabo-app host:port | smabo-app's server (or smabo_server run on a PC) | `ws://<host>/` |
 | smabo-mcu host (REST) | smabo-mcu | `http://<host>/config`, `/mode` |
 
-- **smabo-app** 欄を入力して「Connect」（または Enter）→ WebSocket 接続
-- **マイコン** 欄を入力して「Get Config」（または Enter）→ `GET /config` で設定を取得
+- Fill in **smabo-app** and press "Connect" (or Enter) → WebSocket connection
+- Fill in **smabo-mcu** and press "Get Config" (or Enter) → reads the settings with `GET /config`
 
-smabo-web は、サーバーのアドレス（`ws://<スマホ>:9090`）につなぎ、使うトピックを申し込みます。ロボットを操縦する画面だと名乗り、同時に操縦できるのは 1 つの画面だけです。
+smabo-web connects to the server's address (`ws://<phone>:9090`) and subscribes to the topics it uses. It says it is a screen people drive from; of those, one drives at a time.
 
-smabo-web は smabo 本体（smabo-app と smabo-mcu）の設定と操作の画面で、smabo-app のサーバーにだけつなぎます。
-smabo-app に何（マイコン、PC の smabo-ros など）がつながっているかは、接続の確認（ヘッダーの「接続の確認」）の
-「つながっているもの」で確かめられます。サーバーが知らせる一覧（名前・バージョン・アドレス・つながった時刻・トピック）を表示します。
-ほかのプログラムの画面は扱いません。smabo-ros の操作画面（ナビゲーション・動作計画）は、smabo-ros が自分で配り、
-ブラウザで `http://<smabo-ros の PC のアドレス>:9091/` を開いて使います（smabo-ros の README）。
+smabo-web is the screen for setting up and operating the smabo body (smabo-app and smabo-mcu), and connects only to smabo-app's server.
+What is connected to smabo-app (smabo-mcu, smabo-ros on a PC and so on) shows under "Everyone connected" in the
+connection check (the header's connection button): the server's list (name, version, address, when it connected, topics).
+Outside programs' own screens are not smabo-web's business: smabo-ros serves its control screen (navigation and motion planning)
+itself, opened in a browser at `http://<smabo-ros PC's address>:9091/` (see smabo-ros's README).
 
-## 画面
+## Screen
 
-ブラウザのタブと分割表示のような画面です（`src/workspace/`）。
+The screen works like browser tabs with split panes (`src/workspace/`).
 
-- 各パネルの上に、すべてのタブが並びます（狭いときは折り返します）。押したタブがそのパネルに出ます
-- 各パネルの右上の分割ボタンで、右（新しい列）か下（同じ列）に新しいパネルを開きます（全部で最大 4 枚）。× でそのパネルを閉じます
-- パネル右上の点々（グリップ）を別のパネルへドラッグすると、2 つのパネルの位置が入れ替わります
-- パネルの間をドラッグすると幅・高さを変えられます
-- 開いているパネル・タブ・大きさは localStorage に保存され、次に開いたときも同じ配置になります
-- 画面の幅が 768 px 未満（スマホ）では、パネルは縦 1 列に並びます
-- 接続の確認と「Devices」は、ヘッダーの「Connection」から開きます
-- ヘッダーには、停止のボタン（`/emergency_stop`。止めている間は「停止中」と解除のボタン）と、電池（`/battery_state` の場所ごと）が出ます
+- All the tabs are listed above each panel (wrapping when narrow). The tab you press is shown in that panel
+- The split buttons at the top right of each panel open a new panel to the right (a new column) or below (the same column), up to 4 panels in all. × closes the panel
+- Drag the grip (dots) at the top right of a panel onto another panel to swap the two
+- Drag the gap between panels to change their width and height
+- The open panels, tabs and sizes are saved in localStorage, so the layout is the same next time
+- When the screen is narrower than 768 px (a phone), the panels stack in one column
+- The connection check and "Devices" open from "Connection" in the header
+- The header shows the stop button (`/emergency_stop`; while stopped, "Emergency stop on" and a release button) and the batteries (by `/battery_state` location)
 
-| タブ | 役割 |
-|------|------|
-| Face | 表情の名前（`/robot_face/expression`）・視線（`/robot_face/look_at`）・発話（`/speech/say`）を送信。音声認識結果（`/speech_to_text`）を表示 |
-| Sensors | IMU・GPS・LiDAR・距離センサーの表示、任意のセンサーの値（`/sensor_values`。送り元と値の名前ごとに最新。10 秒来ない値は薄く出る）、カメラ映像のプレビュー（WebRTC） |
-| Drive | バーチャルジョイスティックで `/cmd_vel` を送信。速度上限スライダー・オドメトリ表示・Trail Map 付き。その場で回れない台車（`min_turning_radius`）では、止まったままの回転を送らない |
-| Servo | マイコン config の `joints` から生成したサーボスライダーで `/joint_trajectory` 送信。Home ボタンで init_angle へ一括復帰。速さで動かす関節（360° サーボ）は、押している間 `/joint_command` で回す |
-| Vision | 画像処理設定（`/vision/config`：検出方法・色・ArUco・発話・behaviors）、検出結果の表示、カメラ映像のプレビュー |
-| LLM | LLM のオン・オフ、文字での会話（`/llm/chat`）、会話の表示（`/llm/response`） |
-| Config | マイコン config の表示・編集。Modes・Servo・Drive(DC)・Encoder・Lidar・Advanced（ピン/WiFi）を GUI で操作。Advanced はステージ制で一括 POST。REST / WebSocket の接続確認 |
-| Log | サーバーから受信したメッセージの一覧・フィルタ・手動 JSON 送信。部品の問題（`/diagnostics`）も出す |
+| Tab | What it does |
+|-----|--------------|
+| Face | Sends the expression name (`/robot_face/expression`), gaze (`/robot_face/look_at`) and speech (`/speech/say`). Shows speech recognition results (`/speech_to_text`) |
+| Sensors | Shows the IMU, GPS, LiDAR and distance sensors, any sensor values (`/sensor_values`, the latest by sender and value name; a value that has not come for 10 seconds turns pale), and previews the camera (WebRTC) |
+| Drive | Sends `/cmd_vel` from a virtual joystick. With a speed limit slider, odometry display and Trail Map. For a base that cannot turn on the spot (`min_turning_radius`), sends no turning while standing still |
+| Servo | Sends `/joint_trajectory` from servo sliders built from `joints` in smabo-mcu config. The Home button returns all servos to init_angle. A joint moved by its speed (a 360° servo) turns with `/joint_command` while pressed |
+| Vision | Image processing settings (`/vision/config`: detection method, color, ArUco, speech, behaviors), detection results, camera preview |
+| LLM | Turns the LLM on and off, talks in text (`/llm/chat`) and shows the conversation (`/llm/response`) |
+| Config | Shows and edits smabo-mcu config. Modes, Servo, Drive (DC), Encoder, Lidar and Advanced (pins/Wi-Fi) in a GUI. Advanced stages changes and POSTs them at once. Checks the REST / WebSocket connections |
+| Log | Lists and filters messages received from the server; send JSON by hand. Also shows problems with parts (`/diagnostics`) |
 
-Sensors / Drive / Servo / Config の各パネルはドラッグで並べ替えができます（順序は localStorage に保存）。
+The Sensors, Drive, Servo and Config panels can be reordered by dragging (the order is saved in localStorage).
 
-## 接続と機器の設定
+## Connection and device settings
 
-サーバーにはペアリングやパスワードはありません。同じ Wi-Fi にいるブラウザなら、どれでもつなげます。
+The server has no pairing or password: any browser on the same Wi-Fi can connect.
 
-マイコンとスマホの設定は、サーバーの `/devices/smabo-mcu/…`・`/devices/smabo-app/…` を通ります（`src/ws/mcu.ts` の `setGateway`）。
+smabo-mcu and phone settings go through the server's `/devices/smabo-mcu/…` and `/devices/smabo-app/…` (`setGateway` in `src/ws/mcu.ts`).
 
-LLM の設定（種類・API キー・会話）も「設定」タブにあります。LLM と MCP サーバーを使うアプリに許可することは、その上の「LLM・MCP に許可すること」で選びます（サーバーの `/tools/config`）。音声認識をする場所は、スマホの設定の「音声」で選びます（サーバーの `/speech/config`）。
+The LLM's settings (kind, API key, conversation) are in the Config tab too. What the LLM and the apps that use the MCP server may do is chosen just above them, under "What the LLM and MCP may do" (the server's `/tools/config`). Where speech is recognized is chosen in the phone's settings, under "Voice" (the server's `/speech/config`).
 
-![「設定」タブの LLM の設定](docs/images/config_llm_ja.webp)
+![The LLM settings in the Config tab](docs/images/config_llm_en.webp)
 
-## 操作権（1 つのタブだけが動かす）
+## Control (only one tab drives)
 
-サーバーにつないでいるとき、走行（「走行」タブ）とサーボ（「サーボ」タブ）を動かせるのは 1 つのタブだけです。最初に動かしたタブが操作権を取り、ほかのタブには「○○が操作中です」と **操作を引き継ぐ** が出て、ジョイスティックとスライダーは止まります。STOP はどのタブからでも効きます。操作中のタブは **操作をやめる** で手放せます（閉じても手放します）。決まりはサーバー側（smabo-app の `packages/smabo_server/lib/src/control.dart`）にあり、表示は `src/components/ControlBar.tsx`。
+While connected to the server, only one tab can drive (the Drive tab) and move the servos (the Servo tab). The first tab to move takes control; the other tabs show "○○ is driving" with **Take over**, and their joystick and sliders stop. STOP works from any tab. The driving tab can let go with **Release** (closing it also lets go). The rules live in the server (smabo-app's `packages/smabo_server/lib/src/control.dart`); the display is `src/components/ControlBar.tsx`.
 
-## マイコンの Wi-Fi を Bluetooth で設定する
+## Setting smabo-mcu's Wi-Fi over Bluetooth
 
-マイコンが Wi-Fi につながらないとき、設定パネル（マイコンの設定が読めないとき）とヘッダーの「Connection」の「マイコン Wi-Fi setup over Bluetooth」から、SSID とパスワードを Bluetooth で送れます（Improv Wi-Fi、`src/ble/improv.ts`）。Web Bluetooth は Chrome / Edge で、ページを `https://` か `http://localhost` で開いたときだけ使えます。LAN のアドレス（`http://192.168.x.x:5173`）で開いた画面ではボタンが押せないので、マイコンの近くの PC で[手元で起動](#手元で起動するオプション)して、`localhost` を開いてください。スマホから開いた画面（`http://smabo-app.local:9090/`）も同じです。
+When smabo-mcu cannot join Wi-Fi, you can send the SSID and password over Bluetooth (Improv Wi-Fi, `src/ble/improv.ts`) from the settings panel (when smabo-mcu's settings cannot be read) or from "smabo-mcu Wi-Fi setup over Bluetooth" under "Connection" in the header. Web Bluetooth works only in Chrome / Edge, and only when the page is opened over `https://` or `http://localhost`. On a page opened by LAN address (`http://192.168.x.x:5173`) the button is disabled, so [run it yourself](#running-it-yourself-optional) on a PC near smabo-mcu and open `localhost`. The same goes for the page opened from the phone (`http://smabo-app.local:9090/`).
 
-## 手元で起動する（オプション）
+## Running it yourself (optional)
 
-ふだんは要りません。smabo-web を変更するときや、マイコンの Wi-Fi を Bluetooth で設定するときに使います。
+Not needed for normal use. It is for changing smabo-web, or for setting smabo-mcu's Wi-Fi over Bluetooth.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-| コマンド | 用途 |
-|----------|------|
-| `npm run dev` | 開発サーバ（ホットリロード付き、デフォルト http://localhost:5173） |
-| `npm run build` | 本番ビルド → `dist/` |
-| `npm run preview` | ビルド結果をローカルで確認 |
-| `npm run lint` | ESLint で書き方を検査（決まりは `eslint.config.js`） |
+| Command | Purpose |
+|---------|---------|
+| `npm run dev` | Development server with hot reload (default http://localhost:5173) |
+| `npm run build` | Production build → `dist/` |
+| `npm run preview` | Check the build locally |
+| `npm run lint` | Lint with ESLint (rules in `eslint.config.js`) |
 
-配信するのは画面だけです。ロボットとのやり取りには、この場合も smabo-app のサーバー（または PC で動かした smabo_server）が要ります。
+This serves only the screen. To talk to the robot you still need smabo-app's server (or smabo_server run on a PC).
 
-`npm run build` で生成された `dist/` は、任意の静的ホスティングにも置けます。
+The `dist/` folder made by `npm run build` can also go on any static host.
 
-> **HTTP で配信してください。** smabo-web はサーバー（`ws://`）に直接つなぎます。HTTPS のページからは、
-> ブラウザがこの接続を止めるため動きません（GitHub Pages などの HTTPS ホスティングも同じです）。
+> **Serve it over HTTP.** smabo-web connects directly to the server (`ws://`). On an HTTPS page the browser
+> blocks this connection, so it does not work (this includes HTTPS hosts such as GitHub Pages).
 
-## テスト
+## Tests
 
-サーバーから届くメッセージの扱い（`src/store/serverHandlers.ts`）と、変換・設定のマージ（`src/store/convert.ts`）を Vitest で確かめます。
+Vitest checks how messages from the server are handled (`src/store/serverHandlers.ts`) and the conversion and settings merging (`src/store/convert.ts`).
 
 ```bash
 npm test
 ```
 
-## バージョンと互換性
+## Versions and compatibility
 
-ほかの smabo リポジトリとは、プロトコル番号が同じものどうしで組み合わせます。版の番号がそろっている必要はありません。決まりは
-[smabo-protocol の README](https://github.com/smabo-smartphone-robot/smabo-protocol#バージョンと互換性) にあります。
+Combine smabo repositories that speak the same protocol number; their version numbers need not match. The rule is in
+[smabo-protocol's README](https://github.com/smabo-smartphone-robot/smabo-protocol#versions-and-compatibility).
