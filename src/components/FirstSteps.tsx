@@ -1,7 +1,6 @@
 import { Check } from 'lucide-react';
-import { tr } from '../i18n';
-
-const GUIDES = 'https://smabo-smartphone-robot.github.io/guides/';
+import { tr, useLang } from '../i18n';
+import { guideUrl } from './guideUrl';
 
 export interface Step {
   done: boolean;
@@ -14,6 +13,7 @@ export interface Step {
 // What to do next, as numbered steps, where a tab would otherwise only say "not received".
 // The first step not done is the one to do now; the ones after it wait.
 export function FirstSteps({ steps }: { steps: Step[] }) {
+  const lang = useLang(s => s.lang);
   const now = steps.findIndex(s => !s.done);
   if (now < 0) return null;
   return (
@@ -29,7 +29,7 @@ export function FirstSteps({ steps }: { steps: Step[] }) {
                 <>
                   <div className="first-step-hint">{s.hint}</div>
                   {s.guide && (
-                    <a className="first-step-guide" href={`${GUIDES}${s.guide}/`} target="_blank" rel="noreferrer">
+                    <a className="first-step-guide" href={guideUrl(s.guide, lang)} target="_blank" rel="noreferrer">
                       {tr('Open the guide')}
                     </a>
                   )}
