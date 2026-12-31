@@ -64,7 +64,7 @@ h1 {
   align-items: baseline;
   gap: 2px;
   font-size: 1.05rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -.03em;
   color: var(--text);
   margin-right: 6px;
@@ -80,7 +80,7 @@ h1::before {
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
 }
 
-.msg-rate { font-size: .72rem; color: var(--dim); min-width: 62px; }
+.msg-rate { font-size: var(--t-xs); color: var(--dim); min-width: 62px; }
 
 .dot { width: 8px; height: 8px; }
 .dot.connected { box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 22%, transparent); }
@@ -88,7 +88,7 @@ h1::before {
 
 /* ---------- controls ---------- */
 button {
-  font-size: .8rem;
+  font-size: var(--t-sm);
   font-weight: 500;
   padding: 6px 12px;
   border-radius: var(--r-sm);
@@ -140,7 +140,7 @@ button.danger:hover,
 }
 
 .stop-btn {
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: .14em;
   padding: 10px 24px;
   border-radius: var(--r-md);
@@ -148,7 +148,7 @@ button.danger:hover,
 }
 
 input, select, textarea {
-  font-size: .8rem;
+  font-size: var(--t-sm);
   padding: 6px 9px;
   border-radius: var(--r-sm);
   background: var(--bg3);
@@ -227,7 +227,7 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: .78rem;
+  font-size: var(--t-sm);
   font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
@@ -239,7 +239,7 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
 .imu-section-label {
   text-transform: none;
   letter-spacing: 0;
-  font-size: .72rem;
+  font-size: var(--t-xs);
   font-weight: 500;
   color: var(--dim);
 }
@@ -341,7 +341,7 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
 .brand-sub {
   font-family: var(--font-mono);
   font-weight: 500;
-  font-size: .7rem;
+  font-size: var(--t-xs);
   letter-spacing: 0;
   color: var(--dim);
   margin-left: 3px;
@@ -375,7 +375,7 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
   background: transparent;
   box-shadow: none;
   padding: 3px 9px;
-  font-size: .72rem;
+  font-size: var(--t-xs);
   color: var(--dim);
 }
 .theme-seg button:hover { color: var(--text); }
@@ -448,30 +448,30 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
 
 /* protocol mismatch (server / app / smabo-mcu speak another protocol number) */
 .protocol-warn {
-  font-size: .72rem; font-weight: 600; color: var(--accent);
+  font-size: var(--t-xs); font-weight: 600; color: var(--accent);
   border: 1px solid var(--accent); border-radius: var(--r-sm); padding: 1px 8px;
   white-space: nowrap; cursor: help;
 }
 
 /* the emergency stop (/emergency_stop) and the batteries (/battery_state) */
 .estop {
-  font-size: .78rem; font-weight: 700; color: #fff; background: var(--accent);
+  font-size: var(--t-sm); font-weight: 600; color: #fff; background: var(--accent);
   border: 1px solid var(--accent); border-radius: var(--r-sm); padding: 2px 10px; white-space: nowrap;
 }
 .estop-on {
-  display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-sm); font-weight: 600;
   color: var(--accent); border: 2px solid var(--accent); border-radius: var(--r-sm); padding: 1px 4px 1px 8px;
   white-space: nowrap;
 }
-.estop-on button { font-size: .72rem; padding: 1px 8px; }
-.battery-chip { font-size: .72rem; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.estop-on button { font-size: var(--t-xs); padding: 1px 8px; }
+.battery-chip { font-size: var(--t-xs); color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* values of any sensor (/sensor_values) */
-.values-table { width: 100%; border-collapse: collapse; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.values-table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); font-variant-numeric: tabular-nums; }
 .values-table td { padding: 2px 6px; border-bottom: 1px solid var(--line); }
 .values-table td.v { text-align: right; }
 .values-table tr.stale td { color: var(--muted); }
-.values-device { font-size: .74rem; font-weight: 600; color: var(--dim); margin: 8px 0 2px; }
+.values-device { font-size: var(--t-xs); font-weight: 600; color: var(--dim); margin: 8px 0 2px; }
 
 /* ---------- spacing: label / control rhythm inside tabs ----------
    One vertical rhythm for settings: 12px between fields, 6px between a label
@@ -509,6 +509,75 @@ header input[type="text"] { background: color-mix(in srgb, var(--bg3) 80%, trans
 .phone-row { margin-bottom: 10px; }
 .phone-row .config-field { min-height: 30px; }
 .phone-note { margin: 2px 0 0 !important; line-height: 1.45; }
-.phone-sub { font-size: .75rem; font-weight: 600; color: var(--ink); margin: 14px 0 8px; }
+.phone-sub { font-size: var(--t-xs); font-weight: 600; color: var(--ink); margin: 14px 0 8px; }
 .phone-seg { display: inline-flex; gap: 14px; }
-.phone-seg label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: .8rem; cursor: pointer; }
+.phone-seg label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: var(--t-sm); cursor: pointer; }
+
+/* line icons (components/StatusIcon): sit on the text baseline like a letter */
+.status-icon { display: inline-block; vertical-align: -0.15em; flex: none; }
+.servo-random-badge .status-icon { vertical-align: -0.12em; }
+
+/* header: what moves on its own now (components/Header) */
+.op-chip { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-xs); font-weight: 500;
+  padding: 3px 9px; border-radius: var(--r-sm); white-space: nowrap; line-height: 1.4; }
+.op-chip--vision { color: var(--info); background: color-mix(in srgb, var(--info) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--info) 34%, var(--border)); }
+.op-chip--random { color: var(--orange); background: color-mix(in srgb, var(--orange) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--orange) 32%, var(--border)); }
+.op-chip:hover { filter: brightness(1.12); }
+
+/* moved by vision now: blue edge, like the header chip (random waits meanwhile) */
+.servo-card--vision {
+  border-color: var(--info);
+  border-left-width: 4px;
+  background: color-mix(in srgb, var(--info) 8%, var(--bg2));
+}
+.servo-vision-badge {
+  color: var(--info);
+  border-color: var(--info);
+  background: color-mix(in srgb, var(--info) 15%, transparent);
+}
+
+/* a card whose settings do nothing now (e.g. vision off): dimmed, still editable */
+.card--idle > :not(.card-title):not(.idle-note) { opacity: .45; transition: opacity .2s; }
+.card--idle:hover > :not(.card-title):not(.idle-note), .card--idle:focus-within > :not(.card-title):not(.idle-note) { opacity: .8; }
+
+/* commanded by another program (LLM, ROS …): neutral edge; random motion waits */
+.servo-card--command { border-color: var(--border-strong); border-left: 4px solid var(--text); }
+.servo-command-badge { color: var(--text); border-color: var(--border-strong); background: var(--bg3); }
+.servo-countdown { color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* folded settings (components/More) */
+.more { margin-top: 8px; border: 1px solid var(--border); border-radius: var(--r-md); }
+.more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 10px; font-size: var(--t-sm); color: var(--dim); }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: ""; width: 7px; height: 7px; border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); transition: transform .2s; margin-right: 4px; }
+.more[open] > summary::after { transform: rotate(45deg); }
+.more > summary:hover { color: var(--text); }
+.more-body { padding: 4px 10px 10px; }
+
+/* phone: Settings and Log in the header (components/Header) */
+.hdr-tab-btn { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-xs); padding: 4px 9px; }
+.hdr-tab-btn.on { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+
+/* what to do next (components/FirstSteps) */
+.first-steps { list-style: none; margin: 0 0 10px; padding: 12px 14px; background: var(--bg2);
+  border: 1px solid var(--border); border-radius: var(--r-lg); }
+.first-step { display: grid; grid-template-columns: 22px 1fr; gap: 10px; padding: 7px 0; font-size: var(--t-sm); }
+.first-step-k { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: var(--t-xs); background: var(--bg4); color: var(--dim); }
+.first-step--done .first-step-k { background: color-mix(in srgb, var(--green) 22%, var(--bg3)); color: var(--green); }
+.first-step--now .first-step-k { background: var(--primary); color: var(--primary-ink); }
+.first-step--later .first-step-title { color: var(--dim); }
+.first-step--done .first-step-title { color: var(--dim); }
+.first-step-title { font-weight: 500; padding-top: 2px; }
+.first-step-hint { color: var(--dim); font-size: var(--t-xs); margin-top: 2px; line-height: 1.55; }
+.first-step-guide { display: inline-block; margin-top: 6px; font-size: var(--t-xs); color: var(--primary); }
+
+/* saved layouts in the header's settings row (components/LayoutMenu) */
+.layout-menu { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--dim); }
+.layout-chip { display: inline-flex; border: 1px solid var(--border); border-radius: var(--r-sm); overflow: hidden; }
+.layout-chip button { border: 0; border-radius: 0; font-size: var(--t-xs); padding: 3px 8px; }
+.layout-chip .layout-del { color: var(--dim); padding: 3px 6px; border-left: 1px solid var(--border); }

@@ -3,6 +3,7 @@ import { useServer } from '../store/useServer';
 import { server } from '../ws/server';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { tr } from '../i18n';
+import { StatusIcon } from '../components/StatusIcon';
 
 export function Log() {
   const logs = useServer(s => s.logs);
@@ -60,6 +61,9 @@ export function Log() {
     if (log.type === 'sent') {
       return <span style={{ color: 'var(--green)' }}>{tr('[SENT]')} {log.text}</span>;
     }
+    if (log.type === 'warn') {
+      return <span><StatusIcon kind="warn" label={tr('Problem')} /> {log.text}</span>;
+    }
     return <span style={{ color: 'var(--dim)' }}>{tr('[INFO]')} {log.text}</span>;
   };
 
@@ -76,7 +80,7 @@ export function Log() {
           {paused ? tr('Resume') : tr('Pause')}
         </button>
         <button onClick={clearLogs}>{tr('Clear')}</button>
-        <span style={{ fontSize: '.75rem', color: 'var(--dim)' }}>
+        <span style={{ fontSize: 'var(--t-xs)', color: 'var(--dim)' }}>
           {filtered.length} / {logs.length}
         </span>
       </div>
@@ -94,7 +98,7 @@ export function Log() {
         <textarea
           value={sendText}
           onChange={e => setSendText(e.target.value)}
-          style={{ flex: 1, height: 36, resize: 'none', fontSize: '.78rem' }}
+          style={{ flex: 1, height: 36, resize: 'none', fontSize: 'var(--t-sm)' }}
           onKeyDown={e => {
             if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();

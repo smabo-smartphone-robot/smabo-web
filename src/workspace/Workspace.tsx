@@ -17,20 +17,11 @@ import { MAX_PANES, paneCount, type At, type Pane as PaneState, type TabId } fro
 import { useWorkspace } from './useWorkspace';
 import { tr } from '../i18n';
 
-// a phone: narrow, or held sideways (wide but low)
-const NARROW_QUERY = '(max-width: 767px), (max-height: 500px)';
-const DRAG_TYPE = 'application/x-smabo-pane';
+import { useNarrow } from '../hooks/useNarrow';
 
-function useNarrow(): boolean {
-  const [narrow, setNarrow] = useState(() => window.matchMedia(NARROW_QUERY).matches);
-  useEffect(() => {
-    const m = window.matchMedia(NARROW_QUERY);
-    const on = () => setNarrow(m.matches);
-    m.addEventListener('change', on);
-    return () => m.removeEventListener('change', on);
-  }, []);
-  return narrow;
-}
+const DRAG_TYPE = 'application/x-smabo-pane';
+// on a phone these open from the header (components/Header), so the tab bar fits
+export const HEADER_TABS: readonly TabId[] = ['config', 'log'];
 
 function SplitIcon({ down }: { down?: boolean }) {
   return (
@@ -80,7 +71,7 @@ function Pane({ pane, at, count, narrow = false }: { pane: PaneState; at: At; co
     >
       <div className="ws-tabbar">
         <nav className="tab-nav ws-tabs" role="tablist">
-          {TABS.map(t => (
+          {TABS.filter(t => !narrow || !HEADER_TABS.includes(t.id)).map(t => (
             <button
               key={t.id}
               role="tab"

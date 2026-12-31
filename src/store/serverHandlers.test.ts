@@ -33,7 +33,7 @@ function makeStore() {
     refreshPhoneConfig: vi.fn(),
   };
   const state: Record<string, unknown> = {
-    trail: [], recognized: [], llmReplies: [], protocolWarnings: {}, sensorValues: {}, batteries: {}, problems: {}, emergencyStop: null, robotConnected: null, appConnected: null,
+    trail: [], recognized: [], llmReplies: [], protocolWarnings: {}, sensorValues: {}, batteries: {}, problems: {}, jointStates: {}, emergencyStop: null, robotConnected: null, appConnected: null,
     mcuHost: '', ...actions,
   };
   const get = () => state as never;
@@ -60,6 +60,24 @@ describe('/joint_info', () => {
     expect(store.state.joints).toHaveLength(1);
     hooks.status!('disconnected');
     expect(store.state.joints).toBeNull();
+  });
+
+  it('tells when the joints are off (the servos turned off in the settings)', () => {
+    publish('/joint_info', { enabled: false, joints: [{ name: 'neck', type: 'revolute', min: -1, max: 1, enabled: true }] });
+    expect(store.state.jointsEnabled).toBe(false);
+    publish('/joint_info', { enabled: true, joints: [] });
+    expect(store.state.jointsEnabled).toBe(true);
+    hooks.status!('disconnected');
+    expect(store.state.jointsEnabled).toBeNull();
+  });
+});
+
+describe('/mobile_robot_info', () => {
+  it('tells when the base is off (dc_drive turned off in the settings)', () => {
+    publish('/mobile_robot_info', { enabled: false, measured: false });
+    expect(store.state.driveEnabled).toBe(false);
+    publish('/mobile_robot_info', { enabled: true, measured: true });
+    expect(store.state.driveEnabled).toBe(true);
   });
 });
 
@@ -286,7 +304,7 @@ describe('what extensions and other robots tell', () => {
   it('/diagnostics: a part that does not work is listed and logged, and taken off when it is OK again', () => {
     publish('/diagnostics', { status: [{ level: 2, name: 'smabo-mcu: lidar', message: 'no data' }] });
     expect(Object.keys(store.state.problems as object)).toEqual(['smabo-mcu: lidar']);
-    expect(store.actions.addLog).toHaveBeenCalledWith({ type: 'info', text: '⚠️ smabo-mcu: lidar: no data' });
+    expect(store.actions.addLog).toHaveBeenCalledWith({ type: 'warn', text: 'smabo-mcu: lidar: no data' });
     publish('/diagnostics', { status: [{ level: 0, name: 'smabo-mcu: lidar', message: '' }] });
     expect(store.state.problems).toEqual({});
   });

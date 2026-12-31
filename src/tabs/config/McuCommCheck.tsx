@@ -45,7 +45,7 @@ export function McuCommCheck() {
         </span>
         <span className="mcu-check-val">{restText}</span>
         <button
-          style={{ fontSize: '.72rem', padding: '2px 10px' }}
+          style={{ fontSize: 'var(--t-xs)', padding: '2px 10px' }}
           disabled={!canRest}
           onClick={pingMcu}
         >{tr('Ping')}</button>
@@ -58,7 +58,7 @@ export function McuCommCheck() {
           {tr('WS (smabo-app↔smabo-mcu)')}</span>
         <span className="mcu-check-val">{wsPingText}</span>
         <button
-          style={{ fontSize: '.72rem', padding: '2px 10px' }}
+          style={{ fontSize: 'var(--t-xs)', padding: '2px 10px' }}
           disabled={!serverConnected}
           onClick={pingMcuWs}
         >{tr('Ping')}</button>

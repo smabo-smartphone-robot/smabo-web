@@ -151,6 +151,11 @@ export function addRange(ranges: Ranges, msg: RangeMsg): Ranges {
   return { ...ranges, [name]: nothing ? null : msg.range };
 }
 
+/** Whether the base drives now (/mobile_robot_info enabled, true when left out). */
+export function parseDriveEnabled(msg: unknown): boolean {
+  return (msg as { enabled?: unknown } | null)?.enabled !== false;
+}
+
 /** The smallest circle the base turns on (m, /mobile_robot_info min_turning_radius); null: it turns on the spot. */
 export function parseMinTurningRadius(msg: unknown): number | null {
   const v = (msg as { min_turning_radius?: unknown } | null)?.min_turning_radius;
@@ -199,6 +204,28 @@ export function addBattery(prev: Batteries, msg: unknown, now: number): Batterie
     location, percent: p === null ? null : Math.round(p * 100), voltage: finite(m.voltage),
     charging: m.power_supply_status === 1, t: now,
   } };
+}
+
+/** Who moves a random-group joint now (smabo-mcu's /diagnostics `<host>: random motion`):
+ * random motion, or nobody for `left` more seconds after a command (then random motion again). */
+export type JointState = { state: 'random' } | { state: 'paused'; left: number };
+export type JointStates = Record<string, JointState>;
+
+/** The joint states in a /diagnostics message, or null when it has no `random motion` status. */
+export function parseJointStates(msg: unknown): JointStates | null {
+  const list = (msg as { status?: unknown } | null)?.status;
+  if (!Array.isArray(list)) return null;
+  const st = (list as { name?: unknown; values?: unknown }[])
+    .find(s => typeof s?.name === 'string' && s.name.endsWith(': random motion'));
+  if (!st) return null;
+  const out: JointStates = {};
+  for (const kv of Array.isArray(st.values) ? st.values as { key?: unknown; value?: unknown }[] : []) {
+    if (typeof kv?.key !== 'string' || typeof kv.value !== 'string') continue;
+    const m = /^paused (\d+)$/.exec(kv.value);
+    if (m) out[kv.key] = { state: 'paused', left: Number(m[1]) };
+    else if (kv.value === 'random') out[kv.key] = { state: 'random' };
+  }
+  return out;
 }
 
 /** A part that does not work (/diagnostics, level 1 warning or more), by its name. */

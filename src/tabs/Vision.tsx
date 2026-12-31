@@ -1,6 +1,9 @@
 import { useRef, useEffect } from 'react';
 import { useServer } from '../store/useServer';
 import { tr } from '../i18n';
+import { offInSettings } from '../store/off';
+import { StatusIcon } from '../components/StatusIcon';
+import { More } from '../components/More';
 
 const MODES = ['off', 'aruco', 'color', 'face', 'qr'] as const;
 const ARUCO_DICTS = [
@@ -47,6 +50,10 @@ export function Vision() {
   const setPreview   = useServer(s => s.setPreview);
 
   // only joints moved to an angle can follow (one moved by its speed cannot)
+  // what is off elsewhere: vision then does nothing, or moves nothing
+  const cameraOff = offInSettings(null, useServer(s => s.phoneConfig)).camera;
+  const servosOff = useServer(s => s.jointsEnabled) === false;
+  const driveOff  = useServer(s => s.driveEnabled) === false;
   const jointNames: string[] = (useServer(s => s.joints) ?? []).filter(j => !j.velocity).map(j => j.name);
 
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -73,6 +80,9 @@ export function Vision() {
     );
   }
 
+  // nothing below moves while vision does not run: shown dimmed (still editable)
+  const visionIdle = !cfg.enabled || cfg.mode === 'off' || cameraOff;
+
   const fmtPct = (cx: number, w: number) => `${(cx / (w || 1)) * 100}%`;
   const imgW = detections?.source_img_width ?? 0;
   const imgH = detections?.source_img_height ?? 0;
@@ -83,6 +93,11 @@ export function Vision() {
       {/* ── Detection settings ─────────────────────────── */}
       <div className="card">
         <div className="card-title">{tr('Detection')}</div>
+        {cameraOff && (
+          <div className="expr-hint" style={{ marginBottom: 8 }}>
+            <StatusIcon kind="off" /> {tr("The phone's camera is off (Use the camera in the Config tab): vision does nothing until it is turned on.")}
+          </div>
+        )}
 
         <div className="config-field">
           <label>{tr('Enabled')}</label>
@@ -181,6 +196,7 @@ export function Vision() {
           />
         </div>
 
+        <More label={tr('More: field of view, detection rate, min size')}>
         <div className="config-field">
           <label>{tr('Camera HFOV (deg)')}</label>
           <input
@@ -222,11 +238,17 @@ export function Vision() {
             })()}
           </span>
         </div>
+        </More>
       </div>
 
       {/* ── Behaviors ──────────────────────────────────── */}
-      <div className="card">
+      <div className={`card${visionIdle ? ' card--idle' : ''}`}>
         <div className="card-title">{tr('Behaviors')}</div>
+        {visionIdle && (
+          <div className="expr-hint idle-note" style={{ marginBottom: 8 }}>
+            <StatusIcon kind="off" /> {tr('Vision is not running, so none of these moves. Turn on "Enabled" (and pick a mode) to start the checked ones.')}
+          </div>
+        )}
         <div className="expr-hint" style={{ marginBottom: 8 }}>
           {tr('Choose individually whether the detected direction drives the gaze, the servo, and/or the drive.')}
         </div>
@@ -254,6 +276,11 @@ export function Vision() {
             onChange={e => setVisionConfig({ behaviors: { servo: e.target.checked } })}
           />
         </div>
+        {cfg.behaviors.servo && servosOff && (
+          <div className="expr-hint" style={{ marginTop: -4, marginBottom: 8 }}>
+            <StatusIcon kind="off" /> {tr('Servos are off (servos in the Config tab): nothing follows until it is turned on.')}
+          </div>
+        )}
         {cfg.behaviors.servo && (
           <div className="behavior-settings">
             <div className="config-field">
@@ -285,8 +312,8 @@ export function Vision() {
                 value={cfg.target_joints.pan_sign ?? 1}
                 onChange={e => setVisionConfig({ target_joints: { pan_sign: Number(e.target.value) } })}
               >
-                <option value={1}>{tr('normal (+1)')}</option>
-                <option value={-1}>{tr('reversed (−1)')}</option>
+                <option value={1}>{tr('As it is')}</option>
+                <option value={-1}>{tr('Reverse')}</option>
               </select>
             </div>
             <div className="config-field">
@@ -295,10 +322,14 @@ export function Vision() {
                 value={cfg.target_joints.tilt_sign ?? 1}
                 onChange={e => setVisionConfig({ target_joints: { tilt_sign: Number(e.target.value) } })}
               >
-                <option value={1}>{tr('normal (+1)')}</option>
-                <option value={-1}>{tr('reversed (−1)')}</option>
+                <option value={1}>{tr('As it is')}</option>
+                <option value={-1}>{tr('Reverse')}</option>
               </select>
             </div>
+            <div className="expr-hint" style={{ marginBottom: 8 }}>
+              {tr('If the neck turns away from what it follows, choose Reverse for that direction.')}
+            </div>
+            <More label={tr('More: PID gains, lost tolerance')}>
             <NumberField label={tr('Kp (proportional)')} min={0} max={10} step={0.01}
               value={cfg.target_joints.kp} onChange={v => setVisionConfig({ target_joints: { kp: v } })} />
             <NumberField label={tr('Ki (integral)')} min={0} max={10} step={0.01}
@@ -307,6 +338,7 @@ export function Vision() {
               value={cfg.target_joints.kd} onChange={v => setVisionConfig({ target_joints: { kd: v } })} />
             <NumberField label={tr('Lost tolerance (frames)')} min={0} max={60} step={1}
               value={cfg.target_joints.lost_tolerance ?? 0} onChange={v => setVisionConfig({ target_joints: { lost_tolerance: v } })} />
+            </More>
           </div>
         )}
 
@@ -318,6 +350,11 @@ export function Vision() {
             onChange={e => setVisionConfig({ behaviors: { drive: e.target.checked } })}
           />
         </div>
+        {cfg.behaviors.drive && driveOff && (
+          <div className="expr-hint" style={{ marginTop: -4, marginBottom: 8 }}>
+            <StatusIcon kind="off" /> {tr('Driving is off (dc_drive in the Config tab): nothing follows until it is turned on.')}
+          </div>
+        )}
         {cfg.behaviors.drive && (
           <div className="behavior-settings">
             <div className="config-field">
@@ -338,6 +375,7 @@ export function Vision() {
                 })()}
               </span>
             </div>
+            <More label={tr('More: speed limits, PID gains, lost tolerance')}>
             <NumberField label={tr('Max linear (m/s)')} min={0.0} max={1.0} step={0.01}
               value={cfg.drive.max_lin} onChange={v => setVisionConfig({ drive: { max_lin: v } })} />
             <NumberField label={tr('Max angular (rad/s)')} min={0.0} max={3.0} step={0.1}
@@ -358,6 +396,7 @@ export function Vision() {
               value={cfg.drive.kd_lin} onChange={v => setVisionConfig({ drive: { kd_lin: v } })} />
             <NumberField label={tr('Lost tolerance (frames)')} min={0} max={60} step={1}
               value={cfg.drive.lost_tolerance ?? 0} onChange={v => setVisionConfig({ drive: { lost_tolerance: v } })} />
+            </More>
           </div>
         )}
       </div>
@@ -367,7 +406,7 @@ export function Vision() {
         <div className="card-title" style={{ display: 'flex', alignItems: 'center' }}>
           <span>{tr('Detections')}</span>
           <button
-            style={{ marginLeft: 'auto', fontSize: '.7rem', padding: '2px 8px' }}
+            style={{ marginLeft: 'auto', fontSize: 'var(--t-xs)', padding: '2px 8px' }}
             disabled={!connected}
             onClick={() => setPreview(!previewOn)}
           >

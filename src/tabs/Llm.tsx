@@ -7,7 +7,7 @@ import { usePersistentState } from '../hooks/usePersistentState';
 import { chatLlm, patchLlmConfig } from '../ws/llm';
 import { tr } from '../i18n';
 
-const note: React.CSSProperties = { fontSize: '.72rem', color: 'var(--dim)' };
+const note: React.CSSProperties = { fontSize: 'var(--t-xs)', color: 'var(--dim)' };
 
 export function Llm() {
   const { host, connected, cfg, setCfg, error } = useLlmConfig();
@@ -51,12 +51,12 @@ export function Llm() {
       <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap', margin: '8px 0' }}>
         <input aria-label={tr('Talk in text')} value={text} disabled={!on || sending}
           placeholder={on ? tr('Type and press Enter') : tr('Turn on “Use the LLM” first')}
-          style={{ flex: '1 1 200px', minWidth: 0, fontSize: '.8rem', padding: '6px 8px' }}
+          style={{ flex: '1 1 200px', minWidth: 0, fontSize: 'var(--t-sm)', padding: '6px 8px' }}
           onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send(); }} />
         <label style={{ ...note, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 4 }}>
           <input type="checkbox" checked={speak} onChange={e => setSpeak(e.target.checked)} />{tr('Read aloud')}</label>
-        <button style={{ fontSize: '.75rem', whiteSpace: 'nowrap', flexShrink: 0 }}
+        <button style={{ fontSize: 'var(--t-xs)', whiteSpace: 'nowrap', flexShrink: 0 }}
           disabled={!on || sending || !text.trim()} onClick={send}>
           {sending ? tr('Waiting…') : tr('Send')}</button>
       </div>
@@ -66,10 +66,10 @@ export function Llm() {
         ? <div className="no-data">{tr('What you and smabo say appears here (by voice too).')}</div>
         : <>
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <button style={{ fontSize: '.7rem', padding: '2px 8px' }} onClick={clearReplies}>{tr('Clear')}</button>
+            <button style={{ fontSize: 'var(--t-xs)', padding: '2px 8px' }} onClick={clearReplies}>{tr('Clear')}</button>
           </div>
           {replies.map((r, i) => (
-            <div key={`${r.t}-${i}`} style={{ fontSize: '.8rem', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+            <div key={`${r.t}-${i}`} style={{ fontSize: 'var(--t-sm)', padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
               <div style={note}>{new Date(r.t).toLocaleTimeString('en-GB', { hour12: false })}
                 {' · '}{r.via === 'speech' ? tr('by voice') : tr('in text')}: {r.prompt}</div>
               <div style={{ color: r.ok ? undefined : 'var(--orange)', overflowWrap: 'anywhere' }}>

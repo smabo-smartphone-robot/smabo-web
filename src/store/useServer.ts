@@ -5,7 +5,7 @@ import { mcu, phone } from '../ws/mcu';
 import * as webrtc from '../rtc/webrtc';
 import type { ConnStatus, VisionConfigMsg, Detection2DArrayMsg } from '../ws/types';
 import {
-  deepMerge, type Batteries, type GpsState, type ImuState, type OdomState, type Problems, type Ranges, ScanState,
+  deepMerge, type Batteries, type GpsState, type ImuState, type OdomState, type JointStates, type Problems, type Ranges, ScanState,
   type SensorValues, type WheelState,
 } from './convert';
 import { pendingPing, registerServerHandlers } from './serverHandlers';
@@ -26,7 +26,7 @@ function storedServerHost(): string {
 
 interface LogEntry {
   id: number;
-  type: 'recv' | 'sent' | 'info';
+  type: 'recv' | 'sent' | 'info' | 'warn';   // warn: a problem from /diagnostics
   text: string;
   topic?: string;
 }
@@ -72,6 +72,12 @@ export interface ServerStore {
   mcuConfig: Record<string, unknown> | null;
   /** The robot's joints from the server (/joint_info); null until they come. */
   joints: Joint[] | null;
+  /** Whether the joints take commands now (/joint_info enabled; false: e.g. the servos are off in the settings); null until told. */
+  jointsEnabled: boolean | null;
+  /** Where each servo joint is now (rad, /joint_states); empty until it is told. */
+  jointPositions: Record<string, number>;
+  /** Whether the base drives now (/mobile_robot_info enabled; false: e.g. dc_drive is off in the settings); null: no base told. */
+  driveEnabled: boolean | null;
   /** The wheels' radius (m) from what the server tells of the base (/mobile_robot_info). */
   wheelRadius: number | null;
   /** The left and the right wheel's joints in /joint_states (/mobile_robot_info); null: it sends none. */
@@ -86,6 +92,8 @@ export interface ServerStore {
   batteries: Batteries;
   /** Parts that do not work (/diagnostics), by name. */
   problems: Problems;
+  /** who moves each random-group joint now (smabo-mcu's /diagnostics `random motion`) */
+  jointStates: JointStates;
   /** The emergency stop (/emergency_stop), as the server tells it; null: not known. */
   emergencyStop: boolean | null;
   /** smabo-app's (or smabo-sim's phone) settings, from its REST /config or /phone/config. */
@@ -141,6 +149,8 @@ export interface ServerStore {
   saveConfig: (patch: Record<string, unknown>) => Promise<void>;
   removeConfig(patch: Record<string, unknown>): void;
   setServoEnabled(name: string, enabled: boolean): void;
+  /** Set the range a servo joint may move (deg), kept on smabo-mcu. */
+  setServoRange(name: string, range: { min_angle: number; max_angle: number; init_angle?: number }): void;
   setMode(modes: Record<string, unknown>): void;
   /** Turn the emergency stop on (nothing moves) or release it. */
   setEmergencyStop(on: boolean): void;
@@ -188,6 +198,9 @@ export const useServer = create<ServerStore>((set, get) => {
 
     mcuConfig: null,
     joints: null,
+    jointsEnabled: null,
+    jointPositions: {},
+    driveEnabled: null,
     wheelRadius: null,
     wheelJoints: null,
     maxLateral: null,
@@ -195,6 +208,7 @@ export const useServer = create<ServerStore>((set, get) => {
     sensorValues: {},
     batteries: {},
     problems: {},
+    jointStates: {},
     emergencyStop: null,
     phoneConfig: null,
     clients: null,
@@ -381,6 +395,21 @@ export const useServer = create<ServerStore>((set, get) => {
       mcu.setConfig(patch)
         .then(() => get().refreshConfig())
         .catch(() => get().addToast(tr('Failed to send config'), 'err'));
+    },
+
+    setServoRange: (name, range) => {
+      const patch = { servos: { joints: { [name]: range } } };
+      const rad = Math.PI / 180;
+      set(s => ({
+        mcuConfig: s.mcuConfig ? deepMerge(s.mcuConfig, patch) : patch,
+        joints: s.joints && s.joints.map(j => (j.name === name
+          ? { ...j, min: range.min_angle * rad, max: range.max_angle * rad, ...(range.init_angle !== undefined ? { home: range.init_angle * rad } : {}) }
+          : j)),
+      }));
+      // smabo-mcu keeps the range within what the servo turns: read back what it kept
+      mcu.setConfig(patch)
+        .then(() => get().refreshConfig())
+        .catch(() => get().addToast(tr('Failed to update servo'), 'err'));
     },
 
     setServoEnabled: (name, enabled) => {

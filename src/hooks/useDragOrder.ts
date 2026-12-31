@@ -1,4 +1,7 @@
-import { useState, useRef } from 'react';
+import { useEffect, useState, useRef } from 'react';
+
+/** Sent on window when a saved layout rewrote the orders in localStorage (workspace/layouts). */
+export const ORDER_RELOAD_EVENT = 'smabo-order-reload';
 
 /** Drag-and-drop reorder hook. Order is persisted to localStorage.
  *  onSave is called with the new order after every successful drag-drop.
@@ -14,6 +17,15 @@ export function useDragOrder(storageKey: string, onSave?: (order: string[]) => v
     } catch { /* a broken value: start from the default order */ }
     return [];
   });
+
+  // a saved layout was opened: read the order again
+  useEffect(() => {
+    const reload = () => {
+      try { setOrder(JSON.parse(localStorage.getItem(storageKey) ?? '[]') as string[]); } catch { setOrder([]); }
+    };
+    window.addEventListener(ORDER_RELOAD_EVENT, reload);
+    return () => window.removeEventListener(ORDER_RELOAD_EVENT, reload);
+  }, [storageKey]);
 
   const dragging = useRef<string | null>(null);
   const [source, setSource] = useState<string | null>(null);

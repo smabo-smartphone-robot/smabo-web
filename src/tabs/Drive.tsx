@@ -8,6 +8,8 @@ import { TrailMap } from '../components/TrailMap';
 import { useDragOrder } from '../hooks/useDragOrder';
 import { usePersistentState } from '../hooks/usePersistentState';
 import { tr } from '../i18n';
+import { visionDoes } from '../store/off';
+import { StatusIcon } from '../components/StatusIcon';
 
 const DRIVE_PANELS = ['telem', 'joystick', 'trail'] as const;
 type DP = (typeof DRIVE_PANELS)[number];
@@ -22,13 +24,12 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
   const wheel = useServer(s => s.wheel);
   const resetWheel = useServer(s => s.resetWheel);
   const visionConfig = useServer(s => s.visionConfig);
-  const visionDriveActive = !!(
-    visionConfig?.enabled &&
-    visionConfig.mode !== 'off' &&
-    visionConfig.behaviors.drive
-  );
+  const phoneConfig = useServer(s => s.phoneConfig);
+  const visionDriveActive = visionDoes(visionConfig, phoneConfig, 'drive');
   const { sort, handleProps, dropProps } = useDragOrder('smabo-drive-order');
   const controlLocked = useControlLocked();
+  // false: the base takes no /cmd_vel (e.g. dc_drive is off in the settings)
+  const driveOff = useServer(s => s.driveEnabled) === false;
 
   const [maxLin, setMaxLin] = usePersistentState('drive.maxLin', 0.3);
   const [maxAng, setMaxAng] = usePersistentState('drive.maxAng', 1.0);
@@ -41,7 +42,7 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
   const sideSpeed = maxLateral ? Math.min(maxLin, maxLateral) : 0;
   const sideSpeedRef = useRef(sideSpeed);
   sideSpeedRef.current = sideSpeed;
-  const sideLocked = visionDriveActive || controlLocked;
+  const sideLocked = visionDriveActive || controlLocked || driveOff;
   useEffect(() => {
     if (side === 0 || sideLocked) return;
     const send = () => {
@@ -90,11 +91,11 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
           <div className="card">
             <div className="card-title">{tr('Velocity /odom')}</div>
             <div className="telem-row">
-              <span className="telem-label">{tr('vx')}</span>
+              <span className="telem-label">{tr('Forward')}</span>
               <span className="telem-val">{odom ? fmt(odom.vx) : '--'} m/s</span>
             </div>
             <div className="telem-row">
-              <span className="telem-label">{tr('wz')}</span>
+              <span className="telem-label">{tr('Turn')}</span>
               <span className="telem-val">{odom ? fmt(odom.wz) : '--'} {tr('rad/s')}</span>
             </div>
           </div>
@@ -118,7 +119,7 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
           <div className="card">
             <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span>{tr('Wheels /joint_states')}</span>
-              <button onClick={resetWheel} style={{ fontSize: '.7rem', padding: '2px 8px' }}>{tr('Reset')}</button>
+              <button onClick={resetWheel} style={{ fontSize: 'var(--t-xs)', padding: '2px 8px' }}>{tr('Reset')}</button>
             </div>
             <div className="telem-row">
               <span className="telem-label">L</span>
@@ -139,13 +140,13 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
           </div>
 
           <div className="card">
-            <div className="card-title">{tr('cmd_vel')}</div>
+            <div className="card-title">{tr('Command /cmd_vel')}</div>
             <div className="telem-row">
-              <span className="telem-label">{tr('lin')}</span>
+              <span className="telem-label">{tr('Forward')}</span>
               <span className="telem-val">{fmt(cmdLin)} m/s</span>
             </div>
             <div className="telem-row">
-              <span className="telem-label">{tr('ang')}</span>
+              <span className="telem-label">{tr('Turn')}</span>
               <span className="telem-val">{fmt(cmdAng)} {tr('rad/s')}</span>
             </div>
             {maxLateral !== null && (
@@ -189,9 +190,14 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
       <div key="joystick" className="drive-col-joystick" {...drop}>
         <span className="drag-handle" {...hdl}>⠿</span>
         <ControlBar />
+        {driveOff && (
+          <div className="expr-hint" style={{ marginBottom: 8 }}>
+            <StatusIcon kind="off" /> <b>{tr('Driving is off')}</b> {tr('(dc_drive in the Config tab). It does not move until it is turned on.')}
+          </div>
+        )}
         {visionDriveActive && (
           <div className="expr-hint" style={{ marginBottom: 8 }}>
-            🟢 <b>{tr('Vision is controlling drive')}</b> {tr('(/cmd_vel). Disable "Drive follow" in the Vision tab to drive manually.')}
+            <StatusIcon kind="vision" /> <b>{tr('Vision is controlling drive')}</b> {tr('(/cmd_vel). Disable "Drive follow" in the Vision tab to drive manually.')}
           </div>
         )}
         <Joystick
@@ -199,7 +205,7 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
           maxAng={maxAng}
           onCmd={handleCmd}
           onStop={handleStop}
-          disabled={visionDriveActive || controlLocked}
+          disabled={visionDriveActive || controlLocked || driveOff}
         />
         {minTurningRadius !== null && (
           <div className="expr-hint" style={{ marginTop: 4 }}>
@@ -238,7 +244,7 @@ export function Drive({ sections }: { sections?: DriveSection[] } = {}) {
         <div className="card" style={{ flex: 1 }}>
           <div className="card-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>{tr('Trail Map')}</span>
-            <button onClick={clearTrail} style={{ fontSize: '.7rem', padding: '2px 8px' }}>{tr('Clear')}</button>
+            <button onClick={clearTrail} style={{ fontSize: 'var(--t-xs)', padding: '2px 8px' }}>{tr('Clear')}</button>
           </div>
           <TrailMap
             trail={trail}

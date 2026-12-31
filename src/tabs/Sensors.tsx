@@ -4,6 +4,7 @@ import { useDragOrder } from '../hooks/useDragOrder';
 import { ScanView } from '../components/ScanView';
 import { tr } from '../i18n';
 import { byDevice } from '../store/convert';
+import { offInSettings } from '../store/off';
 
 /** A value older than this is shown as old (its sender may have stopped). */
 const STALE_MS = 10_000;
@@ -37,6 +38,8 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
   const scan         = useServer(s => s.scan);
   const ranges       = useServer(s => s.ranges);
   const sensorValues = useServer(s => s.sensorValues);
+  // what the settings turn off: shown as off, not as its last values
+  const off = offInSettings(useServer(s => s.mcuConfig), useServer(s => s.phoneConfig));
   // redraw now and then, so values that stopped coming turn old
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -68,9 +71,11 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
         <div className="sensor-header">
           <span className="drag-handle" {...hdl}>⠿</span>
           <span className="sensor-title">{tr('IMU')}</span>
-          <div className={`live-dot ${imu ? 'live' : ''}`} />
+          <div className={`live-dot ${imu && !off.imu ? 'live' : ''}`} />
         </div>
-        {imu ? (
+        {off.imu ? (
+          <div className="no-data">{tr("Off in the phone's settings (Use the IMU)")}</div>
+        ) : imu ? (
           <>
             <div className="imu-section-label">{tr('Orientation')}</div>
             {([
@@ -112,9 +117,11 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
         <div className="sensor-header">
           <span className="drag-handle" {...hdl}>⠿</span>
           <span className="sensor-title">{tr('GPS')}</span>
-          <div className={`live-dot ${gps ? 'live' : ''}`} />
+          <div className={`live-dot ${gps && !off.gps ? 'live' : ''}`} />
         </div>
-        {gps ? (
+        {off.gps ? (
+          <div className="no-data">{tr("Off in the phone's settings (Use GPS)")}</div>
+        ) : gps ? (
           <>
             {([
               [tr('Latitude'),  gps.lat.toFixed(7)],
@@ -133,7 +140,7 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
                 target="_blank"
                 rel="noreferrer"
               >
-                <button style={{ width: '100%', fontSize: '.75rem' }}>{tr('Open in Google Maps')}</button>
+                <button style={{ width: '100%', fontSize: 'var(--t-xs)' }}>{tr('Open in Google Maps')}</button>
               </a>
             </div>
           </>
@@ -148,9 +155,11 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
         <div className="sensor-header">
           <span className="drag-handle" {...hdl}>⠿</span>
           <span className="sensor-title">{tr('Lidar /scan')}</span>
-          <div className={`live-dot ${scan ? 'live' : ''}`} />
+          <div className={`live-dot ${scan && !off.lidar ? 'live' : ''}`} />
         </div>
-        {scan ? (
+        {off.lidar ? (
+          <div className="no-data">{tr("Off in smabo-mcu's settings (lidar)")}</div>
+        ) : scan ? (
           <>
             <ScanView scan={scan} />
             <div className="gps-row">
@@ -223,15 +232,17 @@ export function Sensors({ sections }: { sections?: SensorSection[] } = {}) {
           <span className="drag-handle" {...hdl}>⠿</span>
           <span className="sensor-title">{tr('Camera')}</span>
           <button
-            style={{ marginLeft: 'auto', fontSize: '.7rem', padding: '2px 8px' }}
-            disabled={status !== 'connected'}
+            style={{ marginLeft: 'auto', fontSize: 'var(--t-xs)', padding: '2px 8px' }}
+            disabled={status !== 'connected' || (off.camera && !previewOn)}
             onClick={() => setPreview(!previewOn)}
           >
             {previewOn ? tr('■ Stop preview') : tr('▶ Preview')}
           </button>
-          <div className={`live-dot ${webrtcStream ? 'live' : ''}`} />
+          <div className={`live-dot ${webrtcStream && !off.camera ? 'live' : ''}`} />
         </div>
-        {webrtcStream ? (
+        {off.camera ? (
+          <div className="camera-placeholder">{tr("Off in the phone's settings (Use the camera)")}</div>
+        ) : webrtcStream ? (
           <video ref={videoRef} className="camera-img" autoPlay playsInline muted />
         ) : (
           <div className="camera-placeholder">

@@ -28,6 +28,8 @@ interface WorkspaceState extends Workspace {
   swap(a: At, b: At): void;
   resizeColumns(col: number, delta: number): void;
   resizeRows(col: number, row: number, delta: number): void;
+  /** open a whole workspace at once (a saved layout) */
+  replace(ws: Workspace): void;
 }
 
 export const useWorkspace = create<WorkspaceState>((set, get) => {
@@ -46,5 +48,6 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     swap: (a, b) => apply(ws => swapPanes(ws, a, b)),
     resizeColumns: (col, d) => apply(ws => resizeColumns(ws, col, d)),
     resizeRows: (col, row, d) => apply(ws => resizeRows(ws, col, row, d)),
+    replace: (ws) => apply(() => ws),
   };
 });

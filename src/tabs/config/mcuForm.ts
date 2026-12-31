@@ -103,8 +103,21 @@ export function servoErrors(cfg: Obj): FieldError[] {
       ...nums(iv, path, name, { 'interval min': zeroUp, 'interval max': zeroUp }),
       ...(typeof lo === 'number' && typeof hi === 'number' && lo > hi
         ? [{ path: `${path}.interval min`, name: `${name} interval min`, message: 'The minimum must be below the maximum.' }] : []),
-      ...nums(g, path, name, { saccade_prob: prob, drift: any, center_pull: any, drift_speed: zeroUp, long_pause_prob: prob }),
+      ...nums(g, path, name, { saccade_prob: prob, drift: any, center_pull: any, drift_speed: zeroUp, long_pause_prob: prob, saccade_spread: prob }),
     );
+    // [smallest, largest] degrees of one move, per joint; [a, b] of the peak speed
+    for (const [j, v] of Object.entries(rec(g['step']))) {
+      const [a, z] = arr<unknown>(v);
+      const bad = typeof a !== 'number' || typeof z !== 'number' ? (a === '' || z === '' ? EMPTY : NOT_NUMBER)
+        : a < 0 || z < 0 ? OUT_OF_RANGE : a > z ? 'The minimum must be below the maximum.' : null;
+      if (bad) out.push({ path: `${path}.step.${j}`, name: `${name} step ${j}`, message: bad });
+    }
+    if ('main_sequence' in g) {
+      const [a, z] = arr<unknown>(g['main_sequence']);
+      const bad = typeof a !== 'number' || typeof z !== 'number' ? (a === '' || z === '' ? EMPTY : NOT_NUMBER)
+        : a < 0 || z < 0 || a + z <= 0 ? OUT_OF_RANGE : null;
+      if (bad) out.push({ path: `${path}.main_sequence`, name: `${name} main_sequence`, message: bad });
+    }
   }
   return out;
 }
